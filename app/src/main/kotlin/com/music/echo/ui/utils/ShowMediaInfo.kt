@@ -233,7 +233,7 @@ fun ShowMediaInfo(videoId: String) {
             )
             InfoItem(
               label = stringResource(R.string.bitrate),
-              value = currentFormat?.bitrate?.let { "${it / 1000} Kbps" } ?: "N/A",
+              value = currentFormat?.bitrate?.takeIf { it > 0 }?.let { "${it / 1000} Kbps" } ?: "N/A",
               modifier = Modifier.weight(1f)
             )
           }
@@ -259,12 +259,23 @@ fun ShowMediaInfo(videoId: String) {
             horizontalArrangement = Arrangement.SpaceBetween
           ) {
             InfoItem(
+              label = stringResource(R.string.bit_depth),
+              value = currentFormat?.bitDepth?.let { "$it-bit" } ?: "N/A",
+              modifier = Modifier.weight(1f)
+            )
+            InfoItem(
               label = stringResource(R.string.file_size),
               value =
-                currentFormat?.contentLength?.let { Formatter.formatShortFileSize(context, it) }
+                currentFormat?.contentLength?.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) }
                   ?: "N/A",
               modifier = Modifier.weight(1f)
             )
+          }
+
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+          ) {
             InfoItem(
               label = stringResource(R.string.volume),
               value =
@@ -272,6 +283,7 @@ fun ShowMediaInfo(videoId: String) {
                 else "N/A",
               modifier = Modifier.weight(1f)
             )
+            Spacer(modifier = Modifier.weight(1f))
           }
         }
         }

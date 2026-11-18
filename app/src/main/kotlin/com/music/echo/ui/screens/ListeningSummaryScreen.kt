@@ -25,6 +25,7 @@ import com.music.echo.viewmodels.DayUsageData
 import com.music.echo.viewmodels.ListeningSummaryViewModel
 import echo.music.iad1tya.R
 import echo.music.iad1tya.ui.component.IconButton
+import echo.music.iad1tya.ui.theme.SonanceColors
 import java.time.LocalDate
 import java.time.ZoneOffset
 
@@ -109,32 +110,39 @@ fun ListeningSummaryScreen(
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             colors =
               CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer
+                containerColor = SonanceColors.ObsidianElevated
               ),
-            shape = RoundedCornerShape(16.dp)
+            border = androidx.compose.foundation.BorderStroke(1.dp, SonanceColors.ObsidianBorder),
+            shape = RoundedCornerShape(20.dp)
           ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(18.dp)) {
               Text(
                 text = "Your Music Vibe This Week",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = SonanceColors.Gold
               )
               Spacer(modifier = Modifier.height(4.dp))
-              Text(text = "${vibeSummary.dominantVibe} is your most-played style this week!")
+              Text(
+                text = "${vibeSummary.dominantVibe} is your most-played style this week!",
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface
+              )
 
               val direction = if (vibeSummary.percentageChange >= 0) "increased" else "decreased"
               if (vibeSummary.previousVibePlayTime > 0) {
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                   text =
                     "Your ${vibeSummary.dominantVibe.split(" ")[1]} listening $direction by ${kotlin.math.abs(vibeSummary.percentageChange)}% compared with last week.",
                   style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                  color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
               } else {
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                   text = "You discovered this vibe this week!",
                   style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                  color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
               }
             }
@@ -147,13 +155,14 @@ fun ListeningSummaryScreen(
       item {
         Card(
           modifier = Modifier.fillMaxWidth(),
-          shape = RoundedCornerShape(16.dp),
+          shape = RoundedCornerShape(20.dp),
           colors =
             CardDefaults.cardColors(
-              containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            )
+              containerColor = SonanceColors.ObsidianElevated
+            ),
+          border = androidx.compose.foundation.BorderStroke(1.dp, SonanceColors.ObsidianBorder)
         ) {
-          Column(modifier = Modifier.padding(16.dp)) {
+          Column(modifier = Modifier.padding(18.dp)) {
             Row(
               modifier = Modifier.fillMaxWidth(),
               horizontalArrangement = Arrangement.SpaceBetween,
@@ -162,14 +171,17 @@ fun ListeningSummaryScreen(
               Column {
                 Text(
                   text = "Total listened",
-                  style = MaterialTheme.typography.labelLarge,
+                  style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                   color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                   text = formatMs(weekTotalMs),
-                  style = MaterialTheme.typography.headlineLarge,
-                  fontWeight = FontWeight.Normal
+                  style = MaterialTheme.typography.headlineLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                  ),
+                  color = MaterialTheme.colorScheme.onSurface
                 )
               }
               androidx.compose.material3.IconButton(onClick = { showDatePicker = true }) {
@@ -212,15 +224,15 @@ fun ListeningSummaryScreen(
             // Week navigation pill
             OutlinedCard(
               modifier = Modifier.fillMaxWidth(),
-              shape = RoundedCornerShape(50),
+              shape = RoundedCornerShape(24.dp),
               border =
                 androidx.compose.foundation.BorderStroke(
                   1.dp,
-                  MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
+                  SonanceColors.ObsidianBorder
                 ),
               colors =
                 CardDefaults.outlinedCardColors(
-                  containerColor = androidx.compose.ui.graphics.Color.Transparent
+                  containerColor = SonanceColors.ObsidianCard
                 )
             ) {
               Row(
@@ -259,35 +271,22 @@ fun ListeningSummaryScreen(
 
       // Show daily breakdown toggle
       item {
-        val containerColor by
-          animateColorAsState(
-            targetValue =
-              if (showDailyBreakdown) {
-                MaterialTheme.colorScheme.primaryContainer
-              } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-              },
-            label = "containerColor"
-          )
-        val contentColor =
-          if (showDailyBreakdown) MaterialTheme.colorScheme.onPrimaryContainer
-          else MaterialTheme.colorScheme.onSurfaceVariant
-
         Card(
           onClick = { showDailyBreakdown = !showDailyBreakdown },
           modifier = Modifier.fillMaxWidth(),
-          shape = RoundedCornerShape(50),
-          colors = CardDefaults.cardColors(containerColor = containerColor)
+          shape = RoundedCornerShape(20.dp),
+          colors = CardDefaults.cardColors(containerColor = SonanceColors.ObsidianElevated),
+          border = androidx.compose.foundation.BorderStroke(1.dp, SonanceColors.ObsidianBorder)
         ) {
           Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
           ) {
             Text(
               text = "Listening breakdown",
-              style = MaterialTheme.typography.titleMedium,
-              color = contentColor
+              style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+              color = MaterialTheme.colorScheme.onSurface
             )
             Switch(checked = showDailyBreakdown, onCheckedChange = { showDailyBreakdown = it })
           }

@@ -48,6 +48,7 @@ import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.ListPreference
 import echo.music.iad1tya.ui.component.PreferenceEntry
 import echo.music.iad1tya.ui.component.SwitchPreference
+import echo.music.iad1tya.ui.component.TextFieldDialog
 import echo.music.iad1tya.ui.theme.PlayerColorExtractor
 import echo.music.iad1tya.ui.theme.extractThemeColor
 import echo.music.iad1tya.ui.utils.backToMain
@@ -101,6 +102,7 @@ fun DiscordSettings(
   var authorizedName by rememberSaveable { mutableStateOf("") }
   var authorizedAvatarUrl by rememberSaveable { mutableStateOf("") }
   var showLogoutConfirm by rememberSaveable { mutableStateOf(false) }
+  var showManualTokenDialog by rememberSaveable { mutableStateOf(false) }
   var authorizationSession by remember {
     mutableStateOf(DiscordOAuthRepository.createAuthorizationSession())
   }
@@ -363,7 +365,7 @@ fun DiscordSettings(
         actions = {
           var threeDotMenuExpanded by remember { mutableStateOf(false) }
 
-          IconButton(onClick = { threeDotMenuExpanded = true }) {
+          IconButton(onClick = { threeDotMenuExpanded = true }, onLongClick = {}) {
             Icon(
               painter = painterResource(R.drawable.more_vert),
               contentDescription = null,
@@ -374,6 +376,19 @@ fun DiscordSettings(
             expanded = threeDotMenuExpanded,
             onDismissRequest = { threeDotMenuExpanded = false },
           ) {
+            DropdownMenuItem(
+              text = { Text("Input Token Manual") },
+              onClick = {
+                threeDotMenuExpanded = false
+                showManualTokenDialog = true
+              },
+              leadingIcon = {
+                Icon(
+                  painter = painterResource(R.drawable.token),
+                  contentDescription = null,
+                )
+              },
+            )
             DropdownMenuItem(
               text = { Text(stringResource(R.string.experiment_settings)) },
               onClick = {
@@ -685,6 +700,10 @@ fun DiscordSettings(
       ) {
         Surface(modifier = Modifier.fillMaxSize()) {
           DiscordTokenWebView(
+            onDismiss = {
+              authorizationUiModeName = DiscordAuthorizationUiMode.Idle.name
+              authorizationMessage = null
+            },
             onTokenExtracted = { token ->
               authorizedToken = token
               discordToken = token
@@ -695,6 +714,27 @@ fun DiscordSettings(
           )
         }
       }
+    }
+
+    if (showManualTokenDialog) {
+      TextFieldDialog(
+        initialTextFieldValue = androidx.compose.ui.text.input.TextFieldValue(""),
+        title = { Text("Discord Token") },
+        placeholder = { Text("Paste Discord user token") },
+        onDone = { token ->
+          showManualTokenDialog = false
+          val clean = token.trim()
+          if (clean.length >= 24) {
+            authorizedToken = clean
+            discordToken = clean
+            authorizationMessage = context.getString(R.string.discord_authorization_success)
+            authorizationUiModeName = DiscordAuthorizationUiMode.Success.name
+          }
+        },
+        onDismiss = { showManualTokenDialog = false },
+        singleLine = true,
+        isInputValid = { it.trim().length >= 24 }
+      )
     }
   }
 }

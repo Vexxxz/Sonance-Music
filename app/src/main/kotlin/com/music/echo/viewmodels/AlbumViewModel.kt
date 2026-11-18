@@ -22,29 +22,47 @@ import kotlinx.coroutines.launch
 class AlbumViewModel
 @Inject
 constructor(
-  database: MusicDatabase,
+  private val database: MusicDatabase,
   savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
   val albumId = savedStateHandle.get<String>("albumId")!!
   val playlistId = MutableStateFlow("")
   val albumWithSongs =
     database.albumWithSongs(albumId).stateIn(viewModelScope, SharingStarted.Eagerly, null)
+  val isLoading = MutableStateFlow(true)
+  val isError = MutableStateFlow(false)
+  val errorMessage = MutableStateFlow<String?>(null)
   var otherVersions = MutableStateFlow<List<AlbumItem>>(emptyList())
   var releasesForYou = MutableStateFlow<List<AlbumItem>>(emptyList())
   var description = MutableStateFlow<String?>(null)
   var descriptionRuns = MutableStateFlow<List<com.music.innertube.models.Run>?>(null)
 
   init {
+    fetchAlbum()
+  }
+
+  fun retry() {
+    fetchAlbum()
+  }
+
+  private fun fetchAlbum() {
     viewModelScope.launch {
+      isLoading.value = true
+      isError.value = false
+      errorMessage.value = null
+
       val album = database.album(albumId).first()
       if (album?.description != null) {
         description.value = album.description
       }
       if (albumId.startsWith("LOCAL_ALBUM_") || album?.album?.isLocal == true) {
+        isLoading.value = false
         return@launch
       }
       YouTube.album(albumId)
         .onSuccess {
+          isLoading.value = false
+          isError.value = false
           playlistId.value = it.album.playlistId
           otherVersions.value = it.otherVersions
           releasesForYou.value = it.releasesForYou
@@ -107,6 +125,9 @@ constructor(
           }
         }
         .onFailure {
+          isLoading.value = false
+          isError.value = true
+          errorMessage.value = it.localizedMessage ?: "Gagal memuat album"
           reportException(it)
           if (it.message?.contains("NOT_FOUND") == true) {
             val albumToDelete = album?.album

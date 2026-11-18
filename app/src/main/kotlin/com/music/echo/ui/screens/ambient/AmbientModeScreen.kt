@@ -126,7 +126,7 @@ fun AmbientModeScreen(navController: NavController) {
               if (swipeThresholdX > 0) {
                 playerConnection.player.seekToPreviousMediaItem()
               } else {
-                playerConnection.player.seekToNext()
+                playerConnection.seekToNext()
               }
             }
             swipeThresholdX = 0f

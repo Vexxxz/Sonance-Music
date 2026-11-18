@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -143,16 +144,18 @@ inline fun ListItem(
   color: Color = MaterialTheme.colorScheme.surfaceContainer,
   verticalPadding: Dp = 2.dp,
 ) {
+  val activeBorder = if (isActive) androidx.compose.foundation.BorderStroke(1.dp, echo.music.iad1tya.ui.theme.SonanceColors.AudioGreen.copy(alpha = 0.4f)) else null
   Row(
     verticalAlignment = Alignment.CenterVertically,
     modifier =
       Modifier.padding(vertical = verticalPadding)
         .padding(horizontal = horizontalPadding)
         .clip(shape)
+        .then(if (activeBorder != null) Modifier.border(activeBorder, shape) else Modifier)
         .background(
           color =
             when {
-              isActive -> MaterialTheme.colorScheme.secondaryContainer
+              isActive -> echo.music.iad1tya.ui.theme.SonanceColors.ObsidianElevated
               isSelected == true && drawHighlight ->
                 MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
               else -> color
@@ -161,6 +164,14 @@ inline fun ListItem(
         .then(modifier)
         .height(ListItemHeight)
   ) {
+    if (isActive) {
+      Box(
+        modifier = Modifier
+          .height(ListItemHeight)
+          .width(3.dp)
+          .background(echo.music.iad1tya.ui.theme.SonanceColors.AudioGreen)
+      )
+    }
     Box(
       modifier = Modifier.padding(start = 12.dp, top = 6.dp, end = 6.dp, bottom = 6.dp),
       contentAlignment = Alignment.Center

@@ -71,9 +71,21 @@ class SessionArtworkPlayer(
   // After a playback error the player is idle, and a skip from Android Auto only
   // moved the position: the next track never started and Auto kept showing the
   // error. Skips from the session restart playback in that case.
-  override fun seekToNext() = seekRecoveringFromError { super.seekToNext() }
+  override fun seekToNext() = seekRecoveringFromError {
+    if (hasNextMediaItem()) {
+      super.seekToNext()
+    } else {
+      (context as? MusicService)?.startRadioSeamlessly(jumpToFirst = true)
+    }
+  }
 
-  override fun seekToNextMediaItem() = seekRecoveringFromError { super.seekToNextMediaItem() }
+  override fun seekToNextMediaItem() = seekRecoveringFromError {
+    if (hasNextMediaItem()) {
+      super.seekToNextMediaItem()
+    } else {
+      (context as? MusicService)?.startRadioSeamlessly(jumpToFirst = true)
+    }
+  }
 
   override fun seekToPrevious() = seekRecoveringFromError { super.seekToPrevious() }
 

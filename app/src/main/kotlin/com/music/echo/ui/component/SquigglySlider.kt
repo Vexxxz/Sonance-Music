@@ -56,7 +56,7 @@ fun SquigglySlider(
   val position = currentValue - valueRange.start
 
   var phaseOffset by remember { mutableFloatStateOf(0f) }
-  var heightFraction by remember { mutableFloatStateOf(if (isPlaying) 1f else 0f) }
+  var heightFraction by remember { mutableFloatStateOf(if (isPlaying) 1f else 0.6f) }
 
   val scope = rememberCoroutineScope()
 
@@ -70,10 +70,9 @@ fun SquigglySlider(
 
   LaunchedEffect(isPlaying, isDragging) {
     scope.launch {
-      val shouldFlatten = !isPlaying || isDragging
-      val targetHeight = if (shouldFlatten) 0f else 1f
-      val animDuration = if (shouldFlatten) 150 else 200
-      val startDelay = if (shouldFlatten) 0L else 30L
+      val targetHeight = if (isDragging) 0.25f else if (isPlaying) 1f else 0.6f
+      val animDuration = if (!isPlaying) 150 else 200
+      val startDelay = if (!isPlaying) 0L else 30L
 
       delay(startDelay)
 

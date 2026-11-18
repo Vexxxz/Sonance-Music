@@ -1,0 +1,255 @@
+package echo.music.iad1tya.ui.theme
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/**
+ * Sonance Continuum Architectural Tokens
+ * Design Authority: DESIGN.md
+ * Standards: OLED true black, hairline optical borders, WCAG AA/AAA contrast.
+ */
+object SonanceColors {
+    // Obsidian Base Palette (Volcanic Mineral & Warm Platinum)
+    val ObsidianBlack = Color(0xFF09090B)
+    val ObsidianSurface = Color(0xFF111115)
+    val ObsidianCard = Color(0xFF18181F)
+    val ObsidianElevated = Color(0xFF22222B)
+    val ObsidianDock = Color(0xF0121217)
+    val ObsidianBorder = Color(0xFF2B2B36)
+    val ObsidianBorderHighlight = Color(0xFF3F3F4E)
+
+    // Audio Telemetry Tokens
+    val AudioGreen = Color(0xFF22C55E)      // Verified Lossless (FLAC/ALAC)
+    val AuraAmber = Color(0xFFD4AF37)       // Warm Platinum / Filament Amber
+    val BitChordPurple = Color(0xFF8B5CF6)  // BitChord Audio Processing
+    val Gold = Color(0xFFFFD700)            // Master Acoustic Highlight
+    val ElectricCyan = Color(0xFF06B6D4)    // Stage / Stream Highlight
+    val ErrorCrimson = Color(0xFFEF4444)    // Stream Error / Offline
+
+    // Text Contrast Tokens
+    val TextHighEmphasis = Color(0xFFF4F4F6)
+    val TextMediumEmphasis = Color(0xFF9E9EA8)
+    val TextLowEmphasis = Color(0xFF6B6B78)
+}
+
+object SonanceShapes {
+    val Pill = RoundedCornerShape(999.dp)
+    val Dock = RoundedCornerShape(26.dp)
+    val Modal = RoundedCornerShape(24.dp)
+    val Card = RoundedCornerShape(16.dp)
+    val Thumbnail = RoundedCornerShape(12.dp)
+    val Tag = RoundedCornerShape(8.dp)
+}
+
+enum class SonanceThemeId(val displayName: String, val tagline: String) {
+    OBSIDIAN("Obsidian Sanctuary", "Hitam pekat AMOLED dengan aksen emas"),
+    MIDNIGHT_ABYSS("Midnight Abyss", "Biru navy gelap dengan aksen biru muda"),
+    COSMIC_AMETHYST("Cosmic Amethyst", "Ungu malam dengan aksen lavender"),
+    ROAST_TIMBER("Roast Timber", "Cokelat hangat dengan aksen amber"),
+    ALPINE_GLADE("Alpine Glade", "Putih bersih dengan aksen biru"),
+    MATCHA_MIST("Matcha Mist", "Hijau matcha lembut dengan aksen sage"),
+    TERRACOTTA_DAWN("Terracotta Dawn", "Krem hangat dengan aksen terracotta"),
+    SAKURA_PETAL("Sakura Petal", "Merah muda lembut dengan aksen rose");
+
+    companion object {
+        fun fromString(value: String?): SonanceThemeId = when (value) {
+            "KYOTO_WASHI" -> ALPINE_GLADE
+            "PISTACHIO_GELATO" -> MATCHA_MIST
+            "VINTAGE_VINYL", "AURA_AMBER" -> TERRACOTTA_DAWN
+            "DEEP_BORDEAUX" -> COSMIC_AMETHYST
+            "NORDIC_CYPRESS", "NORDIC_MOSS" -> ROAST_TIMBER
+            "ABYSSAL_TRENCH", "ABYSSAL_MARINE" -> MIDNIGHT_ABYSS
+            "MONOLITH_TITANIUM", "BITCHORD_VELVET" -> OBSIDIAN
+            else -> entries.find { it.name.equals(value, ignoreCase = true) } ?: OBSIDIAN
+        }
+    }
+}
+
+@Immutable
+data class SonancePalette(
+    val themeId: SonanceThemeId = SonanceThemeId.OBSIDIAN,
+    val isDark: Boolean = true,
+    val background: Color = Color(0xFF09090B),
+    val surface: Color = Color(0xFF111115),
+    val card: Color = Color(0xFF18181F),
+    val elevated: Color = Color(0xFF22222B),
+    val dock: Color = Color(0xF0121217),
+    val border: Color = Color(0xFF2B2B36),
+    val borderHighlight: Color = Color(0xFF3F3F4E),
+    val textHigh: Color = Color(0xFFF4F4F6),
+    val textMedium: Color = Color(0xFF9E9EA8),
+    val textLow: Color = Color(0xFF6B6B78),
+    val accent: Color = Color(0xFFD4AF37),
+    val secondary: Color = Color(0xFFC5B396)
+) {
+    companion object {
+        fun fromThemeId(themeId: SonanceThemeId): SonancePalette = when (themeId) {
+            SonanceThemeId.OBSIDIAN -> SonancePalette(
+                themeId = SonanceThemeId.OBSIDIAN,
+                isDark = true,
+                background = Color(0xFF09090B),
+                surface = Color(0xFF111115),
+                card = Color(0xFF18181F),
+                elevated = Color(0xFF22222B),
+                dock = Color(0xF0121217),
+                border = Color(0xFF2B2B36),
+                borderHighlight = Color(0xFF3F3F4E),
+                textHigh = Color(0xFFF4F4F6),
+                textMedium = Color(0xFF9E9EA8),
+                textLow = Color(0xFF6B6B78),
+                accent = Color(0xFFD4AF37),
+                secondary = Color(0xFFC5B396)
+            )
+            SonanceThemeId.MIDNIGHT_ABYSS -> SonancePalette(
+                themeId = SonanceThemeId.MIDNIGHT_ABYSS,
+                isDark = true,
+                background = Color(0xFF0F1A2E),
+                surface = Color(0xFF15233D),
+                card = Color(0xFF1B2C4D),
+                elevated = Color(0xFF233860),
+                dock = Color(0xF0111D33),
+                border = Color(0xFF2F4673),
+                borderHighlight = Color(0xFF43639E),
+                textHigh = Color(0xFFF0F6FC),
+                textMedium = Color(0xFFA0BFDF),
+                textLow = Color(0xFF6E8EAF),
+                accent = Color(0xFF38BDF8),
+                secondary = Color(0xFF60A5FA)
+            )
+            SonanceThemeId.COSMIC_AMETHYST -> SonancePalette(
+                themeId = SonanceThemeId.COSMIC_AMETHYST,
+                isDark = true,
+                background = Color(0xFF1C112A),
+                surface = Color(0xFF241636),
+                card = Color(0xFF2E1C45),
+                elevated = Color(0xFF3A2456),
+                dock = Color(0xF01E132D),
+                border = Color(0xFF4C2F6F),
+                borderHighlight = Color(0xFF673F96),
+                textHigh = Color(0xFFFAF5FF),
+                textMedium = Color(0xFFD0B6E8),
+                textLow = Color(0xFF9679AF),
+                accent = Color(0xFFC084FC),
+                secondary = Color(0xFFE879F9)
+            )
+            SonanceThemeId.ROAST_TIMBER -> SonancePalette(
+                themeId = SonanceThemeId.ROAST_TIMBER,
+                isDark = true,
+                background = Color(0xFF231510),
+                surface = Color(0xFF2E1C16),
+                card = Color(0xFF3B241D),
+                elevated = Color(0xFF4A2F25),
+                dock = Color(0xF0261712),
+                border = Color(0xFF603C30),
+                borderHighlight = Color(0xFF7E5040),
+                textHigh = Color(0xFFFFF7ED),
+                textMedium = Color(0xFFDDBEB3),
+                textLow = Color(0xFFA58074),
+                accent = Color(0xFFF59E0B),
+                secondary = Color(0xFFFB923C)
+            )
+            SonanceThemeId.ALPINE_GLADE -> SonancePalette(
+                themeId = SonanceThemeId.ALPINE_GLADE,
+                isDark = false,
+                background = Color(0xFFDFECF5),
+                surface = Color(0xFFD0E1ED),
+                card = Color(0xFFEFF6FB),
+                elevated = Color(0xFFFFFFFF),
+                dock = Color(0xF0D7E5F0),
+                border = Color(0xFFB5CCE0),
+                borderHighlight = Color(0xFF90B5D3),
+                textHigh = Color(0xFF0C2136),
+                textMedium = Color(0xFF385775),
+                textLow = Color(0xFF66829E),
+                accent = Color(0xFF0284C7),
+                secondary = Color(0xFF0369A1)
+            )
+            SonanceThemeId.MATCHA_MIST -> SonancePalette(
+                themeId = SonanceThemeId.MATCHA_MIST,
+                isDark = false,
+                background = Color(0xFFDDE8DA),
+                surface = Color(0xFFCEDEC9),
+                card = Color(0xFFEEF4EC),
+                elevated = Color(0xFFFFFFFF),
+                dock = Color(0xF0D5E3D2),
+                border = Color(0xFFB4CDB0),
+                borderHighlight = Color(0xFF8FB68A),
+                textHigh = Color(0xFF122817),
+                textMedium = Color(0xFF3B5B41),
+                textLow = Color(0xFF64856A),
+                accent = Color(0xFF15803D),
+                secondary = Color(0xFF166534)
+            )
+            SonanceThemeId.TERRACOTTA_DAWN -> SonancePalette(
+                themeId = SonanceThemeId.TERRACOTTA_DAWN,
+                isDark = false,
+                background = Color(0xFFFCE6DA),
+                surface = Color(0xFFF5D5C4),
+                card = Color(0xFFFFF2EA),
+                elevated = Color(0xFFFFFFFF),
+                dock = Color(0xF0F8DED2),
+                border = Color(0xFFE8BAA3),
+                borderHighlight = Color(0xFFD99D80),
+                textHigh = Color(0xFF36170C),
+                textMedium = Color(0xFF754332),
+                textLow = Color(0xFFA16D5C),
+                accent = Color(0xFFC2410C),
+                secondary = Color(0xFF9A3412)
+            )
+            SonanceThemeId.SAKURA_PETAL -> SonancePalette(
+                themeId = SonanceThemeId.SAKURA_PETAL,
+                isDark = false,
+                background = Color(0xFFFCEEF2),
+                surface = Color(0xFFF8DFE6),
+                card = Color(0xFFFFF5F8),
+                elevated = Color(0xFFFFFFFF),
+                dock = Color(0xF0F7E2E8),
+                border = Color(0xFFECC2CD),
+                borderHighlight = Color(0xFFDE9BAE),
+                textHigh = Color(0xFF331420),
+                textMedium = Color(0xFF704253),
+                textLow = Color(0xFF9E6B7E),
+                accent = Color(0xFFE11D48),
+                secondary = Color(0xFFBE123C)
+            )
+        }
+    }
+}
+
+val LocalSonancePalette = staticCompositionLocalOf { SonancePalette() }
+
+/**
+ * Convenience modifier to apply Sonance Obsidian card surface with 1dp hairline border.
+ */
+fun Modifier.sonanceCard(
+    shape: Shape = SonanceShapes.Card,
+    backgroundColor: Color = SonanceColors.ObsidianCard,
+    borderColor: Color = SonanceColors.ObsidianBorder,
+    borderWidth: Dp = 1.dp
+): Modifier = this
+    .clip(shape)
+    .background(backgroundColor)
+    .border(borderWidth, borderColor, shape)
+
+/**
+ * Convenience modifier to apply Sonance elevated surface (dialogs, bottom sheets).
+ */
+fun Modifier.sonanceElevated(
+    shape: Shape = SonanceShapes.Modal,
+    backgroundColor: Color = SonanceColors.ObsidianElevated,
+    borderColor: Color = SonanceColors.ObsidianBorder,
+    borderWidth: Dp = 1.dp
+): Modifier = this
+    .clip(shape)
+    .background(backgroundColor)
+    .border(borderWidth, borderColor, shape)

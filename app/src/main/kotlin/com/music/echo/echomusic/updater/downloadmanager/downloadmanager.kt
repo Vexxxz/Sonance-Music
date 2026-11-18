@@ -25,6 +25,12 @@ class CustomDownloadManager {
 
     downloadJob =
       CoroutineScope(Dispatchers.IO).launch {
+        if (!apkUrl.startsWith("https://", ignoreCase = true)) {
+          withContext(Dispatchers.Main) {
+            onError("Insecure download URL rejected: HTTPS is required")
+          }
+          return@launch
+        }
         try {
           val url = URL(apkUrl)
           val connection = url.openConnection() as HttpURLConnection

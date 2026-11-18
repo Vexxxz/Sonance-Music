@@ -163,7 +163,7 @@
     <string name="right">Kanan</string>
     <string name="content">Konten</string>
     <string name="login">Masuk</string>
-    <string name="content_language">Bahasa konten bawaan</string>
+    <string name="content_language">Bahasa Konten</string>
     <string name="content_country">Negara konten bawaan</string>
     <string name="system_default">Bawaan sistem</string>
     <string name="enable_proxy">Aktifkan proksi</string>
@@ -263,7 +263,7 @@
     <string name="disable_screenshot_desc">Ketika pilihan ini diaktifkan, tangkapan layar dan tampilan aplikasi di Terkini dinonaktifkan.</string>
     <string name="enable_lrclib">Aktifkan penyedia lirik LrcLib</string>
     <string name="discord_integration">Integrasi Discord</string>
-    <string name="discord_information">echomusic menggunakan pustaka KizzyRPC untuk mengatur status akun Discord Anda. Hal ini melibatkan penggunaan sambungan Discord Gateway, yang dapat dianggap sebagai pelanggaran TOS Discord. Namun, tidak ada kasus yang diketahui tentang akun pengguna yang ditangguhkan karena alasan ini. Gunakan dengan risiko Anda sendiri.\n\nechomusic hanya akan mengekstrak token Anda, dan yang lainnya disimpan secara lokal.</string>
+    <string name="discord_information">Sonance menggunakan pustaka KizzyRPC untuk mengatur status akun Discord Anda. Hal ini melibatkan penggunaan sambungan Discord Gateway, yang dapat dianggap sebagai pelanggaran TOS Discord. Namun, tidak ada kasus yang diketahui tentang akun pengguna yang ditangguhkan karena alasan ini. Gunakan dengan risiko Anda sendiri.\n\nSonance hanya akan mengekstrak token Anda, dan yang lainnya disimpan secara lokal.</string>
     <string name="dismiss">Singkirkan</string>
     <string name="preview">Pratinjau</string>
     <string name="enable_discord_rpc">Aktifkan Rich Presence</string>
@@ -332,7 +332,7 @@
     <string name="listen_together_smart_resync">Sinkronisasi Ulang Jaringan Cerdas</string>
     <string name="listen_together_smart_resync_desc">Secara otomatis mengejar ketertinggalan dari host setelah putus sambungan</string>
     <string name="spotify_import_title">Impor dari Spotify</string>
-    <string name="spotify_import_desc">Hubungkan Spotify, pilih daftar putar, dan cerminkan ke dalam daftar putar Echo Music lokal.</string>
+    <string name="spotify_import_desc">Hubungkan Spotify, pilih daftar putar, dan cerminkan ke dalam daftar putar Sonance lokal.</string>
     <string name="spotify_connect">Hubungkan Spotify</string>
     <string name="spotify_refresh">Segarkan pustaka Spotify</string>
     <string name="spotify_select_sources">Pilih daftar putar Spotify</string>
@@ -392,7 +392,7 @@
     <string name="recognition_notification_processing">Mengidentifikasi…</string>
     <string name="recognition_notification_no_match">Tidak ditemukan kecocokan</string>
     <string name="recognition_notification_failed">Pengenalan gagal</string>
-    <string name="listen_on_echo_music">Dengarkan di Echo Music</string>
+    <string name="listen_on_echo_music">Dengarkan di Sonance</string>
     <string name="qs_tile_music_recognizer">Kenali musik</string>
     <string name="echo_brain_beta">Echo Brain (Beta)</string>
     <string name="echo_brain_enable">Aktifkan Echo Brain</string>
@@ -422,9 +422,9 @@
     <string name="listenbrainz_scrobbling">Scrobbling ListenBrainz</string>
     <string name="listenbrainz_scrobbling_description">Secara otomatis mengirim lagu yang telah Anda dengarkan ke ListenBrainz</string>
     <string name="set_listenbrainz_token">Atur Token ListenBrainz</string>
-    <string name="youtube_decryption_settings">Echo Extractor</string>
+    <string name="youtube_decryption_settings">Sonance Extractor</string>
     <string name="youtube_decryption_desc">Konfigurasikan setelan ekstraktor</string>
-    <string name="youtube_decryption_support">Echo Extractor</string>
+    <string name="youtube_decryption_support">Sonance Extractor</string>
     <string name="youtube_decryption_support_desc">Secara otomatis mengekstrak konfigurasi pemutaran YouTube. Dikunci pada status Aktif.</string>
     <string name="force_update_cipher">Paksa Pembaruan Konfigurasi</string>
     <string name="force_update_cipher_desc">Unduh pemetaan penggantian ekstraktor terbaru. Dibatasi hingga 3 pembaruan per hari.</string>
@@ -470,4 +470,61 @@
     <string name="color_white">Putih</string>
     <string name="color_light_gray">Abu-abu Muda</string>
     <string name="color_black">Hitam</string>
+
+    <!-- Sonance Studio Settings Descriptors -->
+    <string name="setting_desc_account">Kelola akun dan sinkronisasi cloud</string>
+    <string name="setting_desc_ai">Lirik dan terjemahan berbasis AI</string>
+    <string name="setting_desc_appearance">Tema, palet warna, dan tata letak UI</string>
+    <string name="setting_desc_player">Kualitas pemutaran, format &amp; tuning audio</string>
+    <string name="setting_desc_listen_together">Sinkronisasi pemutaran bersama teman</string>
+    <string name="setting_desc_content">Bahasa, wilayah, dan filter konten</string>
+    <string name="setting_desc_privacy">Kontrol privasi dan riwayat lokal</string>
+    <string name="setting_desc_storage">Cache offline, unduhan &amp; pembersihan data</string>
+    <string name="setting_desc_backup">Ekspor dan impor data atau playlist</string>
+    <string name="setting_desc_update">Periksa pembaruan aplikasi</string>
+    <string name="setting_desc_about">Dibuat oleh Vex • Versi &amp; Spesifikasi Sistem</string>
+    <string name="setting_desc_settings_main">Preferensi dan konfigurasi aplikasi</string>
+
+    <!-- Sonance Studio Sections -->
+    <string name="acoustic_engine">Tata Suara</string>
+    <string name="library_and_tools">Perpustakaan &amp; Alat</string>
+    <string name="system_and_studio">Sistem &amp; Studio</string>
+    <string name="lossless_audio">Audio Lossless</string>
+    <string name="status_active">Aktif</string>
+    <string name="search_settings">Cari pengaturan…</string>
+    <string name="setting_desc_equalizer">Tuning akustik dan soundstage tingkat lanjut</string>
+    <string name="setting_desc_extension">Kelola server kustom &amp; sumber FLAC Lossless</string>
+    <string name="setting_desc_rewind">Kilas balik perjalanan musik pribadimu</string>
+    <string name="setting_desc_uptime">Statistik runtime dan diagnostik memori</string>
+
+    <!-- Player Sub-Settings -->
+    <string name="data_saver">Penghemat Data</string>
+    <string name="data_saver_mode">Mode Penghemat Data (Beta)</string>
+    <string name="data_saver_mode_desc">Nonaktifkan lirik, video, pramuat, sinkronisasi latar, dan paksa audio Opus untuk hemat kuota.</string>
+    <string name="show_seek_buttons">Tombol Lompat 10 Detik</string>
+    <string name="show_seek_buttons_desc">Tampilkan tombol mundur dan maju di pemutar penuh</string>
+    <string name="audio_quality_wifi">Kualitas Audio Wi-Fi</string>
+    <string name="audio_quality_cellular">Kualitas Audio Seluler</string>
+    <string name="download_quality">Kualitas Unduhan</string>
+    <string name="download_with_metadata">Unduh dengan metadata</string>
+    <string name="download_with_metadata_desc">Unduh lirik dan metadata saat menyimpan lagu</string>
+    <string name="playback_engine">Mesin Pemutar</string>
+    <string name="bit_perfect_dac">Output USB-DAC Bit-Perfect</string>
+    <string name="preload_next_song">Pramuat Lagu Berikutnya</string>
+    <string name="preload_limit">Batas Pramuat</string>
+    <string name="preload_lyrics">Pramuat Lirik</string>
+
+    <!-- Content Sub-Settings -->
+    <string name="app_language_desc">Ubah bahasa antarmuka aplikasi</string>
+    <string name="content_language_desc">Bahasa untuk rekomendasi lagu dan pencarian YouTube Music</string>
+    <string name="blocked_artists">Artis yang Diblokir</string>
+    <string name="force_opus">Paksa Audio Opus (itag 251)</string>
+    <string name="enable_cronet">Aktifkan HTTP/3 (Cronet)</string>
+    <string name="suggestions_region">Wilayah Saran Pencarian</string>
+
+    <!-- Branding & Extras -->
+    <string name="sonance_rewind">Sonance Rewind</string>
+    <string name="audio_extensions">Ekstensi Audio</string>
+    <string name="supported_links">Tautan yang Didukung</string>
+    <string name="supported_links_desc">Atur penanganan tautan bawaan untuk aplikasi</string>
 </resources>

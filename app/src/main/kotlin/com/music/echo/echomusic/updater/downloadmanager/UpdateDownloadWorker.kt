@@ -17,6 +17,7 @@ import java.net.URL
 import java.util.zip.ZipInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 class UpdateDownloadWorker(private val context: Context, workerParams: WorkerParameters) :
   CoroutineWorker(context, workerParams) {
@@ -26,6 +27,12 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
       val apkUrl = inputData.getString("apk_url") ?: return@withContext Result.failure()
       val version = inputData.getString("version") ?: "unknown"
       val fileSize = inputData.getString("file_size") ?: ""
+
+      if (!apkUrl.startsWith("https://", ignoreCase = true)) {
+        Timber.tag("UpdateDownloadWorker").e("Refusing to download update from insecure URL: %s", apkUrl)
+        DownloadNotificationManager.showDownloadFailed(version, "Insecure update URL rejected")
+        return@withContext Result.failure()
+      }
 
       try {
         val startingNotification =

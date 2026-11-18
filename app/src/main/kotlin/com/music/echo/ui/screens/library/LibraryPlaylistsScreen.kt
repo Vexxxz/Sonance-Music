@@ -1,16 +1,26 @@
 package echo.music.iad1tya.ui.screens.library
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -65,10 +75,13 @@ import echo.music.iad1tya.constants.YtmSyncKey
 import echo.music.iad1tya.db.entities.Playlist
 import echo.music.iad1tya.db.entities.PlaylistEntity
 import echo.music.iad1tya.ui.component.AutoPlaylistButton
+import echo.music.iad1tya.ui.component.LibraryHeroHub
 import echo.music.iad1tya.ui.component.LibraryPlaylistGridItem
 import echo.music.iad1tya.ui.component.LibraryPlaylistListItem
 import echo.music.iad1tya.ui.component.LocalMenuState
+import echo.music.iad1tya.ui.component.SonanceCard
 import echo.music.iad1tya.ui.component.SortHeader
+import echo.music.iad1tya.ui.theme.LocalSonancePalette
 import echo.music.iad1tya.utils.rememberEnumPreference
 import echo.music.iad1tya.utils.rememberPreference
 import echo.music.iad1tya.viewmodels.LibraryPlaylistsViewModel
@@ -99,6 +112,7 @@ fun LibraryPlaylistsScreen(
     rememberEnumPreference(PlaylistSortTypeKey, PlaylistSortType.CREATE_DATE)
   val (sortDescending, onSortDescendingChange) = rememberPreference(PlaylistSortDescendingKey, true)
   val gridItemSize by rememberEnumPreference(GridItemsSizeKey, GridItemSize.BIG)
+  val palette = LocalSonancePalette.current
 
   val playlists by viewModel.allPlaylists.collectAsState()
 
@@ -191,7 +205,7 @@ fun LibraryPlaylistsScreen(
     @Composable {
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(start = 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
       ) {
         SortHeader(
           sortType = sortType,
@@ -212,13 +226,68 @@ fun LibraryPlaylistsScreen(
 
         Text(
           text = pluralStringResource(R.plurals.n_playlist, playlists.size, playlists.size),
-          style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.secondary,
+          style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+          color = palette.accent,
         )
-
-        Spacer(modifier = Modifier.width(16.dp))
       }
     }
+
+  val smartPlaylistsContent = @Composable {
+    LibraryHeroHub(
+      navController = navController,
+      showLiked = showLiked,
+      showDownloaded = showDownloaded,
+      showTop = showTop,
+      topSize = topSize,
+      showExported = showExported,
+      showBottom = showBottom,
+      modifier = Modifier.padding(vertical = 4.dp),
+    )
+  }
+
+  val emptyPlaylistsContent = @Composable {
+    SonanceCard(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 16.dp, vertical = 20.dp)
+    ) {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+      ) {
+        Box(
+          modifier = Modifier
+            .size(48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(palette.accent.copy(alpha = 0.12f))
+            .border(1.dp, palette.accent.copy(alpha = 0.3f), RoundedCornerShape(12.dp)),
+          contentAlignment = Alignment.Center
+        ) {
+          Icon(
+            painter = painterResource(R.drawable.queue_music),
+            contentDescription = null,
+            tint = palette.accent,
+            modifier = Modifier.size(24.dp)
+          )
+        }
+        Spacer(Modifier.height(14.dp))
+        Text(
+          text = "Belum Ada Playlist Kustom",
+          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+          color = palette.textHigh
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+          text = "Kompilasi lagu favoritmu menjadi daftar putar personal atau sinkronkan dengan akun YouTube Music.",
+          style = MaterialTheme.typography.bodySmall,
+          color = palette.textLow,
+          textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+      }
+    }
+  }
 
   Box(
     modifier = Modifier.fillMaxSize(),
@@ -237,119 +306,38 @@ fun LibraryPlaylistsScreen(
           }
 
           item(
+            key = "auto_playlists_grid",
+            contentType = CONTENT_TYPE_HEADER,
+          ) {
+            smartPlaylistsContent()
+          }
+
+          item(
             key = "header",
             contentType = CONTENT_TYPE_HEADER,
           ) {
             headerContent()
           }
 
-          item(
-            key = "auto_playlists_grid",
-            contentType = CONTENT_TYPE_HEADER,
-          ) {
-            FlowRow(
-              maxItemsInEachRow = 2,
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-              verticalArrangement = Arrangement.spacedBy(8.dp),
-              modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-              val itemModifier = Modifier.weight(1f)
-              if (showLiked) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.liked),
-                  icon = R.drawable.favorite,
-                  iconTint = Color(0xFFE57373),
-                  onClick = { navController.navigate("auto_playlist/liked") },
-                  modifier = itemModifier
-                )
-              }
-              if (showDownloaded) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.offline),
-                  icon = R.drawable.offline,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("auto_playlist/downloaded") },
-                  modifier = itemModifier
-                )
-              }
-              if (showExported) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.action_exported),
-                  icon = R.drawable.download,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("auto_playlist/exported") },
-                  modifier = itemModifier
-                )
-              }
-              if (showCached) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.cached_playlist),
-                  icon = R.drawable.cached,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("cache_playlist/cached") },
-                  modifier = itemModifier
-                )
-              }
-
-              if (showTop) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.my_top) + " $topSize",
-                  icon = R.drawable.trending_up,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("top_playlist/$topSize") },
-                  modifier = itemModifier
-                )
-              }
-
-              if (showBottom) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.my_bottom) + " 50",
-                  icon = R.drawable.trending_down,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("bottom_playlist/50") },
-                  modifier = itemModifier
-                )
-              }
-
-              AutoPlaylistButton(
-                title = "Taste Mix",
-                icon = R.drawable.playlist_play,
-                iconTint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-                onClick = { navController.navigate("generate") },
-                modifier = itemModifier
-              )
-            }
-          }
-
-          item(
-            key = "playlists_header",
-            contentType = CONTENT_TYPE_HEADER,
-          ) {
-            androidx.compose.material3.Text(
-              text = "Playlists",
-              style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
-              fontWeight = FontWeight.Bold,
-              modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp)
-            )
-          }
-
           playlists.let { playlists ->
             if (playlists.isEmpty()) {
-              item(key = "empty_placeholder") {}
-            }
-
-            items(
-              items = playlists.distinctBy { it.id },
-              key = { it.id },
-              contentType = { CONTENT_TYPE_PLAYLIST },
-            ) { playlist ->
-              LibraryPlaylistListItem(
-                navController = navController,
-                menuState = menuState,
-                coroutineScope = coroutineScope,
-                playlist = playlist,
-                modifier = Modifier.animateItem()
-              )
+              item(key = "empty_placeholder") {
+                emptyPlaylistsContent()
+              }
+            } else {
+              items(
+                items = playlists.distinctBy { it.id },
+                key = { it.id },
+                contentType = { CONTENT_TYPE_PLAYLIST },
+              ) { playlist ->
+                LibraryPlaylistListItem(
+                  navController = navController,
+                  menuState = menuState,
+                  coroutineScope = coroutineScope,
+                  playlist = playlist,
+                  modifier = Modifier.animateItem()
+                )
+              }
             }
           }
         }
@@ -373,6 +361,14 @@ fun LibraryPlaylistsScreen(
           }
 
           item(
+            key = "auto_playlists_grid",
+            span = { GridItemSpan(maxLineSpan) },
+            contentType = CONTENT_TYPE_HEADER,
+          ) {
+            smartPlaylistsContent()
+          }
+
+          item(
             key = "header",
             span = { GridItemSpan(maxLineSpan) },
             contentType = CONTENT_TYPE_HEADER,
@@ -380,115 +376,28 @@ fun LibraryPlaylistsScreen(
             headerContent()
           }
 
-          item(
-            key = "auto_playlists_grid",
-            span = { GridItemSpan(maxLineSpan) },
-            contentType = CONTENT_TYPE_HEADER,
-          ) {
-            FlowRow(
-              maxItemsInEachRow = 2,
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-              verticalArrangement = Arrangement.spacedBy(8.dp),
-              modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-              val itemModifier = Modifier.weight(1f)
-              if (showLiked) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.liked),
-                  icon = R.drawable.favorite,
-                  iconTint = Color(0xFFE57373),
-                  onClick = { navController.navigate("auto_playlist/liked") },
-                  modifier = itemModifier
-                )
-              }
-              if (showDownloaded) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.offline),
-                  icon = R.drawable.offline,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("auto_playlist/downloaded") },
-                  modifier = itemModifier
-                )
-              }
-              if (showExported) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.action_exported),
-                  icon = R.drawable.download,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("auto_playlist/exported") },
-                  modifier = itemModifier
-                )
-              }
-              if (showCached) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.cached_playlist),
-                  icon = R.drawable.cached,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("cache_playlist/cached") },
-                  modifier = itemModifier
-                )
-              }
-
-              if (showTop) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.my_top) + " $topSize",
-                  icon = R.drawable.trending_up,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("top_playlist/$topSize") },
-                  modifier = itemModifier
-                )
-              }
-
-              if (showBottom) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.my_bottom) + " 50",
-                  icon = R.drawable.trending_down,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("bottom_playlist/50") },
-                  modifier = itemModifier
-                )
-              }
-
-              AutoPlaylistButton(
-                title = "Taste Mix",
-                icon = R.drawable.playlist_play,
-                iconTint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-                onClick = { navController.navigate("generate") },
-                modifier = itemModifier
-              )
-            }
-          }
-
-          item(
-            key = "playlists_header",
-            span = { GridItemSpan(maxLineSpan) },
-            contentType = CONTENT_TYPE_HEADER,
-          ) {
-            androidx.compose.material3.Text(
-              text = "Playlists",
-              style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
-              fontWeight = FontWeight.Bold,
-              modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp)
-            )
-          }
-
           playlists.let { playlists ->
             if (playlists.isEmpty()) {
-              item(span = { GridItemSpan(maxLineSpan) }) {}
-            }
-
-            items(
-              items = playlists.distinctBy { it.id },
-              key = { it.id },
-              contentType = { CONTENT_TYPE_PLAYLIST },
-            ) { playlist ->
-              LibraryPlaylistGridItem(
-                navController = navController,
-                menuState = menuState,
-                coroutineScope = coroutineScope,
-                playlist = playlist,
-                modifier = Modifier.animateItem()
-              )
+              item(
+                key = "empty_placeholder",
+                span = { GridItemSpan(maxLineSpan) }
+              ) {
+                emptyPlaylistsContent()
+              }
+            } else {
+              items(
+                items = playlists.distinctBy { it.id },
+                key = { it.id },
+                contentType = { CONTENT_TYPE_PLAYLIST },
+              ) { playlist ->
+                LibraryPlaylistGridItem(
+                  navController = navController,
+                  menuState = menuState,
+                  coroutineScope = coroutineScope,
+                  playlist = playlist,
+                  modifier = Modifier.animateItem()
+                )
+              }
             }
           }
         }

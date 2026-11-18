@@ -117,6 +117,15 @@ import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.LocalDownloadUtil
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import echo.music.iad1tya.ui.component.reactiveTouchLoop
+import echo.music.iad1tya.ui.theme.LocalSonancePalette
+import echo.music.iad1tya.ui.theme.SonanceColors
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.AppBarHeight
 import echo.music.iad1tya.constants.HideExplicitKey
@@ -284,6 +293,8 @@ fun OnlinePlaylistScreen(
     }
   }
 
+  val palette = LocalSonancePalette.current
+
   if (isSearching) {
     BackHandler {
       isSearching = false
@@ -293,7 +304,7 @@ fun OnlinePlaylistScreen(
     BackHandler(onBack = onExitSelectionMode)
   }
 
-  Box(Modifier.fillMaxSize()) {
+  Box(Modifier.fillMaxSize().background(palette.background)) {
     LazyColumn(
       state = lazyListState,
       contentPadding =
@@ -517,7 +528,8 @@ fun OnlinePlaylistScreen(
         if (inSelectMode) {
           Text(
             text = pluralStringResource(R.plurals.n_song, selection.size, selection.size),
-            style = MaterialTheme.typography.titleLarge
+            style = MaterialTheme.typography.titleLarge,
+            color = palette.textHigh
           )
         } else if (isSearching) {
           TextField(
@@ -526,11 +538,12 @@ fun OnlinePlaylistScreen(
             placeholder = {
               Text(
                 text = stringResource(R.string.search),
-                style = MaterialTheme.typography.titleLarge
+                style = MaterialTheme.typography.titleLarge,
+                color = palette.textLow
               )
             },
             singleLine = true,
-            textStyle = MaterialTheme.typography.titleLarge,
+            textStyle = MaterialTheme.typography.titleLarge.copy(color = palette.textHigh),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             colors =
               TextFieldDefaults.colors(
@@ -539,6 +552,9 @@ fun OnlinePlaylistScreen(
                 focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent,
                 disabledIndicatorColor = Color.Transparent,
+                cursorColor = palette.accent,
+                focusedTextColor = palette.textHigh,
+                unfocusedTextColor = palette.textHigh
               ),
             modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
           )
@@ -549,7 +565,7 @@ fun OnlinePlaylistScreen(
             label = "TopAppBarTitle"
           ) { show ->
             if (show) {
-              Text(playlist?.title ?: "")
+              Text(playlist?.title ?: "", color = palette.textHigh)
             }
           }
         }
@@ -558,7 +574,7 @@ fun OnlinePlaylistScreen(
         IconButton(
           modifier =
             Modifier.background(
-              androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+              palette.card,
               CircleShape
             ),
           onClick = {
@@ -580,7 +596,8 @@ fun OnlinePlaylistScreen(
           Icon(
             painter =
               painterResource(if (inSelectMode) R.drawable.close else R.drawable.arrow_back),
-            contentDescription = null
+            contentDescription = null,
+            tint = palette.textHigh
           )
         }
       },
@@ -610,29 +627,37 @@ fun OnlinePlaylistScreen(
               }
             }
           ) {
-            Icon(painter = painterResource(R.drawable.more_vert), contentDescription = null)
+            Icon(
+              painter = painterResource(R.drawable.more_vert),
+              contentDescription = null,
+              tint = palette.textHigh
+            )
           }
         } else if (!isSearching) {
           IconButton(
             onClick = { isSearching = true },
             modifier =
               Modifier.background(
-                androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                palette.card,
                 CircleShape
               )
           ) {
-            Icon(painter = painterResource(R.drawable.search), contentDescription = null)
+            Icon(
+              painter = painterResource(R.drawable.search),
+              contentDescription = null,
+              tint = palette.textHigh
+            )
           }
         }
       },
       colors =
-        if (transparentAppBar && !isSearching && !inSelectMode) {
-          androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.Transparent
-          )
-        } else {
-          androidx.compose.material3.TopAppBarDefaults.topAppBarColors()
-        }
+        TopAppBarDefaults.topAppBarColors(
+          containerColor = if (!transparentAppBar) palette.background else Color.Transparent,
+          scrolledContainerColor = palette.surface,
+          titleContentColor = palette.textHigh,
+          navigationIconContentColor = palette.textHigh,
+          actionIconContentColor = palette.textHigh
+        )
     )
 
     SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
@@ -661,444 +686,378 @@ private fun OnlinePlaylistHeader(
   val menuState = LocalMenuState.current
   val isPlaying by playerConnection.isEffectivelyPlaying.collectAsState()
   val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
+  val palette = LocalSonancePalette.current
 
-  val hasExplicitContent = remember(songs) { songs.any { it.explicit } }
+  val totalDuration = remember(songs) { songs.sumOf { it.duration ?: 0 } }
 
-  val density = LocalDensity.current
-  val systemBarsTopPadding = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()
-  val headerOffset = with(density) { -(systemBarsTopPadding + AppBarHeight).roundToPx() }
-
-  Box(modifier = modifier.fillMaxWidth()) {
-    OnlineBlur(
-      thumbnailUrl = playlist.thumbnail,
-      modifier = Modifier.matchParentSize().offset { IntOffset(0, headerOffset) }
-    )
-
-    Column(
-      modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-      horizontalAlignment = Alignment.CenterHorizontally
+  Column(
+    modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
+  ) {
+    // Split Sleeve Row: Cover on left, Metadata on right
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(16.dp),
+      verticalAlignment = Alignment.CenterVertically
     ) {
-      Spacer(Modifier.height(20.dp))
-
       Box(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
-        contentAlignment = Alignment.Center
+        modifier =
+          Modifier.size(126.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .border(0.5.dp, palette.border, RoundedCornerShape(12.dp))
+            .background(palette.card)
       ) {
         AsyncImage(
-          model = ImageRequest.Builder(LocalContext.current).data(playlist.thumbnail).build(),
+          model = ImageRequest.Builder(context).data(playlist.thumbnail).build(),
           contentDescription = null,
-          modifier =
-            Modifier.then(
-                if (LocalConfiguration.current.screenWidthDp > 600) Modifier.size(300.dp)
-                else Modifier.fillMaxWidth().aspectRatio(1f)
-              )
-              .clip(RoundedCornerShape(8.dp)),
+          modifier = Modifier.fillMaxSize(),
           contentScale = ContentScale.Crop
         )
       }
 
-      Spacer(Modifier.height(32.dp))
-
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-        modifier = Modifier.padding(horizontal = 32.dp)
+      Column(
+        modifier = Modifier.weight(1f),
+        verticalArrangement = Arrangement.Center
       ) {
-        Text(
-          text = playlist.title,
-          style = MaterialTheme.typography.headlineMedium,
-          fontWeight = FontWeight.Bold,
-          textAlign = TextAlign.Center,
-          color = MaterialTheme.colorScheme.onSurface
-        )
-      }
-
-      Spacer(Modifier.height(8.dp))
-
-      playlist.author?.name?.let { authorName ->
-        Text(
-          text = authorName,
-          style = MaterialTheme.typography.bodyMedium,
-          fontWeight = FontWeight.Bold,
-          color = MaterialTheme.colorScheme.primary,
-          textAlign = TextAlign.Center,
-          modifier = Modifier.padding(horizontal = 32.dp)
-        )
-      }
-
-      Spacer(Modifier.height(16.dp))
-
-      if (hasExplicitContent) {
         Surface(
           shape = RoundedCornerShape(6.dp),
-          color = MaterialTheme.colorScheme.surfaceVariant
+          color = palette.accent.copy(alpha = 0.12f),
+          border = BorderStroke(0.5.dp, palette.accent.copy(alpha = 0.3f))
         ) {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-          ) {
-            Icon(
-              painter = painterResource(R.drawable.explicit),
-              contentDescription = "Explicit",
-              tint = MaterialTheme.colorScheme.onPrimaryContainer,
-              modifier = Modifier.size(14.dp)
-            )
-            Text(
-              text = stringResource(R.string.explicit),
-              style = MaterialTheme.typography.labelSmall,
-              fontWeight = FontWeight.Bold,
-              color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-          }
+          Text(
+            text = if (playlist.isPodcast) "PODCAST" else "YOUTUBE",
+            style = MaterialTheme.typography.labelSmall.copy(
+              fontFamily = FontFamily.Monospace,
+              fontSize = 9.sp,
+              fontWeight = FontWeight.Bold
+            ),
+            color = palette.accent,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+          )
         }
-        Spacer(Modifier.height(16.dp))
-      }
 
-      val totalDuration = songs.sumOf { it.duration ?: 0 }
-      Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier.padding(horizontal = 32.dp)
-      ) {
+        Spacer(Modifier.height(6.dp))
+
         Text(
-          text =
-            buildString {
-              append(
-                pluralStringResource(
-                  if (playlist.isPodcast) R.plurals.n_episode else R.plurals.n_song,
-                  songs.size,
-                  songs.size,
-                )
-              )
-              if (totalDuration > 0) {
-                append(" • ")
-                val hours = totalDuration / 3600
-                val minutes = (totalDuration % 3600) / 60
-                if (hours > 0) {
-                  append("${hours}h ${minutes}m")
-                } else {
-                  append("${minutes}m")
-                }
-              }
-            },
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+          text = playlist.title,
+          style = MaterialTheme.typography.titleLarge,
+          fontWeight = FontWeight.Bold,
+          color = palette.textHigh,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis
         )
-      }
 
-      Spacer(Modifier.height(24.dp))
+        playlist.author?.name?.let { authorName ->
+          Spacer(Modifier.height(3.dp))
+          Text(
+            text = authorName,
+            style = MaterialTheme.typography.bodySmall,
+            color = palette.textMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+          )
+        }
 
-      Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        Button(
-          onClick = {
-            coroutineScope.launch(Dispatchers.IO) {
-              if (dbPlaylist != null) {
-                database.withTransaction {
-                  val currentPlaylist = dbPlaylist.playlist
-                  update(currentPlaylist, playlist)
-                  update(currentPlaylist.toggleLike())
-                }
-              } else if (playlist.isPodcast) {
-                // Following a show keeps only the show; episodes are loaded when opened.
-                database.withTransaction {
-                  insert(
-                    PlaylistEntity(
-                        name = playlist.title,
-                        browseId = playlist.id,
-                        thumbnailUrl = playlist.thumbnail,
-                        isEditable = false,
-                      )
-                      .toggleLike()
-                  )
-                }
+        Spacer(Modifier.height(4.dp))
+
+        Text(
+          text = buildString {
+            append(
+              pluralStringResource(
+                if (playlist.isPodcast) R.plurals.n_episode else R.plurals.n_song,
+                songs.size,
+                songs.size,
+              )
+            )
+            if (totalDuration > 0) {
+              append(" • ")
+              val hours = totalDuration / 3600
+              val minutes = (totalDuration % 3600) / 60
+              if (hours > 0) {
+                append("${hours}j ${minutes}m")
               } else {
-                // Save every song, not only the pages loaded so far.
-                val allSongs = loadAllSongs()
-                database.withTransaction {
-                  val playlistEntity =
-                    PlaylistEntity(
-                        name = playlist.title,
-                        browseId = playlist.id,
-                        thumbnailUrl = playlist.thumbnail,
-                        isEditable = playlist.isEditable,
-                        remoteSongCount =
-                          playlist.songCountText?.let {
-                            Regex("""\d+""").find(it)?.value?.toIntOrNull()
-                          },
-                        playEndpointParams = playlist.playEndpoint?.params,
-                        shuffleEndpointParams = playlist.shuffleEndpoint?.params,
-                        radioEndpointParams = playlist.radioEndpoint?.params
-                      )
-                      .toggleLike()
-                  insert(playlistEntity)
-                  allSongs
-                    .map { it.toMediaMetadata() }
-                    .onEach { insert(it) }
-                    .mapIndexed { index, song ->
-                      PlaylistSongMap(
-                        songId = song.id,
-                        playlistId = playlistEntity.id,
-                        position = index,
-                        setVideoId = song.setVideoId
-                      )
-                    }
-                    .forEach { insert(it) }
-                }
+                append("${minutes}m")
               }
             }
           },
-          shape = ButtonDefaults.shape,
-          colors =
-            ButtonDefaults.buttonColors(
-              containerColor = MaterialTheme.colorScheme.surfaceVariant,
-              contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-            ),
-          contentPadding = PaddingValues(vertical = 12.dp),
-          modifier = Modifier.weight(1f)
-        ) {
-          Row(
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            HeartBurstIcon(isLiked = dbPlaylist?.playlist?.bookmarkedAt != null, iconSize = 18.dp)
-            Text(
-              text =
-                when {
-                  playlist.isPodcast && dbPlaylist?.playlist?.bookmarkedAt != null ->
-                    stringResource(R.string.following)
-                  playlist.isPodcast -> stringResource(R.string.follow)
-                  dbPlaylist?.playlist?.bookmarkedAt != null -> stringResource(R.string.saved)
-                  else -> stringResource(R.string.save)
-                },
-              style = MaterialTheme.typography.labelLarge
-            )
-          }
-        }
+          style = MaterialTheme.typography.bodySmall,
+          color = palette.textLow
+        )
+      }
+    }
 
-        Button(
-          onClick = {
-            if (playlist.isPodcast) {
-              // The list's first episode, then forward in time like tapping an episode.
-              if (listedSongs.isNotEmpty()) {
-                playerConnection.playQueue(
-                  YouTubePlaylistQueue(
-                    playlistId = playlist.id,
-                    playlistTitle = playlist.title,
-                    initialSongs = if (oldestFirst) listedSongs else listedSongs.asReversed(),
-                    startIndex = if (oldestFirst) 0 else listedSongs.lastIndex,
-                  )
-                )
-              }
-            } else if (songs.isNotEmpty()) {
+    Spacer(Modifier.height(14.dp))
+
+    // Tactile Command Deck Row (42dp)
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      // Primary Play Button
+      val isThisPlaying = isPlaying && mediaMetadata?.album?.id == playlist.id
+      Button(
+        onClick = {
+          if (isThisPlaying) {
+            playerConnection.togglePlayPause()
+          } else if (playlist.isPodcast) {
+            if (listedSongs.isNotEmpty()) {
               playerConnection.playQueue(
                 YouTubePlaylistQueue(
                   playlistId = playlist.id,
                   playlistTitle = playlist.title,
-                  initialSongs = songs,
-                  initialContinuation = continuation
+                  initialSongs = if (oldestFirst) listedSongs else listedSongs.asReversed(),
+                  startIndex = if (oldestFirst) 0 else listedSongs.lastIndex,
                 )
               )
             }
-          },
-          shape = ButtonDefaults.shape,
-          colors =
-            ButtonDefaults.buttonColors(
-              containerColor = MaterialTheme.colorScheme.primary,
-              contentColor = MaterialTheme.colorScheme.onPrimary
-            ),
-          contentPadding = PaddingValues(vertical = 12.dp),
-          modifier = Modifier.weight(1f)
-        ) {
-          Row(
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            Icon(
-              painter =
-                painterResource(
-                  if (isPlaying && mediaMetadata?.album?.id == playlist.id) R.drawable.pause
-                  else R.drawable.play
-                ),
-              contentDescription = null,
-              modifier = Modifier.size(20.dp),
-              tint = MaterialTheme.colorScheme.onPrimary
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-              text =
-                if (isPlaying && mediaMetadata?.album?.id == playlist.id)
-                  stringResource(R.string.pause)
-                else stringResource(R.string.play),
-              style = MaterialTheme.typography.labelLarge
+          } else if (songs.isNotEmpty()) {
+            playerConnection.playQueue(
+              YouTubePlaylistQueue(
+                playlistId = playlist.id,
+                playlistTitle = playlist.title,
+                initialSongs = songs,
+                initialContinuation = continuation
+              )
             )
           }
-        }
+        },
+        modifier =
+          Modifier.weight(1f)
+            .height(42.dp)
+            .reactiveTouchLoop(accentColor = palette.accent),
+        shape = RoundedCornerShape(21.dp),
+        colors =
+          ButtonDefaults.buttonColors(
+            containerColor = palette.accent,
+            contentColor = SonanceColors.ObsidianBlack
+          ),
+        contentPadding = PaddingValues(horizontal = 12.dp)
+      ) {
+        Icon(
+          painter = painterResource(if (isThisPlaying) R.drawable.pause else R.drawable.play),
+          contentDescription = null,
+          modifier = Modifier.size(18.dp),
+          tint = SonanceColors.ObsidianBlack
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+          text = stringResource(if (isThisPlaying) R.string.pause else R.string.play),
+          style = MaterialTheme.typography.labelLarge,
+          fontWeight = FontWeight.Bold,
+          color = SonanceColors.ObsidianBlack,
+          maxLines = 1
+        )
+      }
 
-        Surface(
-          onClick = {
-            val intent =
-              Intent().apply {
-                action = Intent.ACTION_SEND
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, playlist.shareLink)
-              }
-            context.startActivity(Intent.createChooser(intent, null))
-          },
-          shape = CircleShape,
-          color = MaterialTheme.colorScheme.surfaceVariant,
-          modifier = Modifier.size(48.dp)
-        ) {
-          Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-            Icon(
-              painter = painterResource(R.drawable.share),
-              contentDescription = stringResource(R.string.share),
-              modifier = Modifier.size(20.dp),
-              tint = MaterialTheme.colorScheme.onSurfaceVariant
+      // Secondary Shuffle Button
+      Surface(
+        onClick = {
+          if (songs.isNotEmpty()) {
+            playerConnection.playQueue(
+              YouTubePlaylistQueue(
+                playlistId = playlist.id,
+                playlistTitle = playlist.title,
+                initialSongs = songs.shuffled(),
+                initialContinuation = continuation
+              )
             )
           }
+        },
+        modifier =
+          Modifier.weight(1f)
+            .height(42.dp)
+            .reactiveTouchLoop(accentColor = palette.accent),
+        shape = RoundedCornerShape(21.dp),
+        color = palette.card,
+        border = BorderStroke(0.5.dp, palette.border)
+      ) {
+        Row(
+          modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+          horizontalArrangement = Arrangement.Center,
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Icon(
+            painter = painterResource(R.drawable.shuffle),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = palette.textHigh
+          )
+          Spacer(Modifier.width(6.dp))
+          Text(
+            text = stringResource(R.string.shuffle),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = palette.textHigh,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+          )
         }
       }
 
-      Spacer(Modifier.height(16.dp))
-
-      Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-      ) {
-        ToggleButton(
-          checked =
-            downloadState == Download.STATE_COMPLETED ||
-              downloadState == Download.STATE_DOWNLOADING,
-          onCheckedChange = {
-            coroutineScope.launch {
-              // Cover every song, not only the pages loaded so far.
+      // Bookmark / Save Capsule
+      val isSaved = dbPlaylist?.playlist?.bookmarkedAt != null
+      Surface(
+        onClick = {
+          coroutineScope.launch(Dispatchers.IO) {
+            if (dbPlaylist != null) {
+              database.withTransaction {
+                val currentPlaylist = dbPlaylist.playlist
+                update(currentPlaylist, playlist)
+                update(currentPlaylist.toggleLike())
+              }
+            } else if (playlist.isPodcast) {
+              database.withTransaction {
+                insert(
+                  PlaylistEntity(
+                    name = playlist.title,
+                    browseId = playlist.id,
+                    thumbnailUrl = playlist.thumbnail,
+                    isEditable = false,
+                  ).toggleLike()
+                )
+              }
+            } else {
               val allSongs = loadAllSongs()
-              val downloads = downloadUtil.downloads.value
-              val missingSongs =
-                allSongs.filter { song -> !DownloadUtil.hasDownload(song.id, downloads) }
-              if (missingSongs.isNotEmpty()) {
-                missingSongs.forEach { song ->
-                  val downloadRequest =
-                    DownloadRequest.Builder(song.id, song.id.toUri())
-                      .setCustomCacheKey(song.id)
-                      .setData(song.title.toByteArray())
-                      .build()
-                  DownloadService.sendAddDownload(
-                    context,
-                    ExoDownloadService::class.java,
-                    downloadRequest,
-                    false,
-                  )
-                }
-              } else {
-                allSongs.forEach { song ->
-                  DownloadService.sendRemoveDownload(
-                    context,
-                    ExoDownloadService::class.java,
-                    song.id,
-                    false,
-                  )
-                }
+              database.withTransaction {
+                val playlistEntity =
+                  PlaylistEntity(
+                    name = playlist.title,
+                    browseId = playlist.id,
+                    thumbnailUrl = playlist.thumbnail,
+                    isEditable = playlist.isEditable,
+                    remoteSongCount =
+                      playlist.songCountText?.let {
+                        Regex("""\d+""").find(it)?.value?.toIntOrNull()
+                      },
+                    playEndpointParams = playlist.playEndpoint?.params,
+                    shuffleEndpointParams = playlist.shuffleEndpoint?.params,
+                    radioEndpointParams = playlist.radioEndpoint?.params
+                  ).toggleLike()
+                insert(playlistEntity)
+                allSongs
+                  .map { it.toMediaMetadata() }
+                  .onEach { insert(it) }
+                  .mapIndexed { index, song ->
+                    PlaylistSongMap(
+                      songId = song.id,
+                      playlistId = playlistEntity.id,
+                      position = index,
+                      setVideoId = song.setVideoId
+                    )
+                  }
+                  .forEach { insert(it) }
               }
             }
-          },
-          modifier = Modifier.weight(1f).semantics { role = Role.Button },
-          shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-        ) {
+          }
+        },
+        shape = CircleShape,
+        color = palette.card,
+        border = BorderStroke(0.5.dp, if (isSaved) palette.accent else palette.border),
+        modifier =
+          Modifier.size(42.dp)
+            .reactiveTouchLoop(accentColor = palette.accent)
+      ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+          HeartBurstIcon(isLiked = isSaved, iconSize = 18.dp)
+        }
+      }
+
+      // Download Action Capsule
+      Surface(
+        onClick = {
+          coroutineScope.launch {
+            val allSongs = loadAllSongs()
+            val downloads = downloadUtil.downloads.value
+            val missingSongs =
+              allSongs.filter { song -> !DownloadUtil.hasDownload(song.id, downloads) }
+            if (missingSongs.isNotEmpty()) {
+              missingSongs.forEach { song ->
+                val downloadRequest =
+                  DownloadRequest.Builder(song.id, song.id.toUri())
+                    .setCustomCacheKey(song.id)
+                    .setData(song.title.toByteArray())
+                    .build()
+                DownloadService.sendAddDownload(
+                  context,
+                  ExoDownloadService::class.java,
+                  downloadRequest,
+                  false,
+                )
+              }
+            } else {
+              allSongs.forEach { song ->
+                DownloadService.sendRemoveDownload(
+                  context,
+                  ExoDownloadService::class.java,
+                  song.id,
+                  false,
+                )
+              }
+            }
+          }
+        },
+        shape = CircleShape,
+        color = palette.card,
+        border = BorderStroke(0.5.dp, palette.border),
+        modifier =
+          Modifier.size(42.dp)
+            .reactiveTouchLoop(accentColor = palette.accent)
+      ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
           when (downloadState) {
             Download.STATE_COMPLETED -> {
               Icon(
                 painter = painterResource(R.drawable.offline),
                 contentDescription = stringResource(R.string.saved),
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp),
+                tint = palette.accent
               )
             }
             Download.STATE_DOWNLOADING -> {
               CircularProgressIndicator(
                 strokeWidth = 2.dp,
-                modifier = Modifier.size(16.dp),
-                color = MaterialTheme.colorScheme.onSurface
+                modifier = Modifier.size(18.dp),
+                color = palette.accent
               )
             }
             else -> {
               Icon(
                 painter = painterResource(R.drawable.download),
                 contentDescription = stringResource(R.string.action_download),
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp),
+                tint = palette.textLow
               )
             }
           }
-          Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
-          Text(
-            text =
-              when (downloadState) {
-                Download.STATE_COMPLETED -> stringResource(R.string.saved)
-                Download.STATE_DOWNLOADING -> stringResource(R.string.saving)
-                else -> stringResource(R.string.save_album)
-              },
-            style = MaterialTheme.typography.labelMedium
-          )
         }
+      }
 
-        ToggleButton(
-          checked = false,
-          onCheckedChange = {
-            if (songs.isNotEmpty()) {
-              playerConnection.playQueue(
-                YouTubePlaylistQueue(
-                  playlistId = playlist.id,
-                  playlistTitle = playlist.title,
-                  initialSongs = songs.shuffled(),
-                  initialContinuation = continuation
-                )
-              )
-            }
-          },
-          modifier = Modifier.weight(1f).semantics { role = Role.Button },
-          shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
-        ) {
-          Icon(
-            painter = painterResource(R.drawable.shuffle),
-            contentDescription = stringResource(R.string.shuffle_content_desc),
-            modifier = Modifier.size(20.dp)
-          )
-          Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
-          Text(
-            stringResource(R.string.shuffle_label),
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-          )
-        }
-
-        ToggleButton(
-          checked = false,
-          onCheckedChange = {
-            menuState.show {
-              YouTubePlaylistMenu(
-                playlist = playlist,
-                songs = songs,
-                coroutineScope = coroutineScope,
-                onDismiss = menuState::dismiss,
-              )
-            }
-          },
-          modifier = Modifier.weight(1f).semantics { role = Role.Button },
-          shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-        ) {
+      // Share / More Capsule
+      Surface(
+        onClick = {
+          menuState.show {
+            YouTubePlaylistMenu(
+              playlist = playlist,
+              songs = songs,
+              coroutineScope = coroutineScope,
+              onDismiss = menuState::dismiss,
+            )
+          }
+        },
+        shape = CircleShape,
+        color = palette.card,
+        border = BorderStroke(0.5.dp, palette.border),
+        modifier =
+          Modifier.size(42.dp)
+            .reactiveTouchLoop(accentColor = palette.accent)
+      ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
           Icon(
             painter = painterResource(R.drawable.more_vert),
             contentDescription = stringResource(R.string.more_options),
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(18.dp),
+            tint = palette.textLow
           )
-          Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
-          Text(stringResource(R.string.more_label), style = MaterialTheme.typography.labelMedium)
         }
       }
     }

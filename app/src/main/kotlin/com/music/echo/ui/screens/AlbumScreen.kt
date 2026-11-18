@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -136,6 +137,9 @@ fun AlbumScreen(
 
   val playlistId by viewModel.playlistId.collectAsState()
   val albumWithSongs by viewModel.albumWithSongs.collectAsState()
+  val isLoading by viewModel.isLoading.collectAsState()
+  val isError by viewModel.isError.collectAsState()
+  val errorMessage by viewModel.errorMessage.collectAsState()
   val otherVersions by viewModel.otherVersions.collectAsState()
   val releasesForYou by viewModel.releasesForYou.collectAsState()
   val description by viewModel.description.collectAsState()
@@ -738,12 +742,48 @@ fun AlbumScreen(
 
       item(key = "bottom_spacer") { Spacer(Modifier.height(50.dp)) }
     } else {
-      item(key = "loading") {
+      item(key = "loading_or_error") {
         Box(
-          modifier = Modifier.fillMaxWidth().padding(32.dp),
+          modifier =
+            Modifier.fillMaxWidth()
+              .fillParentMaxHeight(0.6f)
+              .padding(32.dp),
           contentAlignment = Alignment.Center
         ) {
-          ContainedLoadingIndicator()
+          if (isError && albumWithSongs == null) {
+            Column(
+              horizontalAlignment = Alignment.CenterHorizontally,
+              verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+              Icon(
+                painter = painterResource(R.drawable.refresh),
+                contentDescription = null,
+                modifier = Modifier.size(40.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+              )
+              Text(
+                text = "Gagal memuat album",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+              )
+              Text(
+                text = errorMessage ?: "Periksa koneksi internet atau coba lagi beberapa saat lagi.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+              )
+              Spacer(Modifier.height(4.dp))
+              Button(
+                onClick = { viewModel.retry() },
+                shape = CircleShape
+              ) {
+                Text(text = stringResource(R.string.retry))
+              }
+            }
+          } else {
+            ContainedLoadingIndicator()
+          }
         }
       }
     }

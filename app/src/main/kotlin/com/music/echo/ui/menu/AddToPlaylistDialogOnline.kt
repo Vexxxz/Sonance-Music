@@ -71,7 +71,7 @@ import timber.log.Timber
 
 /**
  * Ranks a full collaboration match (every target artist present, and only target artists) above a
- * partial one, and requires exact (not substring) name equality throughout — a `contains` check
+ * partial one, and requires exact (not substring) name equality throughout: a `contains` check
  * would let a short or generic target name ("Nas") false-positive against an unrelated artist
  * ("Nasty"), and would let a single-artist partial match win over the correct multi-artist
  * collaboration purely because it happened to come first.

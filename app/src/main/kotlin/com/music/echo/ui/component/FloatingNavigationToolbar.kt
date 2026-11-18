@@ -627,12 +627,12 @@ private fun floatingToolbarFabContentColor(pureBlack: Boolean): Color {
 
 @Composable
 private fun floatingToolbarSelectedItemContainerColor(pureBlack: Boolean): Color {
-  return MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
+  return MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
 }
 
 @Composable
 private fun floatingToolbarSelectedItemContentColor(pureBlack: Boolean): Color {
-  return MaterialTheme.colorScheme.onSurface
+  return MaterialTheme.colorScheme.primary
 }
 
 @Composable

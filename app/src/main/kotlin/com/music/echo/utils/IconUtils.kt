@@ -3,135 +3,71 @@ package echo.music.iad1tya.utils
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import timber.log.Timber
 
 enum class AppIconType(val value: Int) {
   DEFAULT(0),
-  LEGACY(1),
-  STATIC(2),
-  CAT(3),
-  CRAZY_BLUE(4),
-  POOKIE(5),
-  SKY(6),
-  ECHO_CAT(7),
-  BILLIE_EILISH(13),
-  SABRINA_CARPENTER(14),
-  SABRINA_CARPENTER_2(15),
-  CRAFT(16),
-  SADIE(17),
-  NEON_GLASS(18),
-  MILLIE_BOBBY_BROWN(19)
+  MICHIE_1(20),
+  MICHIE_2(21),
+  MICHIE_3(22),
+  MICHIE_4(23),
+  MICHIE_5(24),
+  MICHIE_6(25),
+  MICHIE_7(26),
+  MICHIE_8(27)
 }
 
 object IconUtils {
+  val iconComponentMap: Map<AppIconType, String> = mapOf(
+    AppIconType.DEFAULT to "echo.music.iad1tya.MainActivityAlias",
+    AppIconType.MICHIE_1 to "echo.music.iad1tya.MainActivityMichie1",
+    AppIconType.MICHIE_2 to "echo.music.iad1tya.MainActivityMichie2",
+    AppIconType.MICHIE_3 to "echo.music.iad1tya.MainActivityMichie3",
+    AppIconType.MICHIE_4 to "echo.music.iad1tya.MainActivityMichie4",
+    AppIconType.MICHIE_5 to "echo.music.iad1tya.MainActivityMichie5",
+    AppIconType.MICHIE_6 to "echo.music.iad1tya.MainActivityMichie6",
+    AppIconType.MICHIE_7 to "echo.music.iad1tya.MainActivityMichie7",
+    AppIconType.MICHIE_8 to "echo.music.iad1tya.MainActivityMichie8"
+  )
+
   fun setIcon(context: Context, iconType: AppIconType) {
     val pm = context.packageManager
+    val targetClassName = iconComponentMap[iconType] ?: iconComponentMap[AppIconType.DEFAULT]!!
+    val targetComponent = ComponentName(context, targetClassName)
 
-    val dynamic = ComponentName(context, "echo.music.iad1tya.MainActivityAlias")
-    val legacy = ComponentName(context, "echo.music.iad1tya.MainActivityLegacy")
-    val static = ComponentName(context, "echo.music.iad1tya.MainActivityStatic")
-    val cat = ComponentName(context, "echo.music.iad1tya.MainActivityCat")
-    val crazyBlue = ComponentName(context, "echo.music.iad1tya.MainActivityCrazyBlue")
-    val pookie = ComponentName(context, "echo.music.iad1tya.MainActivityPookie")
-    val sky = ComponentName(context, "echo.music.iad1tya.MainActivitySky")
-    val echoCat = ComponentName(context, "echo.music.iad1tya.MainActivityEchoCat")
-    val billieEilish = ComponentName(context, "echo.music.iad1tya.MainActivityBillieEilish")
-    val sabrina = ComponentName(context, "echo.music.iad1tya.MainActivitySabrina")
-    val sabrina2 = ComponentName(context, "echo.music.iad1tya.MainActivitySabrina2")
-    val craft = ComponentName(context, "echo.music.iad1tya.MainActivityCraft")
-    val sadie = ComponentName(context, "echo.music.iad1tya.MainActivitySadie")
-    val neonGlass = ComponentName(context, "echo.music.iad1tya.MainActivityNeonGlass")
-    val millie = ComponentName(context, "echo.music.iad1tya.MainActivityMillie")
+    // 1. Enable target component FIRST so at least one launcher component is always active
+    try {
+      if (pm.getComponentEnabledSetting(targetComponent) != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+        pm.setComponentEnabledSetting(
+          targetComponent,
+          PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+          PackageManager.DONT_KILL_APP
+        )
+      }
+    } catch (e: Exception) {
+      Timber.e(e, "Failed to enable target icon alias: %s", targetClassName)
+    }
 
-    pm.setComponentEnabledSetting(
-      dynamic,
-      if (iconType == AppIconType.DEFAULT) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-      else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
-    )
-    pm.setComponentEnabledSetting(
-      legacy,
-      if (iconType == AppIconType.LEGACY) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-      else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
-    )
-    pm.setComponentEnabledSetting(
-      static,
-      if (iconType == AppIconType.STATIC) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-      else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
-    )
-    pm.setComponentEnabledSetting(
-      cat,
-      if (iconType == AppIconType.CAT) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-      else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
-    )
-    pm.setComponentEnabledSetting(
-      crazyBlue,
-      if (iconType == AppIconType.CRAZY_BLUE) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-      else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
-    )
-    pm.setComponentEnabledSetting(
-      pookie,
-      if (iconType == AppIconType.POOKIE) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-      else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
-    )
-    pm.setComponentEnabledSetting(
-      sky,
-      if (iconType == AppIconType.SKY) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-      else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
-    )
-    pm.setComponentEnabledSetting(
-      echoCat,
-      if (iconType == AppIconType.ECHO_CAT) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-      else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
-    )
-    pm.setComponentEnabledSetting(
-      billieEilish,
-      if (iconType == AppIconType.BILLIE_EILISH) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-      else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
-    )
-    pm.setComponentEnabledSetting(
-      sabrina,
-      if (iconType == AppIconType.SABRINA_CARPENTER) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-      else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
-    )
-    pm.setComponentEnabledSetting(
-      sabrina2,
-      if (iconType == AppIconType.SABRINA_CARPENTER_2)
-        PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-      else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
-    )
-    pm.setComponentEnabledSetting(
-      craft,
-      if (iconType == AppIconType.CRAFT) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-      else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
-    )
-    pm.setComponentEnabledSetting(
-      sadie,
-      if (iconType == AppIconType.SADIE) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-      else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
-    )
-    pm.setComponentEnabledSetting(
-      neonGlass,
-      if (iconType == AppIconType.NEON_GLASS) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-      else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
-    )
-    pm.setComponentEnabledSetting(
-      millie,
-      if (iconType == AppIconType.MILLIE_BOBBY_BROWN) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-      else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      PackageManager.DONT_KILL_APP
-    )
+    // 2. Disable all other launcher components
+    iconComponentMap.forEach { (type, className) ->
+      if (className != targetClassName) {
+        val component = ComponentName(context, className)
+        try {
+          if (pm.getComponentEnabledSetting(component) != PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+            pm.setComponentEnabledSetting(
+              component,
+              PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+              PackageManager.DONT_KILL_APP
+            )
+          }
+        } catch (e: Exception) {
+          Timber.e(e, "Failed to disable icon alias: %s", className)
+        }
+      }
+    }
+  }
+
+  fun syncIconState(context: Context, iconType: AppIconType) {
+    setIcon(context, iconType)
   }
 }

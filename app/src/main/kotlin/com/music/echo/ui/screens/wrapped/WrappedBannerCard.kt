@@ -82,7 +82,7 @@ fun WrappedBannerCard(
           verticalArrangement = Arrangement.Center
         ) {
           Text(
-            text = "2026 REPLAY",
+            text = "SONANCE REWIND",
             style = MaterialTheme.typography.labelSmall.copy(
               fontWeight = FontWeight.Bold,
               letterSpacing = 1.2.sp,
@@ -94,7 +94,7 @@ fun WrappedBannerCard(
           Spacer(modifier = Modifier.height(2.dp))
 
           Text(
-            text = "Your Year in Music",
+            text = "Your Sound Journey",
             style = MaterialTheme.typography.titleMedium.copy(
               fontWeight = FontWeight.SemiBold,
               letterSpacing = (-0.2).sp

@@ -72,6 +72,12 @@ fun AccountSettingsScreen(
     rememberPreference(ListenBrainzEnabledKey, false)
   val (listenBrainzToken, onListenBrainzTokenChange) = rememberPreference(ListenBrainzTokenKey, "")
 
+  val (spotifySpDc) = rememberPreference(key = SpotifySpDcKey, defaultValue = "")
+  val (spotifyAccountName) = rememberPreference(key = SpotifyAccountNameKey, defaultValue = "")
+  val (discordToken) = rememberPreference(key = DiscordTokenKey, defaultValue = "")
+  val (discordName) = rememberPreference(key = DiscordNameKey, defaultValue = "")
+  val (discordUsername) = rememberPreference(key = DiscordUsernameKey, defaultValue = "")
+
   val isLoggedIn = remember(innerTubeCookie) { "SAPISID" in parseCookieString(innerTubeCookie) }
   val (useLoginForBrowse, onUseLoginForBrowseChange) = rememberPreference(UseLoginForBrowse, true)
   val (ytmSync, onYtmSyncChange) = rememberPreference(YtmSyncKey, true)
@@ -479,14 +485,45 @@ fun AccountSettingsScreen(
               isHighlighted = (highlightKey == "Spotify" || highlightKey == "Integrations" || highlightKey == stringResource(R.string.integrations)),
               icon = painterResource(R.drawable.ic_spotify),
               title = { Text("Spotify") },
-              description = { Text("Connect Spotify for recommendations") },
+              description = {
+                Text(
+                  if (spotifySpDc.isNotBlank()) "Connected${if (spotifyAccountName.isNotBlank()) ": $spotifyAccountName" else ""}"
+                  else "Connect Spotify for recommendations & import"
+                )
+              },
+              trailingContent = if (spotifySpDc.isNotBlank()) {
+                {
+                  Icon(
+                    painter = painterResource(R.drawable.check),
+                    contentDescription = "Connected",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                  )
+                }
+              } else null,
               onClick = { navController.navigate("settings/spotify_import") }
             ),
             Material3SettingsItem(
               isHighlighted = (highlightKey == stringResource(R.string.discord)),
               icon = painterResource(R.drawable.discord),
               title = { Text(stringResource(R.string.discord)) },
-              description = { Text(stringResource(R.string.discord_integration_desc)) },
+              description = {
+                val discordDisplayName = discordName.ifBlank { discordUsername }
+                Text(
+                  if (discordToken.isNotBlank()) "Connected${if (discordDisplayName.isNotBlank()) ": $discordDisplayName" else ""}"
+                  else stringResource(R.string.discord_integration_desc)
+                )
+              },
+              trailingContent = if (discordToken.isNotBlank()) {
+                {
+                  Icon(
+                    painter = painterResource(R.drawable.check),
+                    contentDescription = "Connected",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                  )
+                }
+              } else null,
               onClick = { navController.navigate("settings/discord") }
             ),
             Material3SettingsItem(
@@ -522,17 +559,22 @@ fun AccountSettingsScreen(
           var accountEmailValue = ""
           var accountChannelHandleValue = ""
 
-          data.split("\n").forEach {
-            when {
-              it.startsWith("***INNERTUBE COOKIE*** =") -> cookie = it.substringAfter("=")
-              it.startsWith("***VISITOR DATA*** =") -> visitorDataValue = it.substringAfter("=")
-              it.startsWith("***DATASYNC ID*** =") -> dataSyncIdValue = it.substringAfter("=")
-              it.startsWith("***ACCOUNT NAME*** =") -> accountNameValue = it.substringAfter("=")
-              it.startsWith("***ACCOUNT EMAIL*** =") -> accountEmailValue = it.substringAfter("=")
-              it.startsWith("***ACCOUNT CHANNEL HANDLE*** =") ->
-                accountChannelHandleValue = it.substringAfter("=")
+          if (data.contains("***INNERTUBE COOKIE*** =")) {
+            data.split("\n").forEach {
+              when {
+                it.startsWith("***INNERTUBE COOKIE*** =") -> cookie = it.substringAfter("=")
+                it.startsWith("***VISITOR DATA*** =") -> visitorDataValue = it.substringAfter("=")
+                it.startsWith("***DATASYNC ID*** =") -> dataSyncIdValue = it.substringAfter("=")
+                it.startsWith("***ACCOUNT NAME*** =") -> accountNameValue = it.substringAfter("=")
+                it.startsWith("***ACCOUNT EMAIL*** =") -> accountEmailValue = it.substringAfter("=")
+                it.startsWith("***ACCOUNT CHANNEL HANDLE*** =") ->
+                  accountChannelHandleValue = it.substringAfter("=")
+              }
             }
+          } else {
+            cookie = data.trim()
           }
+
           accountSettingsViewModel.saveTokenAndRestart(
             context = context,
             cookie = cookie,
@@ -547,9 +589,12 @@ fun AccountSettingsScreen(
         singleLine = false,
         maxLines = 8,
         isInputValid = { fullText ->
-          val cookieLine = fullText.lines().find { it.startsWith("***INNERTUBE COOKIE*** =") }
-          val cookieValue = cookieLine?.substringAfter("***INNERTUBE COOKIE*** =")?.trim() ?: ""
-          cookieValue.isNotEmpty() && "SAPISID" in parseCookieString(cookieValue)
+          val cookieValue = if (fullText.contains("***INNERTUBE COOKIE*** =")) {
+            fullText.lines().find { it.startsWith("***INNERTUBE COOKIE*** =") }?.substringAfter("***INNERTUBE COOKIE*** =")?.trim().orEmpty()
+          } else {
+            fullText.trim()
+          }
+          cookieValue.isNotEmpty() && ("SAPISID" in parseCookieString(cookieValue) || cookieValue.contains("SAPISID"))
         },
         extraContent = { InfoLabel(text = stringResource(R.string.token_adv_login_description)) }
       )

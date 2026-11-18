@@ -820,10 +820,10 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
       "settings/appearance"
     ),
     SearchableSetting(
-      stringResource(R.string.legacy_icon),
-      stringResource(R.string.legacy_icon_desc),
+      "App Icon",
+      "Choose launcher icon and branding",
       "Appearance",
-      "settings/appearance"
+      "settings/appearance/app_icon"
     ),
     SearchableSetting(
       stringResource(R.string.listen_history),

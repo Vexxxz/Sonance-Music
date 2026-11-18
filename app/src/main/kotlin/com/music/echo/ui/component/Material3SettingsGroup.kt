@@ -1,8 +1,11 @@
 package echo.music.iad1tya.ui.component
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,20 +20,26 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import echo.music.iad1tya.ui.theme.LocalSonancePalette
+import echo.music.iad1tya.ui.theme.SonanceColors
 import echo.music.iad1tya.ui.utils.scrollToOnHighlight
 
 @Composable
@@ -40,58 +49,48 @@ fun Material3SettingsGroup(
   scrollState: ScrollState? = null,
   items: List<Material3SettingsItem>
 ) {
-  Column(modifier = Modifier.fillMaxWidth()) {
+  if (items.isEmpty()) return
+  val palette = LocalSonancePalette.current
+
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(vertical = if (compact) 4.dp else 6.dp)
+  ) {
     title?.let {
       Text(
         text = it.uppercase(),
-        style =
-          MaterialTheme.typography.labelLarge.copy(
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-          ),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier =
-          Modifier.padding(
-            bottom = if (compact) 4.dp else 8.dp,
-            top = if (compact) 4.dp else 8.dp,
-            start = 8.dp
-          )
+        style = MaterialTheme.typography.labelSmall.copy(
+          fontWeight = FontWeight.SemiBold,
+          letterSpacing = 1.sp,
+          fontSize = 11.sp
+        ),
+        color = palette.textMedium.copy(alpha = 0.85f),
+        modifier = Modifier.padding(
+          start = 10.dp,
+          bottom = if (compact) 6.dp else 8.dp,
+          top = if (compact) 4.dp else 8.dp
+        )
       )
     }
 
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-      items.forEachIndexed { index, item ->
-        val shape =
-          when {
-            items.size == 1 -> RoundedCornerShape(24.dp)
-            index == 0 ->
-              RoundedCornerShape(
-                topStart = 24.dp,
-                topEnd = 24.dp,
-                bottomStart = 4.dp,
-                bottomEnd = 4.dp
-              )
-            index == items.size - 1 ->
-              RoundedCornerShape(
-                topStart = 4.dp,
-                topEnd = 4.dp,
-                bottomStart = 24.dp,
-                bottomEnd = 24.dp
-              )
-            else -> RoundedCornerShape(4.dp)
-          }
-
-        Card(
-          modifier = Modifier.fillMaxWidth().animateContentSize(),
-          shape = shape,
-          colors =
-            CardDefaults.cardColors(
-              containerColor =
-                if (item.isHighlighted) MaterialTheme.colorScheme.surfaceVariant
-                else MaterialTheme.colorScheme.surfaceContainerHigh
-            ),
-          elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-        ) {
+    Surface(
+      modifier = Modifier
+        .fillMaxWidth()
+        .animateContentSize(),
+      shape = RoundedCornerShape(18.dp),
+      color = palette.card,
+      border = BorderStroke(1.dp, palette.border)
+    ) {
+      Column(modifier = Modifier.fillMaxWidth()) {
+        items.forEachIndexed { index, item ->
           Material3SettingsItemRow(item = item, compact = compact, scrollState = scrollState)
+          if (index < items.size - 1) {
+            HorizontalDivider(
+              thickness = 0.5.dp,
+              color = palette.border
+            )
+          }
         }
       }
     }
@@ -104,9 +103,19 @@ private fun Material3SettingsItemRow(
   compact: Boolean = false,
   scrollState: ScrollState? = null
 ) {
+  val palette = LocalSonancePalette.current
+  val backgroundColor =
+    if (item.isHighlighted) palette.borderHighlight.copy(alpha = 0.35f)
+    else Color.Transparent
+
   Row(
     modifier =
       Modifier.fillMaxWidth()
+        .background(backgroundColor)
+        .reactiveTouchLoop(
+          accentColor = palette.accent,
+          enabled = item.enabled && item.onClick != null
+        )
         .clickable(
           enabled = item.enabled && item.onClick != null,
           onClick = { item.onClick?.invoke() }
@@ -116,27 +125,31 @@ private fun Material3SettingsItemRow(
           else Modifier
         )
         .padding(
-          horizontal = if (compact) 14.dp else 20.dp,
-          vertical = if (compact) 10.dp else 16.dp
+          horizontal = if (compact) 14.dp else 18.dp,
+          vertical = if (compact) 10.dp else 14.dp
         ),
     verticalAlignment = Alignment.CenterVertically
   ) {
     if (item.customIcon != null) {
       Box(
         modifier =
-          Modifier.size(if (compact) 34.dp else 40.dp)
-            .clip(item.iconShape ?: RoundedCornerShape(12.dp)),
+          Modifier.size(if (compact) 30.dp else 34.dp)
+            .clip(item.iconShape ?: RoundedCornerShape(8.dp))
+            .background(palette.surface)
+            .border(0.5.dp, palette.borderHighlight, item.iconShape ?: RoundedCornerShape(8.dp)),
         contentAlignment = Alignment.Center
       ) {
         item.customIcon.invoke()
       }
-      Spacer(modifier = Modifier.width(if (compact) 14.dp else 20.dp))
+      Spacer(modifier = Modifier.width(if (compact) 12.dp else 14.dp))
     } else
       item.icon?.let { icon ->
         Box(
           modifier =
-            Modifier.size(if (compact) 34.dp else 40.dp)
-              .clip(item.iconShape ?: RoundedCornerShape(12.dp)),
+            Modifier.size(if (compact) 30.dp else 34.dp)
+              .clip(item.iconShape ?: RoundedCornerShape(8.dp))
+              .background(palette.surface)
+              .border(0.5.dp, palette.borderHighlight, item.iconShape ?: RoundedCornerShape(8.dp)),
           contentAlignment = Alignment.Center
         ) {
           if (item.showBadge) {
@@ -146,16 +159,16 @@ private fun Material3SettingsItemRow(
                   painter = icon,
                   contentDescription = null,
                   tint =
-                    if (!item.enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    else if (item.isHighlighted) MaterialTheme.colorScheme.onSurface
-                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                  modifier = Modifier.size(if (compact) 20.dp else 24.dp)
+                    if (!item.enabled) palette.textLow
+                    else if (item.isHighlighted) palette.accent
+                    else palette.textMedium,
+                  modifier = Modifier.size(if (compact) 18.dp else 20.dp)
                 )
               } else {
                 Image(
                   painter = icon,
                   contentDescription = null,
-                  modifier = Modifier.size(if (compact) 34.dp else 40.dp),
+                  modifier = Modifier.size(if (compact) 30.dp else 34.dp),
                   contentScale = ContentScale.Crop
                 )
               }
@@ -166,31 +179,33 @@ private fun Material3SettingsItemRow(
                 painter = icon,
                 contentDescription = null,
                 tint =
-                  if (!item.enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                  else if (item.isHighlighted) MaterialTheme.colorScheme.onSurface
-                  else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                modifier = Modifier.size(if (compact) 20.dp else 24.dp)
+                  if (!item.enabled) palette.textLow
+                  else if (item.isHighlighted) palette.accent
+                  else palette.textMedium,
+                modifier = Modifier.size(if (compact) 18.dp else 20.dp)
               )
             } else {
               Image(
                 painter = icon,
                 contentDescription = null,
-                modifier = Modifier.size(if (compact) 34.dp else 40.dp),
+                modifier = Modifier.size(if (compact) 30.dp else 34.dp),
                 contentScale = ContentScale.Crop
               )
             }
           }
         }
 
-        Spacer(modifier = Modifier.width(if (compact) 12.dp else 16.dp))
+        Spacer(modifier = Modifier.width(if (compact) 12.dp else 14.dp))
       }
 
     Column(modifier = Modifier.weight(1f)) {
       ProvideTextStyle(
         MaterialTheme.typography.titleMedium.copy(
+          fontWeight = FontWeight.SemiBold,
+          fontSize = 15.sp,
           color =
-            if (!item.enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-            else MaterialTheme.colorScheme.onSurface
+            if (!item.enabled) palette.textLow
+            else palette.textHigh
         )
       ) {
         item.title()
@@ -199,10 +214,11 @@ private fun Material3SettingsItemRow(
       item.description?.let { desc ->
         Spacer(modifier = Modifier.height(2.dp))
         ProvideTextStyle(
-          MaterialTheme.typography.bodyMedium.copy(
+          MaterialTheme.typography.bodySmall.copy(
+            fontSize = 12.sp,
             color =
-              if (!item.enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-              else MaterialTheme.colorScheme.onSurfaceVariant
+              if (!item.enabled) palette.textLow
+              else palette.textMedium
           )
         ) {
           desc()
@@ -210,9 +226,17 @@ private fun Material3SettingsItemRow(
       }
     }
 
-    item.trailingContent?.let { trailing ->
+    if (item.trailingContent != null) {
       Spacer(modifier = Modifier.width(8.dp))
-      trailing()
+      item.trailingContent.invoke()
+    } else if (item.onClick != null) {
+      Text(
+        text = "›",
+        fontSize = 20.sp,
+        fontWeight = FontWeight.Medium,
+        color = palette.textLow,
+        modifier = Modifier.padding(start = 8.dp)
+      )
     }
   }
 }

@@ -118,6 +118,17 @@ import echo.music.iad1tya.constants.UseNewPlayerDesignKey
 import echo.music.iad1tya.ui.component.DefaultDialog
 import echo.music.iad1tya.ui.component.EnumDialog
 import echo.music.iad1tya.ui.component.IconButton
+import echo.music.iad1tya.ui.component.SonanceCard
+import echo.music.iad1tya.ui.component.SonanceDivider
+import echo.music.iad1tya.ui.component.SonanceNavRow
+import echo.music.iad1tya.ui.component.SonanceSectionHeader
+import echo.music.iad1tya.ui.component.SonanceSegmentedControl
+import echo.music.iad1tya.ui.component.SonanceSliderTile
+import echo.music.iad1tya.ui.component.SonanceToggleRow
+import echo.music.iad1tya.ui.theme.SonanceColors
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
 import echo.music.iad1tya.ui.component.PlayerSliderTrack
@@ -200,6 +211,11 @@ fun AppearanceSettings(
     rememberPreference(CropAlbumArtKey, defaultValue = false)
   val (playerBackground, onPlayerBackgroundChange) =
     rememberEnumPreference(PlayerBackgroundStyleKey, defaultValue = PlayerBackgroundStyle.GRADIENT)
+  androidx.compose.runtime.LaunchedEffect(playerBackground) {
+    if (playerBackground == PlayerBackgroundStyle.APPLE_MUSIC) {
+      onPlayerBackgroundChange(PlayerBackgroundStyle.GRADIENT)
+    }
+  }
   val (miniPlayerBackground, onMiniPlayerBackgroundChange) =
     rememberEnumPreference(
       MiniPlayerBackgroundStyleKey,
@@ -519,10 +535,10 @@ fun AppearanceSettings(
           PlayerBackgroundStyle.GRADIENT -> stringResource(R.string.gradient)
           PlayerBackgroundStyle.BLUR -> stringResource(R.string.player_background_blur)
           PlayerBackgroundStyle.GLOW_ANIMATED -> stringResource(R.string.glow_animated)
-          PlayerBackgroundStyle.APPLE_MUSIC -> stringResource(R.string.apple_music)
           PlayerBackgroundStyle.LIVE_MESH -> stringResource(R.string.live_mesh)
           PlayerBackgroundStyle.LIQUID_GLASS ->
             stringResource(R.string.player_background_liquid_glass)
+          else -> stringResource(R.string.follow_theme)
         }
       }
     )
@@ -923,526 +939,9 @@ fun AppearanceSettings(
 
     Spacer(modifier = Modifier.height(16.dp))
 
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.theme),
-      items =
-        buildList {
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.legacy_icon)),
-              icon = painterResource(R.drawable.grid_view),
-              title = { Text("App Icon") },
-              description = { Text("Choose your launcher icon") },
-              onClick = { navController.navigate("settings/appearance/app_icon") }
-            )
-          )
-          add(
-            Material3SettingsItem(
-              icon = painterResource(echo.music.iad1tya.R.drawable.alphabet_cyrillic),
-              title = { Text(stringResource(echo.music.iad1tya.R.string.app_font)) },
-              trailingContent = {
-                val fontLabel =
-                  when (AppFont.fromValue(selectedFontValue)) {
-                    AppFont.SYSTEM -> stringResource(echo.music.iad1tya.R.string.font_system)
-                    AppFont.GOOGLE_SANS ->
-                      stringResource(echo.music.iad1tya.R.string.font_google_sans)
-                    AppFont.SANS_FLEX -> stringResource(echo.music.iad1tya.R.string.font_sans_flex)
-                    AppFont.OUTFIT -> stringResource(echo.music.iad1tya.R.string.font_outfit)
-                    AppFont.PLUS_JAKARTA_SANS ->
-                      stringResource(echo.music.iad1tya.R.string.font_plus_jakarta_sans)
-                    AppFont.CUSTOM -> stringResource(echo.music.iad1tya.R.string.font_custom)
-                  }
-                Text(fontLabel)
-              },
-              onClick = { navController.navigate("settings/appearance/font") }
-            )
-          )
-
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.theme)),
-              icon = painterResource(R.drawable.palette),
-              title = { Text(stringResource(R.string.theme)) },
-              description = { Text(stringResource(R.string.theme_desc)) },
-              onClick = { navController.navigate("settings/appearance/theme") }
-            )
-          )
-
-          add(
-            Material3SettingsItem(
-              icon = painterResource(R.drawable.water_drop),
-              title = { Text(stringResource(R.string.liquid_glass)) },
-              description = { Text(stringResource(R.string.liquid_glass_settings)) },
-              onClick = { navController.navigate("settings/appearance/liquidglass") }
-            )
-          )
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.enable_high_refresh_rate)),
-              icon = painterResource(R.drawable.speed),
-              title = { Text(stringResource(R.string.enable_high_refresh_rate)) },
-              description = { Text(stringResource(R.string.enable_high_refresh_rate_desc)) },
-              trailingContent = {
-                Switch(
-                  checked = enableHighRefreshRate,
-                  onCheckedChange = onEnableHighRefreshRateChange,
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id = if (enableHighRefreshRate) R.drawable.check else R.drawable.close
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize)
-                    )
-                  }
-                )
-              },
-              onClick = { onEnableHighRefreshRateChange(!enableHighRefreshRate) }
-            )
-          )
-        }
-    )
-
-    Spacer(modifier = Modifier.height(16.dp))
-
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(id = R.string.mini_player),
-      items =
-        buildList {
-          add(
-            Material3SettingsItem(
-              isHighlighted =
-                (highlightKey == stringResource(R.string.miniplayer_background_style)),
-              icon = painterResource(R.drawable.dock_to_top),
-              title = { Text(stringResource(R.string.miniplayer_background_style)) },
-              description = {
-                Text(
-                  when (miniPlayerBackground) {
-                    PlayerBackgroundStyle.DEFAULT -> stringResource(R.string.follow_theme)
-                    PlayerBackgroundStyle.GRADIENT -> stringResource(R.string.gradient)
-                    PlayerBackgroundStyle.BLUR -> stringResource(R.string.player_background_blur)
-                    PlayerBackgroundStyle.GLOW_ANIMATED -> stringResource(R.string.glow_animated)
-                    PlayerBackgroundStyle.LIVE_MESH -> stringResource(R.string.live_mesh)
-                    PlayerBackgroundStyle.LIQUID_GLASS ->
-                      stringResource(R.string.player_background_liquid_glass)
-                    else -> stringResource(R.string.follow_theme)
-                  }
-                )
-              },
-              onClick = { showMiniPlayerBackgroundDialog = true }
-            )
-          )
-        }
-    )
-
-    Spacer(modifier = Modifier.height(16.dp))
-
     val (thumbnailCornerRadius, onThumbnailCornerRadiusChange) =
       rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 3f)
-
-    var showSensitivityDialog by rememberSaveable { mutableStateOf(false) }
     var showThumbnailCornerRadiusDialog by rememberSaveable { mutableStateOf(false) }
-
-    Spacer(modifier = Modifier.height(16.dp))
-
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.player),
-      items =
-        listOfNotNull(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == "Apple Music Inspired"),
-            icon = painterResource(R.drawable.apple_music_me),
-            title = { Text("Apple Music Inspired") },
-            trailingContent = {
-              Switch(
-                checked = !useNewPlayerDesign,
-                onCheckedChange = { isChecked ->
-                  onUseNewPlayerDesignChange(!isChecked)
-                  if (isChecked) {
-                    onPlayerBackgroundChange(PlayerBackgroundStyle.APPLE_MUSIC)
-                  }
-                },
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (!useNewPlayerDesign) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = {
-              val newAppleMusicInspired = useNewPlayerDesign
-              onUseNewPlayerDesignChange(!newAppleMusicInspired)
-              if (newAppleMusicInspired) {
-                onPlayerBackgroundChange(PlayerBackgroundStyle.APPLE_MUSIC)
-              }
-            }
-          ),
-          if (!useNewPlayerDesign)
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == "Hide volume slider"),
-              icon = painterResource(R.drawable.linear_scale),
-              title = { Text("Hide volume slider") },
-              description = { Text("Hide the volume slider on the Apple Music player") },
-              trailingContent = {
-                Switch(
-                  checked = hidePlayerSlider,
-                  onCheckedChange = onHidePlayerSliderChange,
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id = if (hidePlayerSlider) R.drawable.check else R.drawable.close
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize)
-                    )
-                  }
-                )
-              },
-              onClick = { onHidePlayerSliderChange(!hidePlayerSlider) }
-            )
-          else null,
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.player_background_style)),
-            icon = painterResource(R.drawable.gradient),
-            title = { Text(stringResource(R.string.player_background_style)) },
-            description = {
-              Text(
-                when (playerBackground) {
-                  PlayerBackgroundStyle.DEFAULT -> stringResource(R.string.follow_theme)
-                  PlayerBackgroundStyle.GRADIENT -> stringResource(R.string.gradient)
-                  PlayerBackgroundStyle.BLUR -> stringResource(R.string.player_background_blur)
-                  PlayerBackgroundStyle.GLOW_ANIMATED -> stringResource(R.string.glow_animated)
-                  PlayerBackgroundStyle.APPLE_MUSIC -> stringResource(R.string.apple_music)
-                  PlayerBackgroundStyle.LIVE_MESH -> stringResource(R.string.live_mesh)
-                  PlayerBackgroundStyle.LIQUID_GLASS ->
-                    stringResource(R.string.player_background_liquid_glass)
-                }
-              )
-            },
-            onClick = { showPlayerBackgroundDialog = true }
-          ),
-          if (playerBackground != PlayerBackgroundStyle.APPLE_MUSIC)
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.hide_player_thumbnail)),
-              icon = painterResource(R.drawable.hide_image),
-              title = { Text(stringResource(R.string.hide_player_thumbnail)) },
-              description = { Text(stringResource(R.string.hide_player_thumbnail_desc)) },
-              trailingContent = {
-                Switch(
-                  checked = hidePlayerThumbnail,
-                  onCheckedChange = onHidePlayerThumbnailChange,
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id = if (hidePlayerThumbnail) R.drawable.check else R.drawable.close
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize)
-                    )
-                  }
-                )
-              },
-              onClick = { onHidePlayerThumbnailChange(!hidePlayerThumbnail) }
-            )
-          else null,
-          if (playerBackground != PlayerBackgroundStyle.APPLE_MUSIC)
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.thumbnail_corner_radius)),
-              icon = painterResource(R.drawable.image),
-              title = { Text(stringResource(R.string.thumbnail_corner_radius)) },
-              description = { Text(stringResource(R.string.thumbnail_corner_radius_desc)) },
-              trailingContent = {
-                Text(
-                  text = "${thumbnailCornerRadius.roundToInt()}dp",
-                  style = MaterialTheme.typography.bodyMedium,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-              },
-              onClick = { showThumbnailCornerRadiusDialog = true }
-            )
-          else null,
-          if (playerBackground != PlayerBackgroundStyle.APPLE_MUSIC)
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.crop_album_art)),
-              icon = painterResource(R.drawable.crop),
-              title = { Text(stringResource(R.string.crop_album_art)) },
-              description = { Text(stringResource(R.string.crop_album_art_desc)) },
-              trailingContent = {
-                Switch(
-                  checked = cropAlbumArt,
-                  onCheckedChange = onCropAlbumArtChange,
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id = if (cropAlbumArt) R.drawable.check else R.drawable.close
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize)
-                    )
-                  }
-                )
-              },
-              onClick = { onCropAlbumArtChange(!cropAlbumArt) }
-            )
-          else null,
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.player_buttons_style)),
-            icon = painterResource(R.drawable.palette),
-            title = { Text(stringResource(R.string.player_buttons_style)) },
-            description = {
-              Text(
-                when (playerButtonsStyle) {
-                  PlayerButtonsStyle.DEFAULT -> stringResource(R.string.default_style)
-                  PlayerButtonsStyle.PRIMARY -> stringResource(R.string.primary_color_style)
-                  PlayerButtonsStyle.TERTIARY -> stringResource(R.string.tertiary_color_style)
-                }
-              )
-            },
-            onClick = { showPlayerButtonsStyleDialog = true }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.player_slider_style)),
-            icon = painterResource(R.drawable.sliders),
-            title = { Text(stringResource(R.string.player_slider_style)) },
-            description = {
-              Text(
-                when (sliderStyle) {
-                  SliderStyle.DEFAULT -> "Bar"
-                  SliderStyle.WAVY ->
-                    if (squigglySlider) stringResource(R.string.squiggly)
-                    else stringResource(R.string.wavy)
-                  SliderStyle.SLIM -> stringResource(R.string.slim)
-                }
-              )
-            },
-            onClick = { showSliderOptionDialog = true }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.wavy_play_pause)),
-            icon = painterResource(R.drawable.play),
-            title = { Text(stringResource(R.string.wavy_play_pause)) },
-            description = { Text(stringResource(R.string.wavy_play_pause_desc)) },
-            trailingContent = {
-              Switch(
-                checked = wavyPlayPause,
-                onCheckedChange = onWavyPlayPauseChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        if (wavyPlayPause) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onWavyPlayPauseChange(!wavyPlayPause) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.enable_swipe_thumbnail)),
-            icon = painterResource(R.drawable.swipe),
-            title = { Text(stringResource(R.string.enable_swipe_thumbnail)) },
-            description = { Text(stringResource(R.string.enable_swipe_thumbnail_desc)) },
-            trailingContent = {
-              Switch(
-                checked = swipeThumbnail,
-                onCheckedChange = onSwipeThumbnailChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (swipeThumbnail) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onSwipeThumbnailChange(!swipeThumbnail) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.echomusic_canvas)),
-            icon = painterResource(R.drawable.ic_canvas),
-            title = { Text(stringResource(R.string.echomusic_canvas)) },
-            description = { Text(stringResource(R.string.echomusic_canvas_desc)) },
-            trailingContent = {
-              Switch(
-                checked = canvasThumbnailAnimation,
-                onCheckedChange = onCanvasThumbnailAnimationChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (canvasThumbnailAnimation) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onCanvasThumbnailAnimationChange(!canvasThumbnailAnimation) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.rotating_thumbnail)),
-            icon = painterResource(R.drawable.image),
-            title = { Text(stringResource(R.string.rotating_thumbnail)) },
-            description = { Text(stringResource(R.string.rotating_thumbnail_desc)) },
-            trailingContent = {
-              Switch(
-                checked = rotatingThumbnail,
-                onCheckedChange = onRotatingThumbnailChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (rotatingThumbnail) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onRotatingThumbnailChange(!rotatingThumbnail) }
-          ),
-          // Show comment button hidden
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.show_comment_button)),
-            icon = painterResource(R.drawable.chat_msg),
-            title = { Text(stringResource(R.string.show_comment_button)) },
-            description = { Text(stringResource(R.string.show_comment_button_description)) },
-            trailingContent = {
-              Switch(
-                checked = showCommentButton,
-                onCheckedChange = onShowCommentButtonChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (showCommentButton) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onShowCommentButtonChange(!showCommentButton) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == "Show codec on player"),
-            icon = painterResource(R.drawable.info),
-            title = { Text("Show codec on player") },
-            description = { Text("Display audio codec information below the timeline") },
-            trailingContent = {
-              Switch(
-                checked = showCodecOnPlayer,
-                onCheckedChange = onShowCodecOnPlayerChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (showCodecOnPlayer) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            }
-          ),
-          if (swipeThumbnail)
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.swipe_sensitivity)),
-              icon = painterResource(R.drawable.tune),
-              title = { Text(stringResource(R.string.swipe_sensitivity)) },
-              description = {
-                Text(
-                  stringResource(
-                    R.string.sensitivity_percentage,
-                    (swipeSensitivity * 100).roundToInt()
-                  )
-                )
-              },
-              onClick = { showSensitivityDialog = true }
-            )
-          else null
-        )
-    )
-
-    if (showSensitivityDialog) {
-      var tempSensitivity by remember { mutableFloatStateOf(swipeSensitivity) }
-
-      DefaultDialog(
-        onDismiss = {
-          tempSensitivity = swipeSensitivity
-          showSensitivityDialog = false
-        },
-        buttons = {
-          TextButton(onClick = { tempSensitivity = 0.73f }) { Text(stringResource(R.string.reset)) }
-
-          Spacer(modifier = Modifier.weight(1f))
-
-          TextButton(
-            onClick = {
-              tempSensitivity = swipeSensitivity
-              showSensitivityDialog = false
-            }
-          ) {
-            Text(stringResource(android.R.string.cancel))
-          }
-          TextButton(
-            onClick = {
-              onSwipeSensitivityChange(tempSensitivity)
-              showSensitivityDialog = false
-            }
-          ) {
-            Text(stringResource(android.R.string.ok))
-          }
-        }
-      ) {
-        Column(
-          horizontalAlignment = Alignment.CenterHorizontally,
-          modifier = Modifier.padding(16.dp)
-        ) {
-          Text(
-            text = stringResource(R.string.swipe_sensitivity),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(bottom = 16.dp)
-          )
-
-          Text(
-            text =
-              stringResource(R.string.sensitivity_percentage, (tempSensitivity * 100).roundToInt()),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(bottom = 16.dp)
-          )
-
-          Slider(
-            value = tempSensitivity,
-            onValueChange = { tempSensitivity = it },
-            valueRange = 0f..1f,
-            modifier = Modifier.fillMaxWidth()
-          )
-        }
-      }
-    }
 
     if (showThumbnailCornerRadiusDialog) {
       ThumbnailCornerRadiusModal(
@@ -1455,522 +954,454 @@ fun AppearanceSettings(
       )
     }
 
-    Spacer(modifier = Modifier.height(16.dp))
+    // 1. TEMA & VISUAL
+    SonanceSectionHeader("Tema & Visual")
+    SonanceCard {
+      SonanceNavRow(
+        icon = painterResource(R.drawable.palette),
+        title = stringResource(R.string.theme),
+        subtitle = "Palet warna antarmuka dan aksen dinamis",
+        onClick = { navController.navigate("settings/appearance/theme") }
+      )
+      SonanceDivider()
+      SonanceNavRow(
+        icon = painterResource(R.drawable.grid_view),
+        title = "Kustomisasi Ikon Peluncur",
+        subtitle = "Pilih ikon aplikasi Sonance favorit",
+        onClick = { navController.navigate("settings/appearance/app_icon") }
+      )
+      SonanceDivider()
+      SonanceNavRow(
+        icon = painterResource(R.drawable.alphabet_cyrillic),
+        title = stringResource(R.string.app_font),
+        subtitle = "Tipografi teks antarmuka",
+        value = when (AppFont.fromValue(selectedFontValue)) {
+          AppFont.SYSTEM -> stringResource(R.string.font_system)
+          AppFont.GOOGLE_SANS -> stringResource(R.string.font_google_sans)
+          AppFont.SANS_FLEX -> stringResource(R.string.font_sans_flex)
+          AppFont.OUTFIT -> stringResource(R.string.font_outfit)
+          AppFont.PLUS_JAKARTA_SANS -> stringResource(R.string.font_plus_jakarta_sans)
+          AppFont.CUSTOM -> stringResource(R.string.font_custom)
+        },
+        onClick = { navController.navigate("settings/appearance/font") }
+      )
+      SonanceDivider()
+      SonanceNavRow(
+        icon = painterResource(R.drawable.water_drop),
+        title = stringResource(R.string.liquid_glass),
+        subtitle = stringResource(R.string.liquid_glass_settings),
+        onClick = { navController.navigate("settings/appearance/liquidglass") }
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.speed),
+        title = stringResource(R.string.enable_high_refresh_rate),
+        subtitle = stringResource(R.string.enable_high_refresh_rate_desc),
+        checked = enableHighRefreshRate,
+        onCheckedChange = onEnableHighRefreshRateChange
+      )
+      SonanceDivider()
+      SonanceNavRow(
+        icon = painterResource(R.drawable.grid_view),
+        title = stringResource(R.string.display_density),
+        subtitle = "Skala kerapatan antarmuka pengguna",
+        value = DensityScale.fromValue(densityScale).label,
+        onClick = { showDensityScaleDialog = true }
+      )
+    }
 
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.lyrics),
-      items =
-        listOfNotNull(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.lyrics_text_position)),
-            icon = painterResource(R.drawable.lyrics),
-            title = { Text(stringResource(R.string.lyrics_text_position)) },
-            description = {
-              Text(
-                when (lyricsPosition) {
-                  LyricsPosition.LEFT -> stringResource(R.string.left)
-                  LyricsPosition.CENTER -> stringResource(R.string.center)
-                  LyricsPosition.RIGHT -> stringResource(R.string.right)
-                }
-              )
-            },
-            onClick = { showLyricsPositionDialog = true }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.lyrics_animation_style)),
-            icon = painterResource(R.drawable.lyrics),
-            title = { Text(stringResource(R.string.lyrics_animation_style)) },
-            description = {
-              Text(
-                when (lyricsAnimationStyle) {
-                  LyricsAnimationStyle.NONE -> stringResource(R.string.none)
-                  LyricsAnimationStyle.FADE -> stringResource(R.string.fade)
-                  LyricsAnimationStyle.GLOW -> stringResource(R.string.glow)
-                  LyricsAnimationStyle.SLIDE -> stringResource(R.string.slide)
-                  LyricsAnimationStyle.KARAOKE -> stringResource(R.string.karaoke)
-                  LyricsAnimationStyle.echomusic_1 -> stringResource(R.string.echomusic_1)
-                  LyricsAnimationStyle.APPLE -> stringResource(R.string.apple_music_style)
-                  LyricsAnimationStyle.APPLE_V2 -> stringResource(R.string.apple_music_style_letter)
-                  LyricsAnimationStyle.LYRICS_V2 -> stringResource(R.string.lyrics_v2_fluid)
-                  LyricsAnimationStyle.METRO_LYRICS ->
-                    stringResource(R.string.lyrics_animation_metro)
-                }
-              )
-            },
-            onClick = { showLyricsAnimationStyleDialog = true }
-          ),
-          if (lyricsAnimationStyle == LyricsAnimationStyle.echomusic_1) {
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.apple_music_lyrics_blur)),
-              icon = painterResource(R.drawable.lyrics),
-              title = { Text(stringResource(R.string.apple_music_lyrics_blur)) },
-              description = { Text(stringResource(R.string.apple_music_lyrics_blur_desc)) },
-              trailingContent = {
-                Switch(
-                  checked = appleMusicLyricsBlur,
-                  onCheckedChange = onAppleMusicLyricsBlurChange,
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id = if (appleMusicLyricsBlur) R.drawable.check else R.drawable.close
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize)
-                    )
-                  }
-                )
-              },
-              onClick = { onAppleMusicLyricsBlurChange(!appleMusicLyricsBlur) }
-            )
-          } else null,
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.standard_lyrics_blur)),
-            icon = painterResource(R.drawable.lyrics),
-            title = { Text(stringResource(R.string.standard_lyrics_blur)) },
-            description = { Text(stringResource(R.string.apple_music_lyrics_blur_desc)) },
-            trailingContent = {
-              Switch(
-                checked = lyricsStandardBlur,
-                onCheckedChange = onLyricsStandardBlurChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (lyricsStandardBlur) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onLyricsStandardBlurChange(!lyricsStandardBlur) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.lyrics_text_size)),
-            icon = painterResource(R.drawable.lyrics),
-            title = { Text(stringResource(R.string.lyrics_text_size)) },
-            description = { Text("${lyricsTextSize.roundToInt()} sp") },
-            onClick = { showLyricsTextSizeDialog = true }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.lyrics_line_spacing)),
-            icon = painterResource(R.drawable.lyrics),
-            title = { Text(stringResource(R.string.lyrics_line_spacing)) },
-            description = { Text("${String.format("%.1f", lyricsLineSpacing)}x") },
-            onClick = { showLyricsLineSpacingDialog = true }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.lyrics_click_change)),
-            icon = painterResource(R.drawable.lyrics),
-            title = { Text(stringResource(R.string.lyrics_click_change)) },
-            description = { Text(stringResource(R.string.lyrics_click_change_desc)) },
-            trailingContent = {
-              Switch(
-                checked = lyricsClick,
-                onCheckedChange = onLyricsClickChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(id = if (lyricsClick) R.drawable.check else R.drawable.close),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onLyricsClickChange(!lyricsClick) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.lyrics_auto_scroll)),
-            icon = painterResource(R.drawable.lyrics),
-            title = { Text(stringResource(R.string.lyrics_auto_scroll)) },
-            description = { Text(stringResource(R.string.lyrics_auto_scroll_desc)) },
-            trailingContent = {
-              Switch(
-                checked = lyricsScroll,
-                onCheckedChange = onLyricsScrollChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (lyricsScroll) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onLyricsScrollChange(!lyricsScroll) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.lyrics_swipe_to_change_song)),
-            icon = painterResource(R.drawable.swipe),
-            title = { Text(stringResource(R.string.lyrics_swipe_to_change_song)) },
-            description = { Text(stringResource(R.string.lyrics_swipe_to_change_song_desc)) },
-            trailingContent = {
-              Switch(
-                checked = swipeLyrics,
-                onCheckedChange = onSwipeLyricsChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(id = if (swipeLyrics) R.drawable.check else R.drawable.close),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onSwipeLyricsChange(!swipeLyrics) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.lyrics_thumbnail_play_pause)),
-            icon = painterResource(R.drawable.play),
-            title = { Text(stringResource(R.string.lyrics_thumbnail_play_pause)) },
-            description = { Text(stringResource(R.string.lyrics_thumbnail_play_pause_desc)) },
-            trailingContent = {
-              Switch(
-                checked = enableLyricsThumbnailPlayPause,
-                onCheckedChange = onEnableLyricsThumbnailPlayPauseChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id =
-                          if (enableLyricsThumbnailPlayPause) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onEnableLyricsThumbnailPlayPauseChange(!enableLyricsThumbnailPlayPause) }
-          ),
-          Material3SettingsItem(
-            isHighlighted =
-              (highlightKey == stringResource(R.string.hide_status_bar_on_fullscreen)),
-            icon = painterResource(R.drawable.fullscreen),
-            title = { Text(stringResource(R.string.hide_status_bar_on_fullscreen)) },
-            description = { Text(stringResource(R.string.hide_status_bar_on_fullscreen_desc)) },
-            trailingContent = {
-              Switch(
-                checked = hideStatusBarOnFullscreen,
-                onCheckedChange = onHideStatusBarOnFullscreenChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (hideStatusBarOnFullscreen) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onHideStatusBarOnFullscreenChange(!hideStatusBarOnFullscreen) }
-          )
+    Spacer(modifier = Modifier.height(18.dp))
+
+    // 2. ANTARMUKA PEMUTAR
+    SonanceSectionHeader("Antarmuka Pemutar Musik")
+    SonanceCard {
+      SonanceNavRow(
+        icon = painterResource(R.drawable.gradient),
+        title = stringResource(R.string.player_background_style),
+        subtitle = "Gaya efek visual latar belakang pemutar",
+        value = when (playerBackground) {
+          PlayerBackgroundStyle.DEFAULT -> stringResource(R.string.follow_theme)
+          PlayerBackgroundStyle.GRADIENT -> stringResource(R.string.gradient)
+          PlayerBackgroundStyle.BLUR -> stringResource(R.string.player_background_blur)
+          PlayerBackgroundStyle.GLOW_ANIMATED -> stringResource(R.string.glow_animated)
+          PlayerBackgroundStyle.LIVE_MESH -> stringResource(R.string.live_mesh)
+          PlayerBackgroundStyle.LIQUID_GLASS -> stringResource(R.string.player_background_liquid_glass)
+          else -> stringResource(R.string.gradient)
+        },
+        onClick = { showPlayerBackgroundDialog = true }
+      )
+      SonanceDivider()
+      SonanceNavRow(
+        icon = painterResource(R.drawable.dock_to_top),
+        title = stringResource(R.string.miniplayer_background_style),
+        subtitle = "Gaya latar belakang mini player dock",
+        value = when (miniPlayerBackground) {
+          PlayerBackgroundStyle.DEFAULT -> stringResource(R.string.follow_theme)
+          PlayerBackgroundStyle.GRADIENT -> stringResource(R.string.gradient)
+          PlayerBackgroundStyle.BLUR -> stringResource(R.string.player_background_blur)
+          PlayerBackgroundStyle.GLOW_ANIMATED -> stringResource(R.string.glow_animated)
+          PlayerBackgroundStyle.LIVE_MESH -> stringResource(R.string.live_mesh)
+          PlayerBackgroundStyle.LIQUID_GLASS -> stringResource(R.string.player_background_liquid_glass)
+          else -> stringResource(R.string.follow_theme)
+        },
+        onClick = { showMiniPlayerBackgroundDialog = true }
+      )
+      SonanceDivider()
+      SonanceNavRow(
+        icon = painterResource(R.drawable.palette),
+        title = stringResource(R.string.player_buttons_style),
+        subtitle = "Warna aksen tombol kendali pemutar",
+        value = when (playerButtonsStyle) {
+          PlayerButtonsStyle.DEFAULT -> stringResource(R.string.default_style)
+          PlayerButtonsStyle.PRIMARY -> stringResource(R.string.primary_color_style)
+          PlayerButtonsStyle.TERTIARY -> stringResource(R.string.tertiary_color_style)
+        },
+        onClick = { showPlayerButtonsStyleDialog = true }
+      )
+      SonanceDivider()
+      SonanceNavRow(
+        icon = painterResource(R.drawable.sliders),
+        title = stringResource(R.string.player_slider_style),
+        subtitle = "Bentuk bilah durasi lagu pada pemutar",
+        value = when (sliderStyle) {
+          SliderStyle.DEFAULT -> "Bar"
+          SliderStyle.WAVY ->
+            if (squigglySlider) stringResource(R.string.squiggly)
+            else stringResource(R.string.wavy)
+          SliderStyle.SLIM -> stringResource(R.string.slim)
+        },
+        onClick = { showSliderOptionDialog = true }
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.linear_scale),
+        title = "Sembunyikan Slider Volume",
+        subtitle = "Hapus bilah volume horizontal di bawah pemutar",
+        checked = hidePlayerSlider,
+        onCheckedChange = onHidePlayerSliderChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.hide_image),
+        title = stringResource(R.string.hide_player_thumbnail),
+        subtitle = stringResource(R.string.hide_player_thumbnail_desc),
+        checked = hidePlayerThumbnail,
+        onCheckedChange = onHidePlayerThumbnailChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.crop),
+        title = stringResource(R.string.crop_album_art),
+        subtitle = stringResource(R.string.crop_album_art_desc),
+        checked = cropAlbumArt,
+        onCheckedChange = onCropAlbumArtChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.sync),
+        title = stringResource(R.string.rotating_thumbnail),
+        subtitle = stringResource(R.string.rotating_thumbnail_desc),
+        checked = rotatingThumbnail,
+        onCheckedChange = onRotatingThumbnailChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.ic_canvas),
+        title = stringResource(R.string.echomusic_canvas),
+        subtitle = stringResource(R.string.echomusic_canvas_desc),
+        checked = canvasThumbnailAnimation,
+        onCheckedChange = onCanvasThumbnailAnimationChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.fullscreen),
+        title = stringResource(R.string.hide_status_bar_on_fullscreen),
+        subtitle = stringResource(R.string.hide_status_bar_on_fullscreen_desc),
+        checked = hideStatusBarOnFullscreen,
+        onCheckedChange = onHideStatusBarOnFullscreenChange
+      )
+      SonanceDivider()
+      SonanceNavRow(
+        icon = painterResource(R.drawable.image),
+        title = stringResource(R.string.thumbnail_corner_radius),
+        subtitle = "Kelengkungan sudut sampul album",
+        value = "${thumbnailCornerRadius.roundToInt()} dp",
+        onClick = { showThumbnailCornerRadiusDialog = true }
+      )
+    }
+
+    Spacer(modifier = Modifier.height(18.dp))
+
+    // 3. TAMPILAN LIRIK
+    SonanceSectionHeader("Tampilan dan Animasi Lirik")
+    SonanceCard {
+      Column(modifier = Modifier.padding(16.dp)) {
+        Text(
+          text = stringResource(R.string.lyrics_text_position),
+          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 14.sp),
+          color = MaterialTheme.colorScheme.onSurface
         )
-    )
-
-    Spacer(modifier = Modifier.height(16.dp))
-
-
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.misc),
-      items =
-        listOfNotNull(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.default_open_tab)),
-            icon = painterResource(R.drawable.nav_bar),
-            title = { Text(stringResource(R.string.default_open_tab)) },
-            description = {
-              Text(
-                when (defaultOpenTab) {
-                  NavigationTab.HOME -> stringResource(R.string.home)
-                  NavigationTab.SEARCH -> stringResource(R.string.search)
-                  NavigationTab.LIBRARY -> stringResource(R.string.filter_library)
-                }
-              )
-            },
-            onClick = { showDefaultOpenTabDialog = true }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.default_lib_chips)),
-            icon = painterResource(R.drawable.tab),
-            title = { Text(stringResource(R.string.default_lib_chips)) },
-            description = {
-              Text(
-                when (defaultChip) {
-                  LibraryFilter.SONGS -> stringResource(R.string.songs)
-                  LibraryFilter.ARTISTS -> stringResource(R.string.artists)
-                  LibraryFilter.ALBUMS -> stringResource(R.string.albums)
-                  LibraryFilter.PLAYLISTS -> stringResource(R.string.playlists)
-                  LibraryFilter.LIBRARY -> stringResource(R.string.filter_library)
-                  LibraryFilter.LOCAL -> stringResource(R.string.filter_local)
-                  LibraryFilter.SPOTIFY -> "Spotify"
-                  LibraryFilter.PODCASTS -> stringResource(R.string.filter_podcasts)
-                }
-              )
-            },
-            onClick = { showDefaultChipDialog = true }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.swipe_song_to_add)),
-            icon = painterResource(R.drawable.swipe),
-            title = { Text(stringResource(R.string.swipe_song_to_add)) },
-            description = { Text(stringResource(R.string.swipe_song_to_add_desc)) },
-            trailingContent = {
-              Switch(
-                checked = swipeToSong,
-                onCheckedChange = onSwipeToSongChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(id = if (swipeToSong) R.drawable.check else R.drawable.close),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onSwipeToSongChange(!swipeToSong) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.haptics)),
-            icon = painterResource(R.drawable.vibration),
-            title = { Text(stringResource(R.string.haptics)) },
-            description = { Text(stringResource(R.string.haptics_desc)) },
-            onClick = { navController.navigate("settings/appearance/haptics") }
-          ),
-
-
-
-
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.swipe_song_to_remove)),
-            icon = painterResource(R.drawable.swipe),
-            title = { Text(stringResource(R.string.swipe_song_to_remove)) },
-            description = { Text(stringResource(R.string.swipe_song_to_remove_desc)) },
-            trailingContent = {
-              Switch(
-                checked = swipeToRemoveSong,
-                onCheckedChange = onSwipeToRemoveSongChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (swipeToRemoveSong) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onSwipeToRemoveSongChange(!swipeToRemoveSong) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.listen_together_in_top_bar)),
-            icon = painterResource(R.drawable.group_outlined),
-            title = { Text(stringResource(R.string.listen_together_in_top_bar)) },
-            description = { Text(stringResource(R.string.listen_together_in_top_bar_desc)) },
-            trailingContent = {
-              Switch(
-                checked = listenTogetherInTopBar,
-                onCheckedChange = onListenTogetherInTopBarChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (listenTogetherInTopBar) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onListenTogetherInTopBarChange(!listenTogetherInTopBar) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.grid_cell_size)),
-            icon = painterResource(R.drawable.grid_view),
-            title = { Text(stringResource(R.string.grid_cell_size)) },
-            description = {
-              Text(
-                when (gridItemSize) {
-                  GridItemSize.BIG -> stringResource(R.string.big)
-                  GridItemSize.SMALL -> stringResource(R.string.small)
-                }
-              )
-            },
-            onClick = { showGridSizeDialog = true }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.display_density)),
-            icon = painterResource(R.drawable.grid_view),
-            title = { Text(stringResource(R.string.display_density)) },
-            description = { Text(DensityScale.fromValue(densityScale).label) },
-            onClick = { showDensityScaleDialog = true }
-          )
+        Text(
+          text = "Penjajaran horizontal teks lirik lagu",
+          style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+          color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-    )
-
-    Spacer(modifier = Modifier.height(16.dp))
-
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.auto_playlists),
-      items =
-        listOf(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.show_liked_playlist)),
-            icon = painterResource(R.drawable.favorite),
-            title = { Text(stringResource(R.string.show_liked_playlist)) },
-            description = { Text(stringResource(R.string.show_liked_playlist_desc)) },
-            trailingContent = {
-              Switch(
-                checked = showLikedPlaylist,
-                onCheckedChange = onShowLikedPlaylistChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (showLikedPlaylist) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onShowLikedPlaylistChange(!showLikedPlaylist) }
+        Spacer(Modifier.height(10.dp))
+        SonanceSegmentedControl(
+          options = listOf(
+            LyricsPosition.LEFT to "Kiri",
+            LyricsPosition.CENTER to "Tengah",
+            LyricsPosition.RIGHT to "Kanan"
           ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.show_downloaded_playlist)),
-            icon = painterResource(R.drawable.offline),
-            title = { Text(stringResource(R.string.show_downloaded_playlist)) },
-            description = { Text(stringResource(R.string.show_downloaded_playlist_desc)) },
-            trailingContent = {
-              Switch(
-                checked = showDownloadedPlaylist,
-                onCheckedChange = onShowDownloadedPlaylistChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (showDownloadedPlaylist) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onShowDownloadedPlaylistChange(!showDownloadedPlaylist) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.action_exported)),
-            icon = painterResource(R.drawable.download),
-            title = { Text(stringResource(R.string.action_exported)) },
-            description = { Text(stringResource(R.string.action_exported_desc)) },
-            trailingContent = {
-              Switch(
-                checked = showExportedPlaylist,
-                onCheckedChange = onShowExportedPlaylistChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (showExportedPlaylist) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onShowExportedPlaylistChange(!showExportedPlaylist) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.show_top_playlist)),
-            icon = painterResource(R.drawable.trending_up),
-            title = { Text(stringResource(R.string.show_top_playlist)) },
-            description = { Text(stringResource(R.string.show_top_playlist_desc)) },
-            trailingContent = {
-              Switch(
-                checked = showTopPlaylist,
-                onCheckedChange = onShowTopPlaylistChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (showTopPlaylist) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onShowTopPlaylistChange(!showTopPlaylist) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.show_bottom_playlist)),
-            icon = painterResource(R.drawable.trending_down),
-            title = { Text(stringResource(R.string.show_bottom_playlist)) },
-            description = { Text(stringResource(R.string.show_bottom_playlist_desc)) },
-            trailingContent = {
-              Switch(
-                checked = showBottomPlaylist,
-                onCheckedChange = onShowBottomPlaylistChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (showBottomPlaylist) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onShowBottomPlaylistChange(!showBottomPlaylist) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.show_cached_playlist)),
-            icon = painterResource(R.drawable.cached),
-            title = { Text(stringResource(R.string.show_cached_playlist)) },
-            description = { Text(stringResource(R.string.show_cached_playlist_desc)) },
-            trailingContent = {
-              Switch(
-                checked = showCachedPlaylist,
-                onCheckedChange = onShowCachedPlaylistChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (showCachedPlaylist) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onShowCachedPlaylistChange(!showCachedPlaylist) }
-          )
+          selected = lyricsPosition,
+          onSelect = onLyricsPositionChange
         )
-    )
-    Spacer(modifier = Modifier.height(16.dp))
+      }
+      SonanceDivider()
+      SonanceNavRow(
+        icon = painterResource(R.drawable.lyrics),
+        title = stringResource(R.string.lyrics_animation_style),
+        subtitle = "Gaya transisi animasi baris lirik aktif",
+        value = when (lyricsAnimationStyle) {
+          LyricsAnimationStyle.NONE -> stringResource(R.string.none)
+          LyricsAnimationStyle.FADE -> stringResource(R.string.fade)
+          LyricsAnimationStyle.GLOW -> stringResource(R.string.glow)
+          LyricsAnimationStyle.SLIDE -> stringResource(R.string.slide)
+          LyricsAnimationStyle.KARAOKE -> stringResource(R.string.karaoke)
+          LyricsAnimationStyle.APPLE -> "Kinetic Glow"
+          LyricsAnimationStyle.APPLE_V2 -> "Kinetic Letters"
+          LyricsAnimationStyle.echomusic_1 -> stringResource(R.string.echomusic_1)
+          LyricsAnimationStyle.LYRICS_V2 -> stringResource(R.string.lyrics_v2_fluid)
+          LyricsAnimationStyle.METRO_LYRICS -> stringResource(R.string.lyrics_animation_metro)
+        },
+        onClick = { showLyricsAnimationStyleDialog = true }
+      )
+      SonanceDivider()
+      SonanceSliderTile(
+        title = stringResource(R.string.lyrics_text_size),
+        valueText = "${lyricsTextSize.roundToInt()} sp",
+        value = lyricsTextSize,
+        valueRange = 16f..36f,
+        onValueChange = onLyricsTextSizeChange
+      )
+      SonanceDivider()
+      SonanceSliderTile(
+        title = stringResource(R.string.lyrics_line_spacing),
+        valueText = "%.1fx".format(lyricsLineSpacing),
+        value = lyricsLineSpacing,
+        valueRange = 1.0f..3.0f,
+        onValueChange = onLyricsLineSpacingChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.star),
+        title = stringResource(R.string.lyrics_glow_effect),
+        subtitle = stringResource(R.string.lyrics_glow_effect_desc),
+        checked = lyricsGlowEffect,
+        onCheckedChange = onLyricsGlowEffectChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.lyrics),
+        title = stringResource(R.string.standard_lyrics_blur),
+        subtitle = stringResource(R.string.apple_music_lyrics_blur_desc),
+        checked = lyricsStandardBlur,
+        onCheckedChange = onLyricsStandardBlurChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.lyrics),
+        title = stringResource(R.string.lyrics_click_change),
+        subtitle = stringResource(R.string.lyrics_click_change_desc),
+        checked = lyricsClick,
+        onCheckedChange = onLyricsClickChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.lyrics),
+        title = stringResource(R.string.lyrics_auto_scroll),
+        subtitle = stringResource(R.string.lyrics_auto_scroll_desc),
+        checked = lyricsScroll,
+        onCheckedChange = onLyricsScrollChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.swipe),
+        title = stringResource(R.string.lyrics_swipe_to_change_song),
+        subtitle = stringResource(R.string.lyrics_swipe_to_change_song_desc),
+        checked = swipeLyrics,
+        onCheckedChange = onSwipeLyricsChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.play),
+        title = stringResource(R.string.lyrics_thumbnail_play_pause),
+        subtitle = stringResource(R.string.lyrics_thumbnail_play_pause_desc),
+        checked = enableLyricsThumbnailPlayPause,
+        onCheckedChange = onEnableLyricsThumbnailPlayPauseChange
+      )
+    }
+
+    Spacer(modifier = Modifier.height(18.dp))
+
+    // 4. NAVIGASI & GESTUR
+    SonanceSectionHeader("Navigasi dan Gestur Sentuhan")
+    SonanceCard {
+      Column(modifier = Modifier.padding(16.dp)) {
+        Text(
+          text = stringResource(R.string.default_open_tab),
+          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 14.sp),
+          color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+          text = "Halaman pertama yang terbuka saat aplikasi dimulai",
+          style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+          color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(10.dp))
+        SonanceSegmentedControl(
+          options = listOf(
+            NavigationTab.HOME to stringResource(R.string.home),
+            NavigationTab.SEARCH to stringResource(R.string.search),
+            NavigationTab.LIBRARY to stringResource(R.string.filter_library)
+          ),
+          selected = defaultOpenTab,
+          onSelect = onDefaultOpenTabChange
+        )
+      }
+      SonanceDivider()
+      SonanceNavRow(
+        icon = painterResource(R.drawable.tune),
+        title = stringResource(R.string.default_lib_chips),
+        subtitle = "Filter kategori awal pada tab Koleksi",
+        value = when (defaultChip) {
+          LibraryFilter.SONGS -> stringResource(R.string.songs)
+          LibraryFilter.ARTISTS -> stringResource(R.string.artists)
+          LibraryFilter.ALBUMS -> stringResource(R.string.albums)
+          LibraryFilter.PLAYLISTS -> stringResource(R.string.playlists)
+          LibraryFilter.LIBRARY -> stringResource(R.string.filter_library)
+          LibraryFilter.LOCAL -> stringResource(R.string.filter_local)
+          LibraryFilter.SPOTIFY -> "Spotify"
+          LibraryFilter.PODCASTS -> stringResource(R.string.filter_podcasts)
+        },
+        onClick = { showDefaultChipDialog = true }
+      )
+      SonanceDivider()
+      SonanceNavRow(
+        icon = painterResource(R.drawable.grid_view),
+        title = stringResource(R.string.grid_cell_size),
+        subtitle = "Ukuran kartu tampilan grid perpustakaan",
+        value = when (gridItemSize) {
+          GridItemSize.BIG -> stringResource(R.string.big)
+          GridItemSize.SMALL -> stringResource(R.string.small)
+        },
+        onClick = { showGridSizeDialog = true }
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.group),
+        title = stringResource(R.string.listen_together_in_top_bar),
+        subtitle = stringResource(R.string.listen_together_in_top_bar_desc),
+        checked = listenTogetherInTopBar,
+        onCheckedChange = onListenTogetherInTopBarChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.swipe),
+        title = stringResource(R.string.enable_swipe_thumbnail),
+        subtitle = stringResource(R.string.enable_swipe_thumbnail_desc),
+        checked = swipeThumbnail,
+        onCheckedChange = onSwipeThumbnailChange
+      )
+      SonanceDivider()
+      SonanceSliderTile(
+        title = stringResource(R.string.swipe_sensitivity),
+        valueText = "${(swipeSensitivity * 100).roundToInt()}%",
+        value = swipeSensitivity,
+        valueRange = 0.1f..1.0f,
+        onValueChange = onSwipeSensitivityChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.swipe),
+        title = stringResource(R.string.swipe_song_to_add),
+        subtitle = stringResource(R.string.swipe_song_to_add_desc),
+        checked = swipeToSong,
+        onCheckedChange = onSwipeToSongChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.delete),
+        title = stringResource(R.string.swipe_song_to_remove),
+        subtitle = stringResource(R.string.swipe_song_to_remove_desc),
+        checked = swipeToRemoveSong,
+        onCheckedChange = onSwipeToRemoveSongChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.chat_msg),
+        title = stringResource(R.string.show_comment_button),
+        subtitle = stringResource(R.string.show_comment_button_desc),
+        checked = showCommentButton,
+        onCheckedChange = onShowCommentButtonChange
+      )
+    }
+
+    Spacer(modifier = Modifier.height(18.dp))
+
+    // 5. VISIBILITAS PLAYLIST BERANDA
+    SonanceSectionHeader("Visibilitas Playlist Beranda")
+    SonanceCard {
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.favorite),
+        title = stringResource(R.string.show_liked_playlist),
+        subtitle = stringResource(R.string.show_liked_playlist_desc),
+        checked = showLikedPlaylist,
+        onCheckedChange = onShowLikedPlaylistChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.offline),
+        title = stringResource(R.string.show_downloaded_playlist),
+        subtitle = stringResource(R.string.show_downloaded_playlist_desc),
+        checked = showDownloadedPlaylist,
+        onCheckedChange = onShowDownloadedPlaylistChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.download),
+        title = stringResource(R.string.action_exported),
+        subtitle = stringResource(R.string.action_exported_desc),
+        checked = showExportedPlaylist,
+        onCheckedChange = onShowExportedPlaylistChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.trending_up),
+        title = stringResource(R.string.show_top_playlist),
+        subtitle = stringResource(R.string.show_top_playlist_desc),
+        checked = showTopPlaylist,
+        onCheckedChange = onShowTopPlaylistChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.cached),
+        title = stringResource(R.string.show_cached_playlist),
+        subtitle = stringResource(R.string.show_cached_playlist_desc),
+        checked = showCachedPlaylist,
+        onCheckedChange = onShowCachedPlaylistChange
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.trending_down),
+        title = stringResource(R.string.show_bottom_playlist),
+        subtitle = stringResource(R.string.show_bottom_playlist_desc),
+        checked = showBottomPlaylist,
+        onCheckedChange = onShowBottomPlaylistChange
+      )
+    }
+
+    Spacer(modifier = Modifier.height(28.dp))
 
     Spacer(
       Modifier.windowInsetsPadding(

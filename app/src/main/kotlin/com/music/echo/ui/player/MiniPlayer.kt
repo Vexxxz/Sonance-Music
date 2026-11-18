@@ -123,6 +123,8 @@ import echo.music.iad1tya.playback.CastConnectionHandler
 import echo.music.iad1tya.playback.PlayerConnection
 import echo.music.iad1tya.ui.component.GlassComponent
 import echo.music.iad1tya.ui.component.HeartBurstIcon
+import echo.music.iad1tya.ui.component.reactiveTouchLoop
+import echo.music.iad1tya.ui.theme.SonanceColors
 import echo.music.iad1tya.ui.component.Icon as MIcon
 import echo.music.iad1tya.ui.component.LocalGlassEffectConfig
 import echo.music.iad1tya.ui.component.isGlassSupported
@@ -204,7 +206,9 @@ fun MiniPlayer(
       }
     val pureBlackGlobalPref by
       rememberPreference(echo.music.iad1tya.constants.PureBlackKey, defaultValue = false)
-    val globalPureBlack = pureBlackGlobalPref && useDarkTheme
+    val sonanceThemeValue by
+      rememberPreference(echo.music.iad1tya.constants.SonanceThemeKey, defaultValue = echo.music.iad1tya.ui.theme.SonanceThemeId.OBSIDIAN.name)
+    val globalPureBlack = pureBlackGlobalPref && useDarkTheme && sonanceThemeValue == echo.music.iad1tya.ui.theme.SonanceThemeId.OBSIDIAN.name
 
     val isFollowTheme = miniPlayerBackground == PlayerBackgroundStyle.DEFAULT
     val pureBlack = if (isFollowTheme) globalPureBlack else pureBlackMini
@@ -284,7 +288,9 @@ private fun NewMiniPlayer(progressState: ProgressState, modifier: Modifier = Mod
 
   val pureBlackGlobalPref by
     rememberPreference(echo.music.iad1tya.constants.PureBlackKey, defaultValue = false)
-  val globalPureBlack = pureBlackGlobalPref && useDarkTheme
+  val sonanceThemeValue by
+    rememberPreference(echo.music.iad1tya.constants.SonanceThemeKey, defaultValue = echo.music.iad1tya.ui.theme.SonanceThemeId.OBSIDIAN.name)
+  val globalPureBlack = pureBlackGlobalPref && useDarkTheme && sonanceThemeValue == echo.music.iad1tya.ui.theme.SonanceThemeId.OBSIDIAN.name
   val isFollowTheme = miniPlayerBackground == PlayerBackgroundStyle.DEFAULT
   val pureBlack = if (isFollowTheme) globalPureBlack else pureBlackMini
 
@@ -413,7 +419,7 @@ private fun NewMiniPlayer(progressState: ProgressState, modifier: Modifier = Mod
                   val adjustedDragAmount =
                     if (layoutDirection == LayoutDirection.Rtl) -dragAmount else dragAmount
                   val canSkipPrevious = playerConnection.player.previousMediaItemIndex != -1
-                  val canSkipNext = playerConnection.player.nextMediaItemIndex != -1
+                  val canSkipNext = playerConnection.canSkipNext.value
                   val tryingToSwipeRight = adjustedDragAmount > 0
                   val tryingToSwipeLeft = adjustedDragAmount < 0
                   val allowLeft = tryingToSwipeLeft && canSkipNext
@@ -446,7 +452,7 @@ private fun NewMiniPlayer(progressState: ProgressState, modifier: Modifier = Mod
                     if (currentOffset > 0 && canSkipPrevious) {
                       playerConnection.player.seekToPreviousMediaItem()
                     } else if (currentOffset <= 0 && canSkipNext) {
-                      playerConnection.player.seekToNext()
+                      playerConnection.seekToNext()
                     }
                   }
                   coroutineScope.launch { offsetXAnimatable.animateTo(0f, animationSpec) }
@@ -677,7 +683,9 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
 
   val pureBlackGlobalPref by
     rememberPreference(echo.music.iad1tya.constants.PureBlackKey, defaultValue = false)
-  val globalPureBlack = pureBlackGlobalPref && useDarkTheme
+  val sonanceThemeValue by
+    rememberPreference(echo.music.iad1tya.constants.SonanceThemeKey, defaultValue = echo.music.iad1tya.ui.theme.SonanceThemeId.OBSIDIAN.name)
+  val globalPureBlack = pureBlackGlobalPref && useDarkTheme && sonanceThemeValue == echo.music.iad1tya.ui.theme.SonanceThemeId.OBSIDIAN.name
   val isFollowTheme = miniPlayerBackground == PlayerBackgroundStyle.DEFAULT
   val pureBlack = if (isFollowTheme) globalPureBlack else pureBlackMini
   val glassConfig = LocalGlassEffectConfig.current
@@ -764,7 +772,7 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
                   val adjustedDragAmount =
                     if (layoutDirection == LayoutDirection.Rtl) -dragAmount else dragAmount
                   val canSkipPrevious = playerConnection.player.previousMediaItemIndex != -1
-                  val canSkipNext = playerConnection.player.nextMediaItemIndex != -1
+                  val canSkipNext = playerConnection.canSkipNext.value
                   val tryingToSwipeRight = adjustedDragAmount > 0
                   val tryingToSwipeLeft = adjustedDragAmount < 0
                   val allowLeft = tryingToSwipeLeft && canSkipNext
@@ -797,7 +805,7 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
                     if (currentOffset > 0 && canSkipPrevious) {
                       playerConnection.player.seekToPreviousMediaItem()
                     } else if (currentOffset <= 0 && canSkipNext) {
-                      playerConnection.player.seekToNext()
+                      playerConnection.seekToNext()
                     }
                   }
                   coroutineScope.launch { offsetXAnimatable.animateTo(0f, animationSpec) }
@@ -844,6 +852,7 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
       IconButton(
         enabled = canSkipNext && !isListenTogetherGuest,
         onClick = if (isListenTogetherGuest) ({}) else ({ playerConnection.seekToNext() }),
+        modifier = Modifier.reactiveTouchLoop(accentColor = SonanceColors.AudioGreen),
       ) {
         Icon(painter = painterResource(R.drawable.skip_next), contentDescription = null)
       }
@@ -891,6 +900,7 @@ private fun LegacyPlayPauseButton(
   val isMuted by playerConnection.isMuted.collectAsState()
 
   IconButton(
+    modifier = Modifier.reactiveTouchLoop(accentColor = SonanceColors.AudioGreen),
     onClick = {
       if (isListenTogetherGuest) {
         playerConnection.toggleMute()
@@ -1359,7 +1369,7 @@ private fun MiniPlayerControls(
 
     IconButton(
       enabled = canSkipNext && !isListenTogetherGuest,
-      onClick = if (isListenTogetherGuest) ({}) else ({ playerConnection.player.seekToNext() }),
+      onClick = if (isListenTogetherGuest) ({}) else ({ playerConnection.seekToNext() }),
       modifier = Modifier.size(32.dp)
     ) {
       Icon(

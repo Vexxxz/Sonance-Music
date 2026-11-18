@@ -42,6 +42,7 @@ enum class HapticIntensity(val label: String, val scaleFactor: Float) {
 
 val DynamicThemeKey = booleanPreferencesKey("dynamicTheme")
 val SelectedThemeColorKey = intPreferencesKey("selectedThemeColor")
+val SonanceThemeKey = stringPreferencesKey("sonance_theme_preset")
 val DarkModeKey = stringPreferencesKey("darkMode")
 val PureBlackKey = booleanPreferencesKey("pureBlack")
 val PureBlackMiniPlayerKey = booleanPreferencesKey("pureBlackMiniPlayer")
