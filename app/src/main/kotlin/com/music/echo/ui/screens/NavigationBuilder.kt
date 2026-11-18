@@ -82,13 +82,16 @@ fun NavGraphBuilder.navigationBuilder(
 
   composable(Screens.Search.route) {
     val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
+    val sonanceThemeValue by rememberPreference(echo.music.iad1tya.constants.SonanceThemeKey, defaultValue = echo.music.iad1tya.ui.theme.SonanceThemeId.OBSIDIAN.name)
     val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
     val isSystemInDarkTheme = isSystemInDarkTheme()
     val useDarkTheme =
       remember(darkTheme, isSystemInDarkTheme) {
         if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
       }
-    val pureBlack = remember(pureBlackEnabled, useDarkTheme) { pureBlackEnabled && useDarkTheme }
+    val pureBlack = remember(pureBlackEnabled, useDarkTheme, sonanceThemeValue) {
+      pureBlackEnabled && useDarkTheme && sonanceThemeValue == echo.music.iad1tya.ui.theme.SonanceThemeId.OBSIDIAN.name
+    }
     SearchScreen(navController = navController, pureBlack = pureBlack)
   }
 

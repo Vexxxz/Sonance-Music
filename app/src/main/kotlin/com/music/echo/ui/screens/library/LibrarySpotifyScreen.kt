@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -173,7 +174,9 @@ fun LibrarySpotifyScreen(
           key = "empty_state",
           span = { GridItemSpan(maxLineSpan) },
         ) {
-          SpotifyEmptyState()
+          SpotifyEmptyState(
+            onConnect = { navController.navigate("settings/spotify_import") }
+          )
         }
       } else {
         // Authenticated Spotify Profile Header
@@ -383,7 +386,10 @@ fun LibrarySpotifyScreen(
 }
 
 @Composable
-private fun SpotifyEmptyState(modifier: Modifier = Modifier) {
+private fun SpotifyEmptyState(
+  modifier: Modifier = Modifier,
+  onConnect: () -> Unit = {},
+) {
   Column(
     modifier =
       modifier
@@ -426,6 +432,12 @@ private fun SpotifyEmptyState(modifier: Modifier = Modifier) {
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       textAlign = TextAlign.Center,
     )
+
+    Spacer(modifier = Modifier.height(20.dp))
+
+    Button(onClick = onConnect) {
+      Text(stringResource(R.string.spotify_connect))
+    }
   }
 }
 

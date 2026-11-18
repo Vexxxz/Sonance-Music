@@ -12,6 +12,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +38,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -58,7 +61,13 @@ import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.sp
+import echo.music.iad1tya.ui.component.reactiveTouchLoop
+import echo.music.iad1tya.ui.theme.LocalSonancePalette
+import echo.music.iad1tya.ui.theme.SonanceColors
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
@@ -187,6 +196,7 @@ fun LocalPlaylistScreen(
   val playerConnection = LocalPlayerConnection.current ?: return
   val isPlaying by playerConnection.isEffectivelyPlaying.collectAsState()
   val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
+  val palette = LocalSonancePalette.current
 
   val playlist by viewModel.playlist.collectAsState()
   val songs by viewModel.playlistSongs.collectAsState()
@@ -461,7 +471,7 @@ fun LocalPlaylistScreen(
   val showTopBarTitle by remember { derivedStateOf { lazyListState.firstVisibleItemIndex > 0 } }
 
   Box(
-    modifier = Modifier.fillMaxSize(),
+    modifier = Modifier.fillMaxSize().background(palette.background),
   ) {
     LazyColumn(
       state = lazyListState,
@@ -499,7 +509,7 @@ fun LocalPlaylistScreen(
           item(key = "controls_row") {
             Row(
               verticalAlignment = Alignment.CenterVertically,
-              modifier = Modifier.padding(start = 16.dp).animateItem(),
+              modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).animateItem(),
             ) {
               SortHeader(
                 sortType = sortType,
@@ -518,29 +528,20 @@ fun LocalPlaylistScreen(
                 modifier = Modifier.weight(1f),
               )
               if (editable) {
-                val description = if (locked) "Unlock playlist" else "Lock playlist"
-                TooltipBox(
-                  positionProvider =
-                    TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                  tooltip = { PlainTooltip { Text(description) } },
-                  state = rememberTooltipState(),
+                Surface(
+                  onClick = { locked = !locked },
+                  shape = RoundedCornerShape(10.dp),
+                  color = if (locked) palette.surface else palette.accent.copy(alpha = 0.15f),
+                  border = androidx.compose.foundation.BorderStroke(0.5.dp, if (locked) palette.border else palette.accent),
+                  modifier = Modifier.size(36.dp)
                 ) {
-                  FilledIconToggleButton(
-                    checked = locked,
-                    onCheckedChange = { locked = it },
-                    modifier = Modifier.padding(horizontal = 6.dp),
-                  ) {
-                    if (locked) {
-                      Icon(
-                        painter = painterResource(R.drawable.lock),
-                        contentDescription = description,
-                      )
-                    } else {
-                      Icon(
-                        painter = painterResource(R.drawable.lock_open),
-                        contentDescription = description,
-                      )
-                    }
+                  Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                    Icon(
+                      painter = painterResource(if (locked) R.drawable.lock else R.drawable.lock_open),
+                      contentDescription = if (locked) "Buka kunci urutan" else "Kunci urutan",
+                      tint = if (locked) palette.textLow else palette.accent,
+                      modifier = Modifier.size(17.dp)
+                    )
                   }
                 }
               }
@@ -712,7 +713,10 @@ fun LocalPlaylistScreen(
     TopAppBar(
       title = {
         if (inSelectMode) {
-          Text(pluralStringResource(R.plurals.n_selected, selection.size, selection.size))
+          Text(
+            text = pluralStringResource(R.plurals.n_selected, selection.size, selection.size),
+            color = palette.textHigh
+          )
         } else if (isSearching) {
           TextField(
             value = query,
@@ -720,11 +724,12 @@ fun LocalPlaylistScreen(
             placeholder = {
               Text(
                 text = stringResource(R.string.search),
-                style = MaterialTheme.typography.titleLarge
+                style = MaterialTheme.typography.titleLarge,
+                color = palette.textLow
               )
             },
             singleLine = true,
-            textStyle = MaterialTheme.typography.titleLarge,
+            textStyle = MaterialTheme.typography.titleLarge.copy(color = palette.textHigh),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             colors =
               TextFieldDefaults.colors(
@@ -733,11 +738,14 @@ fun LocalPlaylistScreen(
                 focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent,
                 disabledIndicatorColor = Color.Transparent,
+                cursorColor = palette.accent,
+                focusedTextColor = palette.textHigh,
+                unfocusedTextColor = palette.textHigh
               ),
             modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
           )
         } else if (showTopBarTitle) {
-          Text(playlist?.playlist?.name.orEmpty())
+          Text(playlist?.playlist?.name.orEmpty(), color = palette.textHigh)
         }
       },
       navigationIcon = {
@@ -746,6 +754,7 @@ fun LocalPlaylistScreen(
             Icon(
               painter = painterResource(R.drawable.close),
               contentDescription = null,
+              tint = palette.textHigh
             )
           }
         } else {
@@ -764,7 +773,11 @@ fun LocalPlaylistScreen(
               }
             }
           ) {
-            Icon(painter = painterResource(R.drawable.arrow_back), contentDescription = null)
+            Icon(
+              painter = painterResource(R.drawable.arrow_back),
+              contentDescription = null,
+              tint = palette.textHigh
+            )
           }
         }
       },
@@ -796,7 +809,11 @@ fun LocalPlaylistScreen(
               }
             }
           ) {
-            Icon(painter = painterResource(R.drawable.more_vert), contentDescription = null)
+            Icon(
+              painter = painterResource(R.drawable.more_vert),
+              contentDescription = null,
+              tint = palette.textHigh
+            )
           }
         } else if (!isSearching) {
 
@@ -830,19 +847,21 @@ fun LocalPlaylistScreen(
               },
               modifier =
                 Modifier.background(
-                  androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                  palette.card,
                   CircleShape
                 )
             ) {
               if (isSyncing) {
                 androidx.compose.material3.CircularProgressIndicator(
                   modifier = Modifier.padding(12.dp),
-                  strokeWidth = 2.dp
+                  strokeWidth = 2.dp,
+                  color = palette.accent
                 )
               } else {
                 Icon(
                   painter = painterResource(R.drawable.sync),
-                  contentDescription = "Sync with Spotify"
+                  contentDescription = "Sync with Spotify",
+                  tint = palette.textHigh
                 )
               }
             }
@@ -851,14 +870,26 @@ fun LocalPlaylistScreen(
             onClick = { isSearching = true },
             modifier =
               Modifier.background(
-                androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                palette.card,
                 CircleShape
               )
           ) {
-            Icon(painter = painterResource(R.drawable.search), contentDescription = null)
+            Icon(
+              painter = painterResource(R.drawable.search),
+              contentDescription = null,
+              tint = palette.textHigh
+            )
           }
         }
-      }
+      },
+      colors =
+        TopAppBarDefaults.topAppBarColors(
+          containerColor = if (showTopBarTitle) palette.background else Color.Transparent,
+          scrolledContainerColor = palette.surface,
+          titleContentColor = palette.textHigh,
+          navigationIconContentColor = palette.textHigh,
+          actionIconContentColor = palette.textHigh
+        )
     )
 
     SnackbarHost(
@@ -888,6 +919,7 @@ fun LocalPlaylistHeader(
   val menuState = LocalMenuState.current
   val syncUtils = LocalSyncUtils.current
   val scope = rememberCoroutineScope()
+  val palette = LocalSonancePalette.current
   var showAiModifyDialog by rememberSaveable { mutableStateOf(false) }
 
   val playlistLength = remember(songs) { songs.fastSumBy { it.song.song.duration } }
@@ -1005,8 +1037,7 @@ fun LocalPlaylistHeader(
   }
 
   Column(
-    modifier = modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp),
-    horizontalAlignment = Alignment.CenterHorizontally
+    modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
   ) {
     if (showEditNoteDialog) {
       ActionPromptDialog(
@@ -1036,33 +1067,31 @@ fun LocalPlaylistHeader(
       }
     }
 
-    Box(
-      modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-      contentAlignment = Alignment.Center
+    // Split Sleeve Row: Cover on left, Metadata on right
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(16.dp),
+      verticalAlignment = Alignment.CenterVertically
     ) {
+      // Sleeve Cover
       Box(
         modifier =
-          Modifier.then(
-              if (LocalConfiguration.current.screenWidthDp > 600) Modifier.size(300.dp)
-              else Modifier.fillMaxWidth().padding(horizontal = 48.dp).aspectRatio(1f)
-            )
-            .clip(RoundedCornerShape(8.dp))
+          Modifier.size(126.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .border(0.5.dp, palette.border, RoundedCornerShape(12.dp))
+            .background(palette.card)
       ) {
         when (playlist.thumbnails.size) {
-          0 ->
-            Surface(
-              modifier = Modifier.fillMaxSize(),
-              color = MaterialTheme.colorScheme.surfaceVariant
-            ) {
-              Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(
-                  painter = painterResource(R.drawable.queue_music),
-                  contentDescription = null,
-                  modifier = Modifier.size(80.dp),
-                  tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-              }
+          0 -> {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+              Icon(
+                painter = painterResource(R.drawable.queue_music),
+                contentDescription = null,
+                modifier = Modifier.size(48.dp),
+                tint = palette.textLow
+              )
             }
+          }
           1 -> {
             AsyncImage(
               model = overrideThumbnail.value ?: playlist.thumbnails[0],
@@ -1076,7 +1105,7 @@ fun LocalPlaylistHeader(
                 alignment = Alignment.BottomEnd,
                 onClick = {
                   if (isCustomThumbnail) {
-                    menuState.show({
+                    menuState.show {
                       CustomThumbnailMenu(
                         onEdit = {
                           pickLauncher.launchSafely(
@@ -1114,7 +1143,7 @@ fun LocalPlaylistHeader(
                         },
                         onDismiss = menuState::dismiss
                       )
-                    })
+                    }
                   } else {
                     showEditNoteDialog = true
                   }
@@ -1125,19 +1154,18 @@ fun LocalPlaylistHeader(
           else -> {
             Box(modifier = Modifier.fillMaxSize()) {
               listOf(
-                  Alignment.TopStart,
-                  Alignment.TopEnd,
-                  Alignment.BottomStart,
-                  Alignment.BottomEnd,
+                Alignment.TopStart,
+                Alignment.TopEnd,
+                Alignment.BottomStart,
+                Alignment.BottomEnd,
+              ).fastForEachIndexed { index, alignment ->
+                AsyncImage(
+                  model = playlist.thumbnails.getOrNull(index),
+                  contentDescription = null,
+                  contentScale = ContentScale.Crop,
+                  modifier = Modifier.align(alignment).fillMaxSize(0.5f)
                 )
-                .fastForEachIndexed { index, alignment ->
-                  AsyncImage(
-                    model = playlist.thumbnails.getOrNull(index),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.align(alignment).fillMaxSize(0.5f)
-                  )
-                }
+              }
             }
             if (editable) {
               OverlayEditButton(
@@ -1145,7 +1173,7 @@ fun LocalPlaylistHeader(
                 alignment = Alignment.BottomEnd,
                 onClick = {
                   if (isCustomThumbnail) {
-                    menuState.show({
+                    menuState.show {
                       CustomThumbnailMenu(
                         onEdit = {
                           pickLauncher.launchSafely(
@@ -1183,7 +1211,7 @@ fun LocalPlaylistHeader(
                         },
                         onDismiss = menuState::dismiss
                       )
-                    })
+                    }
                   } else {
                     showEditNoteDialog = true
                   }
@@ -1193,47 +1221,73 @@ fun LocalPlaylistHeader(
           }
         }
       }
+
+      // Metadata Column
+      Column(
+        modifier = Modifier.weight(1f),
+        verticalArrangement = Arrangement.Center
+      ) {
+        Surface(
+          shape = RoundedCornerShape(6.dp),
+          color = palette.accent.copy(alpha = 0.12f),
+          border = androidx.compose.foundation.BorderStroke(0.5.dp, palette.accent.copy(alpha = 0.3f))
+        ) {
+          Text(
+            text = "DAFTAR PUTAR",
+            style = MaterialTheme.typography.labelSmall.copy(
+              fontFamily = FontFamily.Monospace,
+              fontSize = 9.sp,
+              fontWeight = FontWeight.Bold
+            ),
+            color = palette.accent,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+          )
+        }
+
+        Spacer(Modifier.height(6.dp))
+
+        Text(
+          text = playlist.playlist.name,
+          style = MaterialTheme.typography.titleLarge,
+          fontWeight = FontWeight.Bold,
+          color = palette.textHigh,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis
+        )
+
+        Spacer(Modifier.height(4.dp))
+
+        val songCount =
+          if (playlist.songCount == 0 && (playlist.playlist.remoteSongCount ?: 0) != null) {
+            (playlist.playlist.remoteSongCount ?: 0)
+          } else {
+            playlist.songCount
+          }
+
+        Text(
+          text = buildString {
+            append(pluralStringResource(R.plurals.n_song, songCount, songCount))
+            if (playlistLength > 0) {
+              append(" • ")
+              append(makeTimeString(playlistLength * 1000L))
+            }
+          },
+          style = MaterialTheme.typography.bodySmall,
+          color = palette.textLow
+        )
+      }
     }
 
-    Text(
-      text = playlist.playlist.name,
-      style = MaterialTheme.typography.headlineSmall,
-      fontWeight = FontWeight.Bold,
-      textAlign = TextAlign.Center,
-      maxLines = 2,
-      overflow = TextOverflow.Ellipsis,
-      modifier = Modifier.padding(horizontal = 32.dp)
-    )
+    Spacer(Modifier.height(14.dp))
 
-    Spacer(modifier = Modifier.height(12.dp))
-
-    val songCount =
-      if (playlist.songCount == 0 && (playlist.playlist.remoteSongCount ?: 0) != null) {
-        (playlist.playlist.remoteSongCount ?: 0)
-      } else {
-        playlist.songCount
-      }
-    Text(
-      text =
-        buildString {
-          append(pluralStringResource(R.plurals.n_song, songCount, songCount))
-          if (playlistLength > 0) {
-            append(" • ")
-            append(makeTimeString(playlistLength * 1000L))
-          }
-        },
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
-    )
-
-    Spacer(modifier = Modifier.height(24.dp))
-
+    // Tactile Command Deck Row
     Row(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalAlignment = Alignment.CenterVertically
     ) {
-      TextButton(
+      // Primary Play Button
+      Button(
         onClick = {
           playerConnection.playQueue(
             ListQueue(
@@ -1242,28 +1296,36 @@ fun LocalPlaylistHeader(
             )
           )
         },
-        modifier = Modifier.weight(1f).height(48.dp),
-        shape = CircleShape,
+        modifier =
+          Modifier.weight(1f)
+            .height(42.dp)
+            .reactiveTouchLoop(accentColor = palette.accent),
+        shape = RoundedCornerShape(21.dp),
         colors =
-          androidx.compose.material3.ButtonDefaults.textButtonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
-          )
+          ButtonDefaults.buttonColors(
+            containerColor = palette.accent,
+            contentColor = SonanceColors.ObsidianBlack
+          ),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
       ) {
         Icon(
           painter = painterResource(R.drawable.play),
           contentDescription = null,
-          modifier = Modifier.size(20.dp)
+          modifier = Modifier.size(18.dp),
+          tint = SonanceColors.ObsidianBlack
         )
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(6.dp))
         Text(
           text = stringResource(R.string.play),
           style = MaterialTheme.typography.labelLarge,
-          fontWeight = FontWeight.Bold
+          fontWeight = FontWeight.Bold,
+          color = SonanceColors.ObsidianBlack,
+          maxLines = 1
         )
       }
 
-      TextButton(
+      // Secondary Shuffle Button
+      Surface(
         onClick = {
           playerConnection.playQueue(
             ListQueue(
@@ -1272,29 +1334,118 @@ fun LocalPlaylistHeader(
             )
           )
         },
-        modifier = Modifier.weight(1f).height(48.dp),
-        shape = CircleShape,
-        colors =
-          androidx.compose.material3.ButtonDefaults.textButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-          )
+        modifier =
+          Modifier.weight(1f)
+            .height(42.dp)
+            .reactiveTouchLoop(accentColor = palette.accent),
+        shape = RoundedCornerShape(21.dp),
+        color = palette.card,
+        border = androidx.compose.foundation.BorderStroke(0.5.dp, palette.border)
       ) {
-        Icon(
-          painter = painterResource(R.drawable.shuffle),
-          contentDescription = null,
-          modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-          text = stringResource(R.string.shuffle),
-          style = MaterialTheme.typography.labelLarge,
-          fontWeight = FontWeight.Bold,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis
-        )
+        Row(
+          modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+          horizontalArrangement = Arrangement.Center,
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Icon(
+            painter = painterResource(R.drawable.shuffle),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = palette.textHigh
+          )
+          Spacer(Modifier.width(6.dp))
+          Text(
+            text = stringResource(R.string.shuffle),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = palette.textHigh,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+          )
+        }
       }
 
+      // Download Action Capsule
+      Surface(
+        onClick = {
+          val downloads = downloadUtil.downloads.value
+          val missingSongs =
+            songs.filter { song -> !DownloadUtil.hasDownload(song.song.id, downloads) }
+          if (missingSongs.isNotEmpty()) {
+            missingSongs.forEach { song ->
+              val downloadRequest =
+                DownloadRequest.Builder(song.song.id, song.song.id.toUri())
+                  .setCustomCacheKey(song.song.id)
+                  .setData(song.song.song.title.toByteArray())
+                  .build()
+              DownloadService.sendAddDownload(
+                context,
+                ExoDownloadService::class.java,
+                downloadRequest,
+                false
+              )
+            }
+          } else if (downloadState == Download.STATE_COMPLETED) {
+            onShowRemoveDownloadDialog()
+          } else {
+            songs.forEach { song ->
+              DownloadService.sendRemoveDownload(
+                context,
+                ExoDownloadService::class.java,
+                song.song.id,
+                false
+              )
+            }
+          }
+        },
+        shape = CircleShape,
+        color = palette.card,
+        border = androidx.compose.foundation.BorderStroke(0.5.dp, palette.border),
+        modifier =
+          Modifier.size(42.dp)
+            .reactiveTouchLoop(accentColor = palette.accent)
+      ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+          val isDownloaded = downloadState == Download.STATE_COMPLETED
+          val isDownloading = downloadState == Download.STATE_DOWNLOADING
+          if (isDownloading) {
+            androidx.compose.material3.CircularProgressIndicator(
+              modifier = Modifier.size(18.dp),
+              strokeWidth = 2.dp,
+              color = palette.accent
+            )
+          } else {
+            Icon(
+              painter = painterResource(if (isDownloaded) R.drawable.offline else R.drawable.download),
+              contentDescription = stringResource(R.string.action_download),
+              modifier = Modifier.size(18.dp),
+              tint = if (isDownloaded) palette.accent else palette.textLow
+            )
+          }
+        }
+      }
+
+      // Search Action Capsule
+      Surface(
+        onClick = onStartSearch,
+        shape = CircleShape,
+        color = palette.card,
+        border = androidx.compose.foundation.BorderStroke(0.5.dp, palette.border),
+        modifier =
+          Modifier.size(42.dp)
+            .reactiveTouchLoop(accentColor = palette.accent)
+      ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+          Icon(
+            painter = painterResource(R.drawable.search),
+            contentDescription = stringResource(R.string.search),
+            modifier = Modifier.size(18.dp),
+            tint = palette.textLow
+          )
+        }
+      }
+
+      // Overflow Menu Action Capsule
       Surface(
         onClick = {
           menuState.show {
@@ -1369,42 +1520,21 @@ fun LocalPlaylistHeader(
           }
         },
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier.size(48.dp)
+        color = palette.card,
+        border = androidx.compose.foundation.BorderStroke(0.5.dp, palette.border),
+        modifier =
+          Modifier.size(42.dp)
+            .reactiveTouchLoop(accentColor = palette.accent)
       ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
           Icon(
             painter = painterResource(R.drawable.more_vert),
             contentDescription = null,
-            modifier = Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
+            modifier = Modifier.size(18.dp),
+            tint = palette.textLow
           )
         }
       }
-    }
-
-    Spacer(Modifier.height(24.dp))
-
-    val staticDescription =
-      remember(songCount, playlistLength) {
-        val name = playlist.playlist.name
-        val trackCountText =
-          context.resources.getQuantityString(R.plurals.n_song, songCount, songCount)
-        "$name is a custom playlist featuring $trackCountText.${
-                if (playlistLength > 0) " Combined duration is ${makeTimeString(playlistLength * 1000L)}." else ""
-            }"
-      }
-
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-      Text(
-        text = stringResource(R.string.about_playlist),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(bottom = 8.dp)
-      )
-
-      ExpandableText(text = staticDescription, runs = null, collapsedMaxLines = 3)
     }
   }
 
@@ -1414,34 +1544,6 @@ fun LocalPlaylistHeader(
       currentSongs = songs,
       onDismiss = { showAiModifyDialog = false }
     )
-  }
-}
-
-@Composable
-private fun MetadataChip(icon: Int, text: String, modifier: Modifier = Modifier) {
-  Surface(
-    modifier = modifier,
-    shape = RoundedCornerShape(20.dp),
-    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
-  ) {
-    Row(
-      modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-      horizontalArrangement = Arrangement.spacedBy(6.dp),
-      verticalAlignment = Alignment.CenterVertically
-    ) {
-      Icon(
-        painter = painterResource(icon),
-        contentDescription = null,
-        modifier = Modifier.size(16.dp),
-        tint = MaterialTheme.colorScheme.onSurfaceVariant
-      )
-      Text(
-        text = text,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1
-      )
-    }
   }
 }
 

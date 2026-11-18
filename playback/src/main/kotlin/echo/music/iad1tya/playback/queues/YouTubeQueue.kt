@@ -18,7 +18,8 @@ class YouTubeQueue(
   private var continuation: String? = null
   private var retryCount = 0
   private val maxRetries = 3
-  private val isRadioQueue = endpoint.playlistId?.startsWith("RD") != false
+  private val isRadioQueue: Boolean
+    get() = endpoint.playlistId?.startsWith("RD") != false
   private val pageFilter = RadioQueuePageFilter()
   /** Started from an episode: YouTube's radio mixes in music, which must not follow it. */
   private var isEpisodeRadio = false
@@ -33,16 +34,26 @@ class YouTubeQueue(
 
       if (isAddon) {
           try {
-              val query = "${preloadItem?.title ?: ""} ${preloadItem?.artists?.firstOrNull()?.name ?: ""}".trim()
-              val searchResult = YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull()
-              val ytTrack = searchResult?.items?.filterIsInstance<SongItem>()?.firstOrNull()
-              if (ytTrack != null) {
-                  endpoint = WatchEndpoint(videoId = ytTrack.id, playlistId = "RDAMVM${ytTrack.id}")
+              val artistName = preloadItem?.artists?.firstOrNull()?.name?.replace(" - Topic", "")?.trim().orEmpty()
+              val titleName = preloadItem?.title?.trim().orEmpty()
+              val cleanTitle = titleName
+                .replace(Regex("""(?i)\(feat\..*?\)|\(with.*?\)|\[.*?\]|\(official.*?\)"""), "")
+                .trim()
+              val query = "$cleanTitle $artistName".trim()
+              if (query.isNotBlank()) {
+                  val searchResult = YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull()
+                    ?: YouTube.search(query, YouTube.SearchFilter.FILTER_VIDEO).getOrNull()
+                  val ytTrack = searchResult?.items?.filterIsInstance<SongItem>()?.firstOrNull()
+                  if (ytTrack != null) {
+                      endpoint = WatchEndpoint(videoId = ytTrack.id, playlistId = "RDAMVM${ytTrack.id}")
+                  }
               }
           } catch (e: Exception) {
               if (e is CancellationException) throw e
               e.printStackTrace()
           }
+      } else if (endpoint.videoId != null && endpoint.playlistId == null) {
+          endpoint = endpoint.copy(playlistId = "RDAMVM${endpoint.videoId}")
       }
 
       for (attempt in 0..maxRetries) {
@@ -92,12 +103,26 @@ class YouTubeQueue(
         }
       }
       
-      if (isAddon && originalAddonItem != null) {
-          return@withContext Queue.Status(
-              title = originalAddonItem.title,
-              items = listOf(originalAddonItem.toMediaItem()),
-              mediaItemIndex = 0
-          )
+      val fallbackItem = originalAddonItem ?: preloadItem
+      if (fallbackItem != null) {
+          val fallbackItems = mutableListOf(fallbackItem.toMediaItem())
+          try {
+              val artistName = fallbackItem.artists.firstOrNull()?.name.orEmpty()
+              val query = if (artistName.isNotBlank()) artistName else fallbackItem.title
+              val searchResult = YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull()
+                ?: YouTube.search(query, YouTube.SearchFilter.FILTER_VIDEO).getOrNull()
+              val songs = searchResult?.items?.filterIsInstance<SongItem>().orEmpty()
+              fallbackItems.addAll(songs.filter { it.title != fallbackItem.title && it.id != fallbackItem.id }.map { it.toMediaItem() })
+          } catch (e: Exception) {
+              if (e is CancellationException) throw e
+          }
+          if (fallbackItems.size > 1 || isAddon) {
+              return@withContext Queue.Status(
+                  title = fallbackItem.title,
+                  items = fallbackItems,
+                  mediaItemIndex = 0
+              )
+          }
       }
       
       throw lastException ?: Exception("Failed to get initial status")
@@ -142,7 +167,12 @@ class YouTubeQueue(
   companion object {
 
     fun radio(song: MediaMetadata): YouTubeQueue {
-      return YouTubeQueue(WatchEndpoint(videoId = song.id), song)
+      val playlistId = if (song.id.startsWith("addon_")) null else "RDAMVM${song.id}"
+      val endpoint = WatchEndpoint(
+        videoId = song.id,
+        playlistId = playlistId
+      )
+      return YouTubeQueue(endpoint, song)
     }
   }
 }

@@ -475,78 +475,67 @@ object YouTube {
       )
     } else {
       val playlistId =
-        response.microformat?.microformatDataRenderer?.urlCanonical?.substringAfterLast('=')!!
+        response.microformat?.microformatDataRenderer?.urlCanonical?.substringAfterLast('=')
+          ?: AlbumPage.getPlaylistId(response)
+          ?: browseId.removePrefix("VL")
+
+      val header =
+        response.contents
+          ?.twoColumnBrowseResultsRenderer
+          ?.tabs
+          ?.firstOrNull()
+          ?.tabRenderer
+          ?.content
+          ?.sectionListRenderer
+          ?.contents
+          ?.firstOrNull()
+          ?.musicResponsiveHeaderRenderer
+          ?: response.contents
+            ?.singleColumnBrowseResultsRenderer
+            ?.tabs
+            ?.firstOrNull()
+            ?.tabRenderer
+            ?.content
+            ?.sectionListRenderer
+            ?.contents
+            ?.firstOrNull()
+            ?.musicResponsiveHeaderRenderer
+
+      val title =
+        header?.title?.runs?.firstOrNull()?.text?.let(ApiText::clean)
+          ?: AlbumPage.getTitle(response)
+          ?: "Unknown Album"
+
+      val artists =
+        header?.straplineTextOne?.runs?.oddElements()?.map {
+          Artist(name = ApiText.clean(it.text), id = it.navigationEndpoint?.browseEndpoint?.browseId)
+        } ?: AlbumPage.getArtists(response)
+
+      val year =
+        header?.subtitle?.runs?.lastOrNull()?.text?.toIntOrNull()
+          ?: AlbumPage.getYear(response)
+
+      val thumbnail =
+        header?.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull()?.url
+          ?: AlbumPage.getThumbnail(response)
+          ?: ""
+
       val albumItem =
         AlbumItem(
           browseId = browseId,
           playlistId = playlistId,
-          title =
-            response.contents
-              ?.twoColumnBrowseResultsRenderer
-              ?.tabs
-              ?.firstOrNull()
-              ?.tabRenderer
-              ?.content
-              ?.sectionListRenderer
-              ?.contents
-              ?.firstOrNull()
-              ?.musicResponsiveHeaderRenderer
-              ?.title
-              ?.runs
-              ?.firstOrNull()
-              ?.text?.let(ApiText::clean)!!,
-          artists =
-            response.contents.twoColumnBrowseResultsRenderer.tabs
-              .firstOrNull()
-              ?.tabRenderer
-              ?.content
-              ?.sectionListRenderer
-              ?.contents
-              ?.firstOrNull()
-              ?.musicResponsiveHeaderRenderer
-              ?.straplineTextOne
-              ?.runs
-              ?.oddElements()
-              ?.map {
-                Artist(name = ApiText.clean(it.text), id = it.navigationEndpoint?.browseEndpoint?.browseId)
-              }!!,
-          year =
-            response.contents.twoColumnBrowseResultsRenderer.tabs
-              .firstOrNull()
-              ?.tabRenderer
-              ?.content
-              ?.sectionListRenderer
-              ?.contents
-              ?.firstOrNull()
-              ?.musicResponsiveHeaderRenderer
-              ?.subtitle
-              ?.runs
-              ?.lastOrNull()
-              ?.text
-              ?.toIntOrNull(),
-          thumbnail =
-            response.contents.twoColumnBrowseResultsRenderer.tabs
-              .firstOrNull()
-              ?.tabRenderer
-              ?.content
-              ?.sectionListRenderer
-              ?.contents
-              ?.firstOrNull()
-              ?.musicResponsiveHeaderRenderer
-              ?.thumbnail
-              ?.musicThumbnailRenderer
-              ?.thumbnail
-              ?.thumbnails
-              ?.lastOrNull()
-              ?.url!!,
+          title = title,
+          artists = artists,
+          year = year,
+          thumbnail = thumbnail,
           explicit = false, // TODO: Extract explicit badge for albums from YouTube response
           description = description
         )
       return@runCatching AlbumPage(
         album = albumItem,
-        songs = if (withSongs) albumSongs(playlistId, albumItem).getOrThrow() else emptyList(),
+        songs = if (withSongs) albumSongs(playlistId, albumItem).getOrDefault(emptyList()) else emptyList(),
         otherVersions =
-          response.contents.twoColumnBrowseResultsRenderer.secondaryContents
+          response.contents?.twoColumnBrowseResultsRenderer?.secondaryContents
             ?.sectionListRenderer
             ?.contents
             ?.find {
@@ -563,7 +552,7 @@ object YouTube {
             ?.mapNotNull(NewReleaseAlbumPage::fromMusicTwoRowItemRenderer)
             .orEmpty(),
         releasesForYou =
-          response.contents.twoColumnBrowseResultsRenderer.secondaryContents
+          response.contents?.twoColumnBrowseResultsRenderer?.secondaryContents
             ?.sectionListRenderer
             ?.contents
             ?.find {
@@ -590,8 +579,9 @@ object YouTube {
 
   suspend fun albumSongs(playlistId: String, album: AlbumItem? = null): Result<List<SongItem>> =
     runCatching {
-      var response = innerTube.browse(WEB_REMIX, "VL$playlistId").body<BrowseResponse>()
-      val songs =
+      val browseId = if (playlistId.startsWith("VL")) playlistId else "VL$playlistId"
+      var response = innerTube.browse(WEB_REMIX, browseId).body<BrowseResponse>()
+      val shelfContents =
         response.contents
           ?.twoColumnBrowseResultsRenderer
           ?.secondaryContents
@@ -600,15 +590,45 @@ object YouTube {
           ?.firstOrNull()
           ?.musicPlaylistShelfRenderer
           ?.contents
+          ?: response.contents
+            ?.singleColumnBrowseResultsRenderer
+            ?.tabs
+            ?.firstOrNull()
+            ?.tabRenderer
+            ?.content
+            ?.sectionListRenderer
+            ?.contents
+            ?.firstOrNull()
+            ?.musicPlaylistShelfRenderer
+            ?.contents
+          ?: response.contents
+            ?.twoColumnBrowseResultsRenderer
+            ?.secondaryContents
+            ?.sectionListRenderer
+            ?.contents
+            ?.firstOrNull()
+            ?.musicShelfRenderer
+            ?.contents
+          ?: response.contents
+            ?.singleColumnBrowseResultsRenderer
+            ?.tabs
+            ?.firstOrNull()
+            ?.tabRenderer
+            ?.content
+            ?.sectionListRenderer
+            ?.contents
+            ?.firstOrNull()
+            ?.musicShelfRenderer
+            ?.contents
+
+      val songs =
+        shelfContents
           ?.getItems()
-          ?.mapNotNull { AlbumPage.getSong(it, album) }!!
+          ?.mapNotNull { AlbumPage.getSong(it, album) }
+          .orEmpty()
           .toMutableList()
       var continuation =
-        response.contents.twoColumnBrowseResultsRenderer.secondaryContents.sectionListRenderer
-          .contents
-          .firstOrNull()
-          ?.musicPlaylistShelfRenderer
-          ?.contents
+        shelfContents
           ?.getContinuation()
       val seenContinuations = mutableSetOf<String>()
       var requestCount = 0

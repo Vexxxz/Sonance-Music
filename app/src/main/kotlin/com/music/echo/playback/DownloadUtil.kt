@@ -17,6 +17,8 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import com.music.innertube.YouTube
 import com.music.innertube.models.IpVersion
+import com.music.innertube.models.response.PlayerResponse
+import echo.music.iad1tya.utils.YTPlayerUtils.PlaybackData
 import dagger.hilt.android.qualifiers.ApplicationContext
 import echo.music.iad1tya.constants.AudioQuality
 import echo.music.iad1tya.constants.DownloadOnWifiOnlyKey
@@ -73,6 +75,7 @@ constructor(
   val databaseProvider: DatabaseProvider,
   @DownloadCache val downloadCache: SimpleCache,
   @PlayerCache val playerCache: SimpleCache,
+  val extensionManager: com.music.echo.extensions.ExtensionManager,
 ) {
   private val connectivityManager = context.getSystemService<ConnectivityManager>()!!
   private val downloadQuality by
@@ -144,15 +147,59 @@ constructor(
           return@Factory it.resolve(dataSpec)
         }
 
-      val playbackData =
+      val existingSongForLookup = runBlocking(Dispatchers.IO) { database.getSongByIdBlocking(mediaId) }
+      val knownTitle = existingSongForLookup?.song?.title
+      val knownArtist = existingSongForLookup?.artists?.firstOrNull()?.name
+      val knownDuration = existingSongForLookup?.song?.duration?.toLong()
+
+      val extStream = runBlocking(Dispatchers.IO) {
+        if (extensionManager.hasEnabledAddons()) {
+          extensionManager.resolveStream(knownTitle, knownArtist, knownDuration, mediaId)
+        } else null
+      }
+
+      val playbackData = if (extStream != null && extStream.url.isNotBlank()) {
+        val flac = extStream.format.contains("flac", ignoreCase = true)
+        PlaybackData(
+          audioConfig = null,
+          videoDetails = null,
+          playbackTracking = null,
+          format = PlayerResponse.StreamingData.Format(
+            itag = 0,
+            url = extStream.url,
+            mimeType = if (flac) "audio/flac" else "audio/mpeg",
+            bitrate = if (flac) 0 else 320000,
+            width = null,
+            height = null,
+            contentLength = null,
+            quality = extStream.quality,
+            fps = null,
+            qualityLabel = null,
+            averageBitrate = if (flac) null else 320000,
+            audioQuality = if (flac) "AUDIO_QUALITY_LOSSLESS" else "AUDIO_QUALITY_HIGH",
+            approxDurationMs = null,
+            audioSampleRate = extStream.sampleRate ?: if (flac) null else 44100,
+            audioChannels = 2,
+            loudnessDb = null,
+            lastModified = null,
+            signatureCipher = null,
+            cipher = null,
+            audioTrack = null,
+            bitDepth = extStream.bitDepth
+          ),
+          streamUrl = extStream.url,
+          streamExpiresInSeconds = 3600,
+          headers = mapOf()
+        )
+      } else {
         runBlocking(Dispatchers.IO) {
-            YTPlayerUtils.playerResponseForPlayback(
-              videoId = mediaId,
-              audioQuality = AudioQuality.AUTO,
-              connectivityManager = connectivityManager
-            )
-          }
-          .getOrThrow()
+          YTPlayerUtils.playerResponseForPlayback(
+            videoId = mediaId,
+            audioQuality = AudioQuality.AUTO,
+            connectivityManager = connectivityManager
+          )
+        }.getOrThrow()
+      }
       val format = playbackData.format
 
       database.query {
@@ -168,7 +215,8 @@ constructor(
             contentLength = format.contentLength ?: 0L,
             loudnessDb = playbackData.audioConfig?.loudnessDb,
             perceptualLoudnessDb = playbackData.audioConfig?.perceptualLoudnessDb,
-            playbackUrl = playbackData.playbackTracking?.videostatsPlaybackUrl?.baseUrl
+            playbackUrl = playbackData.playbackTracking?.videostatsPlaybackUrl?.baseUrl,
+            bitDepth = format.bitDepth
           ),
         )
 
@@ -262,7 +310,7 @@ constructor(
         }
       }
 
-      val stream = ResolvedStream.from(playbackData)
+      val stream = ResolvedStream.from(playbackData, isFromExtension = (playbackData.format.itag == 0))
       songUrlCache["${mediaId}_${downloadQuality.name}"] = stream
       stream.resolve(dataSpec)
     }

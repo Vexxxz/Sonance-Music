@@ -159,6 +159,11 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
     val locale = Locale.getDefault()
     val languageTag = locale.language
 
+    val storedIconType = settings[AppIconTypeKey]?.let {
+      runCatching { echo.music.iad1tya.utils.AppIconType.valueOf(it) }.getOrNull()
+    } ?: echo.music.iad1tya.utils.AppIconType.DEFAULT
+    echo.music.iad1tya.utils.IconUtils.syncIconState(this@App, storedIconType)
+
     val currentAudioQuality =
       settings[AudioQualityKey]?.toEnum(defaultValue = AudioQuality.OPUS) ?: AudioQuality.OPUS
     val currentDownloadQuality =

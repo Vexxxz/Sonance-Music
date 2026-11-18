@@ -484,21 +484,21 @@
     <string name="wrapped_total_artists_subtitle">unique artists</string>
     <string name="wrapped_total_songs_title">You listened to</string>
     <string name="wrapped_total_songs_subtitle">unique songs</string>
-    <string name="wrapped_intro_title">echomusic</string>
+    <string name="wrapped_intro_title">Sonance Rewind</string>
     <string name="wrapped_intro_subtitle">it\'s time to see what you\'ve been listening to</string>
     <string name="wrapped_intro_button">let\'s go!</string>
-    <string name="wrapped_end_thanks">Thanks for listening with echomusic!</string>
-    <string name="wrapped_end_create_playlist">Create Your Wrapped Playlist</string>
+    <string name="wrapped_end_thanks">Thanks for listening with Sonance!</string>
+    <string name="wrapped_end_create_playlist">Create Your Rewind Playlist</string>
     <string name="wrapped_end_creating_playlist">Creating...</string>
     <string name="wrapped_end_playlist_saved">Playlist Saved</string>
-    <string name="wrapped_logo_content_description">echomusic Logo</string>
+    <string name="wrapped_logo_content_description">Sonance Logo</string>
     <string name="wrapped_year">2025</string>
-    <string name="wrapped_ready_title">YOUR WRAPPED IS READY!</string>
+    <string name="wrapped_ready_title">YOUR REWIND IS READY!</string>
     <string name="wrapped_ready_subtitle">Time to see what you loved this year.</string>
     <string name="wrapped_thank_you">Thank you for listening</string>
-    <string name="wrapped_special_thanks">Special thanks to echodh for creating echomusic</string>
-    <string name="wrapped_close">Close wrapped</string>
-    <string name="wrapped_playlist_title">Your %s Wrapped</string>
+    <string name="wrapped_special_thanks">Sonance Studio Audio</string>
+    <string name="wrapped_close">Close rewind</string>
+    <string name="wrapped_playlist_title">Your %s Rewind</string>
     <string name="wrapped_create_playlist">Create playlist</string>
     <string name="wrapped_playlist_saved">Playlist saved</string>
 
@@ -527,7 +527,7 @@
     <string name="error_eq_apply_failed">Failed to apply EQ profile: %1$s</string>
 
     <!-- Equalizer Strings -->
-    <string name="echo_equalizer">Equalizer</string>
+    <string name="echo_equalizer">Sonance Equalizer</string>
     <string name="echo_equalizer_desc">Pro-grade acoustic tuning &amp; effects</string>
     <string name="eq_simple">Simple</string>
     <string name="eq_advanced">Advanced</string>
@@ -535,7 +535,7 @@
     <string name="eq_label_mid">Mids</string>
     <string name="eq_label_treble">Treble</string>
     <string name="eq_preset_flat">Flat</string>
-    <string name="eq_preset_echo_signature">Signature</string>
+    <string name="eq_preset_echo_signature">Sonance Signature</string>
     <string name="eq_preset_acoustic">Acoustic</string>
     <string name="eq_preset_spatial">3D Stage</string>
     <string name="eq_preset_bass_boost">Bass Boost</string>
@@ -554,7 +554,7 @@
     <string name="eq_preset_dirac_game">Dirac Game</string>
     <string name="eq_enable_title">Equalizer</string>
     <string name="eq_enable_summary">Toggle professional audio processing</string>
-    <string name="eq_label_echo">Echo Signature</string>
+    <string name="eq_label_echo">Sonance Signature</string>
     <string name="eq_label_dolby">Dolby Atmos</string>
     <string name="eq_label_dirac">Dirac Audio</string>
     <string name="eq_reset">Reset</string>
@@ -626,7 +626,7 @@
     <string name="playback_progress">Playback progress</string>
     <string name="widget_playing_on">Playing on</string>
     <string name="widget_this_phone">This Phone</string>
-    <string name="widget_echo_music">Echo Music</string>
+    <string name="widget_echo_music">Sonance</string>
     <string name="widget_queue">Queue</string>
     <string name="widget_cast">Cast</string>
     <string name="widget_options">More options</string>
@@ -747,7 +747,7 @@
     <string name="ai_lyrics_translation">AI Hub</string>
     <string name="contribute_to_lossless">Contribute to Lossless Music</string>
     <string name="lossless_music_hub">Lossless Music Hub</string>
-    <string name="lossless_desc">Add high-fidelity lossless .flac audio to the Echo Music ecosystem. Max file size: 99MB.</string>
+    <string name="lossless_desc">Add high-fidelity lossless .flac audio to the Sonance ecosystem. Max file size: 99MB.</string>
     <string name="login_with_github">Log in with GitHub</string>
     <string name="lossless_audio_file">Lossless Audio File</string>
     <string name="choose_file">Choose .flac file (Max 99MB)</string>
@@ -861,7 +861,7 @@
     <string name="delete_from_history">Delete from history</string>
     <string name="re_listen">Re-listen</string>
     <string name="hold_to_recognize">Hold search icon to recognize music</string>
-    <string name="play_on_app">Play on Echo Music</string>
+    <string name="play_on_app">Play on Sonance</string>
     <string name="recognized_track">Recognized Track</string>
 
     <!-- CSV Import Strings -->

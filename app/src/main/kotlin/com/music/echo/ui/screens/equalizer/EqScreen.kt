@@ -7,52 +7,36 @@ import android.media.session.PlaybackState
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import echo.music.dsp.core.models.SavedEQProfile
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
+import echo.music.iad1tya.ui.theme.SonanceColors
 import echo.music.iad1tya.utils.launchSafely
-import echo.music.dsp.core.models.SavedEQProfile
 import timber.log.Timber
 
 @SuppressLint("LocalContextGetResourceValueCall")
@@ -76,7 +60,6 @@ fun EqScreen(
       if (uri != null) {
         try {
           val contentResolver = context.contentResolver
-
           var fileName = "custom_eq.txt"
           contentResolver.query(uri, null, null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) {
@@ -91,14 +74,12 @@ fun EqScreen(
           }
 
           val inputStream = contentResolver.openInputStream(uri)
-
           if (inputStream != null) {
             viewModel.importCustomProfile(
               fileName = fileName,
               inputStream = inputStream,
-              onSuccess = { Timber.d("Custom EQ profile imported successfully: $fileName") },
+              onSuccess = { Timber.d("Custom EQ profile imported: $fileName") },
               onError = { error ->
-                Timber.d("Error: Unable to import Custom EQ profile: $fileName")
                 showError = context.getString(R.string.import_error_title) + ": " + error.message
               }
             )
@@ -169,200 +150,248 @@ private fun EqScreenContent(
   onNavigateToAxion: () -> Unit,
   onDeleteProfile: (String) -> Unit
 ) {
-  androidx.compose.material3.Card(
-    modifier = Modifier.fillMaxWidth().heightIn(max = 600.dp).padding(24.dp),
-    shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-    colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = 8.dp)
+  Surface(
+    modifier = Modifier.fillMaxWidth().heightIn(max = 620.dp).padding(16.dp),
+    shape = RoundedCornerShape(24.dp),
+    color = Color(0xFF0C0C14),
+    border = BorderStroke(1.dp, Color(0xFF222236))
   ) {
-    Column {
+    Column(modifier = Modifier.padding(18.dp)) {
+      // Header
       Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
       ) {
         Column {
           Text(
-            text = stringResource(R.string.equalizer_header),
-            style = MaterialTheme.typography.headlineSmall
+            text = "Equalizer Audio",
+            style = MaterialTheme.typography.titleLarge.copy(
+              fontWeight = FontWeight.Bold,
+              fontSize = 18.sp
+            ),
+            color = Color(0xFFF1F5F9)
           )
           Text(
-            text =
-              pluralStringResource(
-                id = R.plurals.profiles_count,
-                count = profiles.size,
-                profiles.size
-              ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            text = "Pilih profil audio atau buka konsol studio",
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+            color = Color(0xFF8E8E9F)
           )
         }
-        Row {
-          IconButton(onClick = onNavigateToAxion) {
-            Icon(
-              painter = painterResource(R.drawable.tune),
-              contentDescription = stringResource(R.string.echo_equalizer)
+
+        IconButton(onClick = onImportCustomEQ) {
+          Icon(
+            painter = painterResource(R.drawable.add),
+            contentDescription = "Impor",
+            tint = Color(0xFF94A3B8)
+          )
+        }
+      }
+
+      Spacer(Modifier.height(14.dp))
+
+      // Dual Launcher Tiles: Equalizer Studio & Dolby Atmos Sistem
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+      ) {
+        // Tile 1: Equalizer Studio
+        Surface(
+          modifier = Modifier
+            .weight(1f)
+            .clickable(onClick = onNavigateToAxion),
+          shape = RoundedCornerShape(14.dp),
+          color = Color(0xFF141420),
+          border = BorderStroke(1.dp, Color(0xFF252538))
+        ) {
+          Column(modifier = Modifier.padding(12.dp)) {
+            Box(
+              modifier = Modifier
+                .size(32.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(SonanceColors.AudioGreen.copy(alpha = 0.15f)),
+              contentAlignment = Alignment.Center
+            ) {
+              Icon(
+                painter = painterResource(R.drawable.tune),
+                contentDescription = null,
+                tint = SonanceColors.AudioGreen,
+                modifier = Modifier.size(18.dp)
+              )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+              text = "Equalizer Studio",
+              style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+              color = Color(0xFFF1F5F9)
+            )
+            Text(
+              text = "5/10 Band & Dolby",
+              style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp),
+              color = SonanceColors.AudioGreen
             )
           }
-          IconButton(onClick = onImportCustomEQ) {
-            Icon(
-              painter = painterResource(R.drawable.add),
-              contentDescription = stringResource(R.string.import_profile)
+        }
+
+        // Tile 2: Dolby Atmos / Sistem
+        Surface(
+          modifier = Modifier
+            .weight(1f)
+            .clickable(onClick = onOpenSystemEqualizer),
+          shape = RoundedCornerShape(14.dp),
+          color = Color(0xFF141420),
+          border = BorderStroke(1.dp, Color(0xFF252538))
+        ) {
+          Column(modifier = Modifier.padding(12.dp)) {
+            Box(
+              modifier = Modifier
+                .size(32.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(SonanceColors.ElectricCyan.copy(alpha = 0.15f)),
+              contentAlignment = Alignment.Center
+            ) {
+              Icon(
+                painter = painterResource(R.drawable.equalizer),
+                contentDescription = null,
+                tint = SonanceColors.ElectricCyan,
+                modifier = Modifier.size(18.dp)
+              )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+              text = "Dolby Atmos HP",
+              style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+              color = Color(0xFFF1F5F9)
             )
-          }
-          IconButton(onClick = onOpenSystemEqualizer) {
-            Icon(
-              painter = painterResource(R.drawable.equalizer),
-              contentDescription = stringResource(R.string.system_equalizer)
+            Text(
+              text = "Panel Audio Sistem",
+              style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp),
+              color = SonanceColors.ElectricCyan
             )
           }
         }
       }
 
+      Spacer(Modifier.height(14.dp))
+      HorizontalDivider(thickness = 0.5.dp, color = Color(0xFF1E1E2C))
+      Spacer(Modifier.height(10.dp))
+
+      // Profile List
+      val customProfiles = profiles.filter { it.isCustom }
+
       LazyColumn(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(bottom = 16.dp)
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
       ) {
+        // No Equalization item
         item {
-          androidx.compose.material3.Card(
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-            colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-            elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = 0.dp),
-            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+          Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = if (activeProfileId == null) Color(0xFF1A261E) else Color(0xFF12121A),
+            border = BorderStroke(1.dp, if (activeProfileId == null) SonanceColors.AudioGreen else Color(0xFF20202E)),
+            modifier = Modifier.fillMaxWidth().clickable { onProfileSelected(null) }
           ) {
-            NoEqualizationItem(
-              isSelected = activeProfileId == null,
-              onSelected = { onProfileSelected(null) }
-            )
-          }
-        }
-
-        val customProfiles = profiles.filter { it.isCustom }
-
-        if (customProfiles.isNotEmpty()) {
-          items(customProfiles) { profile ->
-            androidx.compose.material3.Card(
-              shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-              colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-              elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = 0.dp),
-              modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+            Row(
+              modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+              verticalAlignment = Alignment.CenterVertically
             ) {
-              EQProfileItem(
-                profile = profile,
-                isSelected = activeProfileId == profile.id,
-                onSelected = { onProfileSelected(profile.id) },
-                onDelete = { onDeleteProfile(profile.id) }
+              Box(
+                modifier = Modifier
+                  .size(10.dp)
+                  .clip(CircleShape)
+                  .background(if (activeProfileId == null) SonanceColors.AudioGreen else Color(0xFF404054))
               )
-            }
-          }
-        }
-
-        if (customProfiles.isEmpty()) {
-          item {
-            Box(
-              modifier = Modifier.fillMaxWidth().padding(32.dp),
-              contentAlignment = Alignment.Center
-            ) {
-              Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                  painter = painterResource(R.drawable.equalizer),
-                  contentDescription = null,
-                  modifier = Modifier.size(48.dp),
-                  tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(16.dp))
+              Spacer(Modifier.width(12.dp))
+              Column {
                 Text(
-                  text = stringResource(R.string.no_profiles),
-                  style = MaterialTheme.typography.titleMedium,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant
+                  text = "Bypass Audio Murni (Nonaktif)",
+                  style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = if (activeProfileId == null) FontWeight.Bold else FontWeight.Medium
+                  ),
+                  color = if (activeProfileId == null) SonanceColors.AudioGreen else Color(0xFFF1F5F9)
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Button(onClick = onImportCustomEQ) { Text(stringResource(R.string.import_profile)) }
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedButton(onClick = onOpenSystemEqualizer) {
-                  Text(stringResource(R.string.system_equalizer))
-                }
+                Text(
+                  text = "Output bit-exact tanpa modifikasi frekuensi",
+                  style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                  color = Color(0xFF8E8E9F)
+                )
               }
             }
           }
         }
+
+        // Custom profiles
+        items(customProfiles) { profile ->
+          val isSelected = activeProfileId == profile.id
+          var showDeleteDialog by remember { mutableStateOf(false) }
+
+          Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = if (isSelected) Color(0xFF1A261E) else Color(0xFF12121A),
+            border = BorderStroke(1.dp, if (isSelected) SonanceColors.AudioGreen else Color(0xFF20202E)),
+            modifier = Modifier.fillMaxWidth().clickable { onProfileSelected(profile.id) }
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Box(
+                modifier = Modifier
+                  .size(10.dp)
+                  .clip(CircleShape)
+                  .background(if (isSelected) SonanceColors.AudioGreen else Color(0xFF404054))
+              )
+              Spacer(Modifier.width(12.dp))
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = profile.name.ifBlank { profile.deviceModel },
+                  style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                  ),
+                  color = if (isSelected) SonanceColors.AudioGreen else Color(0xFFF1F5F9)
+                )
+                Text(
+                  text = "${profile.bands.size} band parametrik",
+                  style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                  color = Color(0xFF8E8E9F)
+                )
+              }
+
+              IconButton(onClick = { showDeleteDialog = true }, modifier = Modifier.size(32.dp)) {
+                Icon(
+                  painter = painterResource(R.drawable.delete),
+                  contentDescription = "Hapus",
+                  tint = MaterialTheme.colorScheme.error,
+                  modifier = Modifier.size(18.dp)
+                )
+              }
+            }
+          }
+
+          if (showDeleteDialog) {
+            AlertDialog(
+              onDismissRequest = { showDeleteDialog = false },
+              title = { Text("Hapus Profil") },
+              text = { Text("Apakah Anda yakin ingin menghapus profil '${profile.name}'?") },
+              confirmButton = {
+                TextButton(
+                  onClick = {
+                    onDeleteProfile(profile.id)
+                    showDeleteDialog = false
+                  }
+                ) {
+                  Text("Hapus", color = MaterialTheme.colorScheme.error)
+                }
+              },
+              dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                  Text("Batal")
+                }
+              }
+            )
+          }
+        }
       }
     }
-  }
-}
-
-@Composable
-private fun NoEqualizationItem(isSelected: Boolean, onSelected: () -> Unit) {
-  ListItem(colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-    headlineContent = {
-      Text(
-        stringResource(R.string.eq_disabled),
-        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-      )
-    },
-    leadingContent = { RadioButton(selected = isSelected, onClick = onSelected) },
-    modifier = Modifier.clickable(onClick = onSelected)
-  )
-}
-
-@Composable
-private fun EQProfileItem(
-  profile: SavedEQProfile,
-  isSelected: Boolean,
-  onSelected: () -> Unit,
-  onDelete: () -> Unit
-) {
-  var showDeleteDialog by remember { mutableStateOf(false) }
-
-  ListItem(colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-    headlineContent = {
-      Text(
-        text = profile.deviceModel,
-        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-      )
-    },
-    supportingContent = {
-      Text(
-        pluralStringResource(
-          id = R.plurals.band_count,
-          count = profile.bands.size,
-          profile.bands.size
-        )
-      )
-    },
-    leadingContent = { RadioButton(selected = isSelected, onClick = onSelected) },
-    trailingContent = {
-      IconButton(onClick = { showDeleteDialog = true }) {
-        Icon(
-          painter = painterResource(R.drawable.delete),
-          contentDescription = stringResource(R.string.delete_profile_desc),
-          tint = MaterialTheme.colorScheme.error
-        )
-      }
-    },
-    modifier = Modifier.clickable(onClick = onSelected)
-  )
-
-  if (showDeleteDialog) {
-    AlertDialog(
-      onDismissRequest = { showDeleteDialog = false },
-      title = { Text(stringResource(R.string.delete_profile_desc)) },
-      text = { Text(stringResource(R.string.delete_profile_confirmation, profile.name)) },
-      confirmButton = {
-        TextButton(
-          onClick = {
-            onDelete()
-            showDeleteDialog = false
-          }
-        ) {
-          Text(stringResource(android.R.string.ok))
-        }
-      },
-      dismissButton = {
-        TextButton(onClick = { showDeleteDialog = false }) {
-          Text(stringResource(android.R.string.cancel))
-        }
-      }
-    )
   }
 }

@@ -5,44 +5,46 @@ package echo.music.iad1tya.ui.screens.settings
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import echo.music.iad1tya.BuildConfig
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
 import echo.music.iad1tya.ui.component.IconButton
-import echo.music.iad1tya.ui.component.Material3SettingsGroup
-import echo.music.iad1tya.ui.component.Material3SettingsItem
+import echo.music.iad1tya.ui.component.SonanceCard
+import echo.music.iad1tya.ui.component.SonanceDivider
+import echo.music.iad1tya.ui.component.SonanceNavRow
+import echo.music.iad1tya.ui.component.SonanceSectionHeader
+import echo.music.iad1tya.ui.theme.LocalSonancePalette
+import echo.music.iad1tya.ui.theme.SonanceColors
 import echo.music.iad1tya.ui.utils.backToMain
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -57,6 +59,7 @@ fun AboutScreen(
   highlightKey: String? = null
 ) {
   val uriHandler = LocalUriHandler.current
+  val palette = LocalSonancePalette.current
 
   data class Contributor(val login: String, val avatarUrl: String, val htmlUrl: String)
   var contributors by remember { mutableStateOf<List<Contributor>>(emptyList()) }
@@ -84,20 +87,18 @@ fun AboutScreen(
       }
     }
   }
-  val context = LocalContext.current
 
   Scaffold(
     modifier = Modifier.fillMaxSize(),
-    containerColor = MaterialTheme.colorScheme.surface,
+    containerColor = palette.background,
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
     topBar = {
       TopAppBar(
         title = {
           Text(
             text = stringResource(R.string.about),
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            color = palette.textHigh,
           )
         },
         navigationIcon = {
@@ -105,201 +106,57 @@ fun AboutScreen(
             onClick = { onBack?.invoke() ?: navController.navigateUp() },
             onLongClick = navController::backToMain,
           ) {
-            Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
+            Icon(
+              painter = painterResource(R.drawable.arrow_back),
+              contentDescription = "Kembali",
+              tint = palette.textHigh
+            )
           }
         },
-        windowInsets = TopAppBarDefaults.windowInsets,
-        colors =
-          TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-          ),
+        colors = TopAppBarDefaults.topAppBarColors(
+          containerColor = palette.background,
+          scrolledContainerColor = palette.surface,
+        ),
         scrollBehavior = scrollBehavior,
       )
     },
   ) { innerPadding ->
-    LazyColumn(
-      modifier =
-        Modifier.fillMaxSize()
-          .windowInsetsPadding(
-            LocalPlayerAwareWindowInsets.current.only(
-              WindowInsetsSides.Horizontal,
-            ),
-          ),
-      contentPadding =
-        PaddingValues(
+    Column(
+      modifier = Modifier
+        .fillMaxSize()
+        .verticalScroll(rememberScrollState())
+        .windowInsetsPadding(
+          LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal)
+        )
+        .padding(
           start = 16.dp,
           top = innerPadding.calculateTopPadding() + 8.dp,
           end = 16.dp,
-          bottom =
-            androidx.compose.foundation.layout.WindowInsets.systemBars
-              .asPaddingValues()
-              .calculateBottomPadding() + 32.dp,
+          bottom = 48.dp
         ),
-      verticalArrangement = Arrangement.spacedBy(14.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-      item { AboutAppCard() }
+      Spacer(Modifier.height(8.dp))
 
-      if (contributors.isNotEmpty()) {
-        item {
-          Column(modifier = Modifier.fillMaxWidth()) {
-            echo.music.iad1tya.ui.component.PreferenceGroupTitle(title = "Contributors")
-            Row(
-              modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-              horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-              contributors.forEach { contributor ->
-                coil3.compose.AsyncImage(
-                  model = contributor.avatarUrl,
-                  contentDescription = contributor.login,
-                  modifier =
-                    Modifier.size(48.dp).clip(CircleShape).clickable {
-                      uriHandler.openUri(contributor.htmlUrl)
-                    },
-                  contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                )
-              }
-            }
-          }
-        }
-      }
-
-      item {
-        Material3SettingsGroup(
-          title = "Developer",
-          items =
-            listOf(
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.website),
-                title = { Text("Website") },
-                description = { Text("iad1tya.cyou") },
-                onClick = { uriHandler.openUri("https://iad1tya.cyou") }
-              ),
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.ic_instagram_new),
-                title = { Text("Instagram") },
-                description = { Text("@iad1tya") },
-                onClick = { uriHandler.openUri("https://instagram.com/iad1tya") }
-              ),
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.ic_x_new),
-                title = { Text("X (Twitter)") },
-                description = { Text("@xad1tya") },
-                onClick = { uriHandler.openUri("https://x.com/xad1tya") }
-              )
-            )
-        )
-      }
-
-      item {
-        Material3SettingsGroup(
-          title = "Support",
-          items =
-            listOf(
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.coffee),
-                title = { Text("Buy Me a Coffee") },
-                description = { Text("buymeacoffee.com/iad1tya") },
-                onClick = { uriHandler.openUri("https://buymeacoffee.com/iad1tya") }
-              ),
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.ic_patreon_new),
-                title = { Text("Patreon") },
-                description = { Text("patreon.com/cw/iad1tya") },
-                onClick = { uriHandler.openUri("https://www.patreon.com/cw/iad1tya") }
-              ),
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.upi_new),
-                title = { Text("UPI") },
-                description = { Text("iad1tya@upi") },
-                onClick = {
-                  uriHandler.openUri(
-                    "https://intradeus.github.io/http-protocol-redirector/?r=upi://pay?pa=iad1tya@upi&pn=Aditya%20Yadav&am=&tn=Thank%20You%20so%20much%20for%20this%20support"
-                  )
-                }
-              )
-            )
-        )
-      }
-
-      item {
-        Material3SettingsGroup(
-          title = "Community",
-          items =
-            listOf(
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.ic_discord_new),
-                title = { Text("Discord") },
-                description = { Text("discord.gg/Xt5hgsJJuA") },
-                onClick = { uriHandler.openUri("https://discord.gg/Xt5hgsJJuA") }
-              )
-            )
-        )
-      }
-
-      /* item {
-          AboutSectionCard(title = "App") {
-              AboutActionRow(
-                  icon = painterResource(R.drawable.github),
-                  title = "GitHub",
-                  subtitle = "EchoMusicApp/Echo-Music",
-                  onClick = { uriHandler.openUri("https://github.com/EchoMusicApp/Echo-Music") },
-              )
-              AboutDivider()
-              AboutActionRow(
-                  icon = painterResource(R.drawable.ic_discord_new),
-                  title = "Discord",
-                  subtitle = "discord.gg/EcfV3AxH5c",
-                  onClick = { uriHandler.openUri("https://discord.gg/EcfV3AxH5c") },
-              )
-              AboutDivider()
-              AboutActionRow(
-                  icon = painterResource(R.drawable.ic_telegram_new),
-                  title = "Telegram",
-                  subtitle = "t.me/EchoMusicApp",
-                  onClick = { uriHandler.openUri("https://t.me/EchoMusicApp") },
-              )
-          }
-      } */
-
-    }
-  }
-}
-
-@Composable
-private fun AboutAppCard() {
-  Column(
-    modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp, horizontal = 20.dp),
-    horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(8.dp),
-  ) {
-    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-
-    var isEasterEggActive by remember { mutableStateOf(false) }
-    val rotation by
-      animateFloatAsState(
+      // App Logo Header Card
+      var isEasterEggActive by remember { mutableStateOf(false) }
+      val rotation by animateFloatAsState(
         targetValue = if (isEasterEggActive) 180f else 0f,
-        animationSpec =
-          spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
         label = "flip"
       )
-
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by
-      animateFloatAsState(
-        targetValue = if (isPressed) 0.85f else 1f,
-        animationSpec =
-          spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-          ),
+      val interactionSource = remember { MutableInteractionSource() }
+      val isPressed by interactionSource.collectIsPressedAsState()
+      val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.92f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "scale"
       )
 
-    Box(
-      modifier =
-        Modifier.size(100.dp)
+      Box(
+        modifier = Modifier
+          .size(92.dp)
           .graphicsLayer {
             rotationY = rotation
             scaleX = scale
@@ -307,82 +164,180 @@ private fun AboutAppCard() {
             cameraDistance = 12f * density
           }
           .clip(CircleShape)
+          .background(palette.card)
+          .border(1.dp, palette.border, CircleShape)
           .clickable(
             interactionSource = interactionSource,
             indication = null,
             onClick = { isEasterEggActive = !isEasterEggActive }
           ),
-      contentAlignment = Alignment.Center
-    ) {
-      if (rotation <= 90f) {
-        Image(
-          painter = painterResource(R.drawable.ic_launcher_nobg),
-          contentDescription = null,
-          colorFilter = ColorFilter.tint(if (isDark) Color.White else Color(0xFFEA3829)),
-          modifier = Modifier.fillMaxSize()
-        )
-      } else {
-        coil3.compose.AsyncImage(
-          model = "https://avatars.githubusercontent.com/u/147871321?v=4",
-          contentDescription = null,
-          modifier =
-            Modifier.fillMaxSize().graphicsLayer { rotationY = 180f }, // Un-flip the backside image
-          contentScale = androidx.compose.ui.layout.ContentScale.Crop
-        )
-      }
-    }
-
-    Spacer(Modifier.height(4.dp))
-
-    Text(
-      text = if (rotation <= 90f) "Echo Music" else "Developed by Aditya",
-      style = MaterialTheme.typography.titleLarge,
-      fontWeight = FontWeight.Bold,
-      color = MaterialTheme.colorScheme.onSurface,
-    )
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(6.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+        contentAlignment = Alignment.Center
       ) {
+        if (rotation <= 90f) {
+          Image(
+            painter = painterResource(R.drawable.ic_launcher_nobg),
+            contentDescription = "Logo",
+            colorFilter = ColorFilter.tint(palette.textHigh),
+            modifier = Modifier.size(54.dp)
+          )
+        } else {
+          coil3.compose.AsyncImage(
+            model = "https://avatars.githubusercontent.com/u/147871321?v=4",
+            contentDescription = "Aditya",
+            modifier = Modifier.fillMaxSize().graphicsLayer { rotationY = 180f },
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+          )
+        }
+      }
+
+      Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-          text = BuildConfig.VERSION_NAME,
-          style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.primary,
-          fontWeight = FontWeight.Medium,
-          modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+          text = if (rotation <= 90f) stringResource(R.string.app_name) else "Developed by Aditya",
+          style = MaterialTheme.typography.titleLarge.copy(
+            fontWeight = FontWeight.Bold,
+            fontSize = 20.sp
+          ),
+          color = palette.textHigh
+        )
+
+        Spacer(Modifier.height(4.dp))
+
+        Text(
+          text = "Pemutar musik sumber terbuka yang cepat dan elegan",
+          style = MaterialTheme.typography.bodySmall,
+          color = palette.textLow,
+          textAlign = TextAlign.Center
+        )
+
+        Spacer(Modifier.height(10.dp))
+
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = palette.accent.copy(alpha = 0.12f),
+            border = BorderStroke(0.5.dp, palette.accent.copy(alpha = 0.35f))
+          ) {
+            Text(
+              text = "v${BuildConfig.VERSION_NAME}",
+              style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp
+              ),
+              color = palette.accent,
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+            )
+          }
+
+          Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = palette.surface,
+            border = BorderStroke(0.5.dp, palette.border)
+          ) {
+            Text(
+              text = if (BuildConfig.DEBUG) "DEBUG" else BuildConfig.ARCHITECTURE.uppercase(),
+              style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp
+              ),
+              color = palette.textLow,
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+            )
+          }
+        }
+      }
+
+      // 1. KOMUNITAS & KODE SUMBER
+      SonanceSectionHeader("Komunitas dan Kode Sumber", modifier = Modifier.fillMaxWidth())
+      SonanceCard {
+        SonanceNavRow(
+          icon = painterResource(R.drawable.github),
+          title = "GitHub Repository",
+          subtitle = "github.com/EchoMusicApp/Echo-Music",
+          onClick = { uriHandler.openUri("https://github.com/EchoMusicApp/Echo-Music") }
+        )
+        SonanceDivider()
+        SonanceNavRow(
+          icon = painterResource(R.drawable.discord),
+          title = "Discord Community",
+          subtitle = "discord.gg/EcfV3AxH5c",
+          onClick = { uriHandler.openUri("https://discord.gg/EcfV3AxH5c") }
+        )
+        SonanceDivider()
+        SonanceNavRow(
+          icon = painterResource(R.drawable.telegram),
+          title = "Telegram Channel",
+          subtitle = "t.me/EchoMusicApp",
+          onClick = { uriHandler.openUri("https://t.me/EchoMusicApp") }
+        )
+        SonanceDivider()
+        SonanceNavRow(
+          icon = painterResource(R.drawable.bug_report),
+          title = "Laporkan Bug atau Saran Fitur",
+          subtitle = "Kirim isu ke pelacak masalah GitHub",
+          onClick = { uriHandler.openUri("https://github.com/EchoMusicApp/Echo-Music/issues") }
         )
       }
-      if (BuildConfig.DEBUG) {
-        Surface(
-          shape = RoundedCornerShape(8.dp),
-          color = MaterialTheme.colorScheme.error.copy(alpha = 0.10f),
-        ) {
-          Text(
-            text = "DEBUG",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.error,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-          )
-        }
-      } else {
-        Surface(
-          shape = RoundedCornerShape(8.dp),
-          color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.10f),
-        ) {
-          Text(
-            text = BuildConfig.ARCHITECTURE.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.secondary,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-          )
+
+      // 2. KONTRIBUTOR PROYEK
+      if (contributors.isNotEmpty()) {
+        SonanceSectionHeader("Kontributor Proyek", modifier = Modifier.fillMaxWidth())
+        SonanceCard {
+          Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+              modifier = Modifier.horizontalScroll(rememberScrollState()),
+              horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+              contributors.forEach { contributor ->
+                Column(
+                  horizontalAlignment = Alignment.CenterHorizontally,
+                  modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { uriHandler.openUri(contributor.htmlUrl) }
+                    .padding(4.dp)
+                ) {
+                  coil3.compose.AsyncImage(
+                    model = contributor.avatarUrl,
+                    contentDescription = contributor.login,
+                    modifier = Modifier
+                      .size(46.dp)
+                      .clip(CircleShape)
+                      .border(1.dp, palette.border, CircleShape)
+                  )
+                  Spacer(Modifier.height(4.dp))
+                  Text(
+                    text = contributor.login,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                    color = palette.textLow,
+                    maxLines = 1
+                  )
+                }
+              }
+            }
+          }
         }
       }
+
+      // 3. INFORMASI & LISENSI
+      SonanceSectionHeader("Lisensi Perangkat Lunak", modifier = Modifier.fillMaxWidth())
+      SonanceCard {
+        SonanceNavRow(
+          icon = painterResource(R.drawable.info),
+          title = "Lisensi Sumber Terbuka",
+          subtitle = "GNU General Public License v3.0",
+          onClick = { uriHandler.openUri("https://www.gnu.org/licenses/gpl-3.0.html") }
+        )
+      }
+
+      Spacer(
+        Modifier.windowInsetsPadding(
+          LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom)
+        )
+      )
     }
   }
 }

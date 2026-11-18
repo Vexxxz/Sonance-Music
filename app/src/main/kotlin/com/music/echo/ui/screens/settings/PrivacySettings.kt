@@ -36,6 +36,12 @@ import echo.music.iad1tya.constants.PauseListenHistoryKey
 import echo.music.iad1tya.constants.PauseSearchHistoryKey
 import echo.music.iad1tya.ui.component.DefaultDialog
 import echo.music.iad1tya.ui.component.IconButton
+import echo.music.iad1tya.ui.component.SonanceCard
+import echo.music.iad1tya.ui.component.SonanceDivider
+import echo.music.iad1tya.ui.component.SonanceNavRow
+import echo.music.iad1tya.ui.component.SonanceSectionHeader
+import echo.music.iad1tya.ui.component.SonanceToggleRow
+import echo.music.iad1tya.ui.theme.SonanceColors
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
 import echo.music.iad1tya.ui.utils.backToMain
@@ -133,117 +139,56 @@ fun PrivacySettings(
 
     Spacer(modifier = Modifier.height(16.dp))
 
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.listen_history),
-      items =
-        listOf(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.pause_listen_history)),
-            icon = painterResource(R.drawable.history),
-            title = { Text(stringResource(R.string.pause_listen_history)) },
-            description = { Text(stringResource(R.string.pause_listen_history_desc)) },
-            trailingContent = {
-              Switch(
-                checked = pauseListenHistory,
-                onCheckedChange = onPauseListenHistoryChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (pauseListenHistory) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onPauseListenHistoryChange(!pauseListenHistory) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.clear_listen_history)),
-            icon = painterResource(R.drawable.delete_history),
-            title = { Text(stringResource(R.string.clear_listen_history)) },
-            description = { Text(stringResource(R.string.clear_listen_history_desc)) },
-            onClick = { showClearListenHistoryDialog = true }
-          )
-        )
-    )
+    // 1. RIWAYAT & AKTIVITAS
+    SonanceSectionHeader("Riwayat dan Jejak Aktivitas")
+    SonanceCard {
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.history),
+        title = stringResource(R.string.pause_listen_history),
+        subtitle = stringResource(R.string.pause_listen_history_desc),
+        checked = pauseListenHistory,
+        onCheckedChange = onPauseListenHistoryChange
+      )
+      SonanceDivider()
+      SonanceNavRow(
+        icon = painterResource(R.drawable.delete_history),
+        title = stringResource(R.string.clear_listen_history),
+        subtitle = stringResource(R.string.clear_listen_history_desc),
+        value = "Hapus",
+        onClick = { showClearListenHistoryDialog = true }
+      )
+      SonanceDivider()
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.search_off),
+        title = stringResource(R.string.pause_search_history),
+        subtitle = stringResource(R.string.pause_search_history_desc),
+        checked = pauseSearchHistory,
+        onCheckedChange = onPauseSearchHistoryChange
+      )
+      SonanceDivider()
+      SonanceNavRow(
+        icon = painterResource(R.drawable.clear_all),
+        title = stringResource(R.string.clear_search_history),
+        subtitle = stringResource(R.string.clear_search_history_desc),
+        value = "Hapus",
+        onClick = { showClearSearchHistoryDialog = true }
+      )
+    }
 
-    Spacer(modifier = Modifier.height(16.dp))
+    Spacer(modifier = Modifier.height(18.dp))
 
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.search_history),
-      items =
-        listOf(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.pause_search_history)),
-            icon = painterResource(R.drawable.search_off),
-            title = { Text(stringResource(R.string.pause_search_history)) },
-            description = { Text(stringResource(R.string.pause_search_history_desc)) },
-            trailingContent = {
-              Switch(
-                checked = pauseSearchHistory,
-                onCheckedChange = onPauseSearchHistoryChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (pauseSearchHistory) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onPauseSearchHistoryChange(!pauseSearchHistory) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.clear_search_history)),
-            icon = painterResource(R.drawable.clear_all),
-            title = { Text(stringResource(R.string.clear_search_history)) },
-            description = { Text(stringResource(R.string.clear_search_history_desc)) },
-            onClick = { showClearSearchHistoryDialog = true }
-          )
-        )
-    )
-
-    Spacer(modifier = Modifier.height(16.dp))
-
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.misc),
-      items =
-        listOf(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.disable_screenshot)),
-            icon = painterResource(R.drawable.screenshot),
-            title = { Text(stringResource(R.string.disable_screenshot)) },
-            description = { Text(stringResource(R.string.disable_screenshot_desc)) },
-            trailingContent = {
-              Switch(
-                checked = disableScreenshot,
-                onCheckedChange = onDisableScreenshotChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (disableScreenshot) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onDisableScreenshotChange(!disableScreenshot) }
-          )
-        )
-    )
-    Spacer(modifier = Modifier.height(16.dp))
+    // 2. KEAMANAN & PRIVASI SISTEM
+    SonanceSectionHeader("Keamanan dan Tampilan")
+    SonanceCard {
+      SonanceToggleRow(
+        icon = painterResource(R.drawable.screenshot),
+        title = stringResource(R.string.disable_screenshot),
+        subtitle = stringResource(R.string.disable_screenshot_desc),
+        checked = disableScreenshot,
+        onCheckedChange = onDisableScreenshotChange
+      )
+    }
+    Spacer(modifier = Modifier.height(20.dp))
 
     Spacer(
       Modifier.windowInsetsPadding(

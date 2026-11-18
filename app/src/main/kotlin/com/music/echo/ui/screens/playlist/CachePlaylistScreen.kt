@@ -1,7 +1,10 @@
 package echo.music.iad1tya.ui.screens.playlist
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,8 +25,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -35,6 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,11 +68,13 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEachReversed
 import androidx.compose.ui.util.fastSumBy
 import androidx.core.net.toUri
@@ -93,9 +102,12 @@ import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.LocalMenuState
 import echo.music.iad1tya.ui.component.SongListItem
 import echo.music.iad1tya.ui.component.SortHeader
+import echo.music.iad1tya.ui.component.reactiveTouchLoop
 import echo.music.iad1tya.ui.menu.CachePlaylistMenu
 import echo.music.iad1tya.ui.menu.SelectionSongMenu
 import echo.music.iad1tya.ui.menu.SongMenu
+import echo.music.iad1tya.ui.theme.LocalSonancePalette
+import echo.music.iad1tya.ui.theme.SonanceColors
 import echo.music.iad1tya.ui.utils.backToMain
 import echo.music.iad1tya.utils.listItemShape
 import echo.music.iad1tya.utils.makeTimeString
@@ -194,8 +206,10 @@ fun CachePlaylistScreen(
     }
   }
 
+  val palette = LocalSonancePalette.current
+
   Box(
-    modifier = Modifier.fillMaxSize(),
+    modifier = Modifier.fillMaxSize().background(palette.background),
   ) {
     LazyColumn(
       state = lazyListState,
@@ -337,12 +351,20 @@ fun CachePlaylistScreen(
     )
 
     TopAppBar(
+      colors =
+        TopAppBarDefaults.topAppBarColors(
+          containerColor = palette.background,
+          titleContentColor = palette.textHigh,
+          navigationIconContentColor = palette.textHigh,
+          actionIconContentColor = palette.textHigh
+        ),
       title = {
         when {
           inSelectMode -> {
             Text(
               text = pluralStringResource(R.plurals.n_song, selection.size, selection.size),
-              style = MaterialTheme.typography.titleLarge
+              style = MaterialTheme.typography.titleLarge,
+              color = palette.textHigh
             )
           }
           isSearching -> {
@@ -352,11 +374,12 @@ fun CachePlaylistScreen(
               placeholder = {
                 Text(
                   text = stringResource(R.string.search),
-                  style = MaterialTheme.typography.titleLarge
+                  style = MaterialTheme.typography.titleLarge,
+                  color = palette.textLow
                 )
               },
               singleLine = true,
-              textStyle = MaterialTheme.typography.titleLarge,
+              textStyle = MaterialTheme.typography.titleLarge.copy(color = palette.textHigh),
               keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
               colors =
                 TextFieldDefaults.colors(
@@ -365,6 +388,9 @@ fun CachePlaylistScreen(
                   focusedIndicatorColor = Color.Transparent,
                   unfocusedIndicatorColor = Color.Transparent,
                   disabledIndicatorColor = Color.Transparent,
+                  cursorColor = palette.accent,
+                  focusedTextColor = palette.textHigh,
+                  unfocusedTextColor = palette.textHigh
                 ),
               modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
             )
@@ -372,13 +398,15 @@ fun CachePlaylistScreen(
           else -> {
             Text(
               stringResource(R.string.cached_playlist),
-              style = MaterialTheme.typography.titleLarge
+              style = MaterialTheme.typography.titleLarge,
+              color = palette.textHigh
             )
           }
         }
       },
       navigationIcon = {
         IconButton(
+          modifier = Modifier.background(palette.card, CircleShape),
           onClick = {
             when {
               isSearching -> {
@@ -403,7 +431,8 @@ fun CachePlaylistScreen(
           Icon(
             painter =
               painterResource(if (inSelectMode) R.drawable.close else R.drawable.arrow_back),
-            contentDescription = null
+            contentDescription = null,
+            tint = palette.textHigh
           )
         }
       },
@@ -421,6 +450,7 @@ fun CachePlaylistScreen(
             }
           )
           IconButton(
+            modifier = Modifier.background(palette.card, CircleShape),
             enabled = selection.isNotEmpty(),
             onClick = {
               menuState.show {
@@ -432,11 +462,22 @@ fun CachePlaylistScreen(
               }
             }
           ) {
-            Icon(painter = painterResource(R.drawable.more_vert), contentDescription = null)
+            Icon(
+              painter = painterResource(R.drawable.more_vert),
+              contentDescription = null,
+              tint = palette.textHigh
+            )
           }
         } else if (!isSearching) {
-          IconButton(onClick = { isSearching = true }) {
-            Icon(painter = painterResource(R.drawable.search), contentDescription = null)
+          IconButton(
+            modifier = Modifier.background(palette.card, CircleShape),
+            onClick = { isSearching = true }
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.search),
+              contentDescription = null,
+              tint = palette.textHigh
+            )
           }
         }
       }
@@ -452,77 +493,100 @@ private fun CachePlaylistHeader(
   modifier: Modifier = Modifier
 ) {
   val playerConnection = LocalPlayerConnection.current ?: return
+  val palette = LocalSonancePalette.current
   val cacheLength = remember(songs) { songs.fastSumBy { it.song.duration ?: 0 } }
 
   Column(
-    modifier = modifier.fillMaxWidth().padding(top = 16.dp, bottom = 24.dp),
-    horizontalAlignment = Alignment.CenterHorizontally
+    modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
   ) {
-    Box(
-      modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-      contentAlignment = Alignment.Center
+    // Split Sleeve Row: Cover on left, Metadata on right
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(16.dp),
+      verticalAlignment = Alignment.CenterVertically
     ) {
       Box(
         modifier =
-          Modifier.then(
-              if (LocalConfiguration.current.screenWidthDp > 600) Modifier.size(300.dp)
-              else Modifier.fillMaxWidth().padding(horizontal = 48.dp).aspectRatio(1f)
-            )
-            .clip(RoundedCornerShape(8.dp))
+          Modifier.size(126.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .border(0.5.dp, palette.border, RoundedCornerShape(12.dp))
+            .background(palette.card),
+        contentAlignment = Alignment.Center
       ) {
-        AsyncImage(
-          model = songs.firstOrNull()?.thumbnailUrl,
-          contentDescription = null,
-          contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-          modifier = Modifier.fillMaxSize()
+        if (songs.isNotEmpty() && !songs.firstOrNull()?.thumbnailUrl.isNullOrEmpty()) {
+          AsyncImage(
+            model = songs.firstOrNull()?.thumbnailUrl,
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+          )
+        } else {
+          Icon(
+            painter = painterResource(R.drawable.cached),
+            contentDescription = null,
+            modifier = Modifier.size(48.dp),
+            tint = palette.accent
+          )
+        }
+      }
+
+      Column(
+        modifier = Modifier.weight(1f),
+        verticalArrangement = Arrangement.Center
+      ) {
+        Surface(
+          shape = RoundedCornerShape(6.dp),
+          color = palette.accent.copy(alpha = 0.12f),
+          border = BorderStroke(0.5.dp, palette.accent.copy(alpha = 0.3f))
+        ) {
+          Text(
+            text = "CACHE LOKAL",
+            style = MaterialTheme.typography.labelSmall.copy(
+              fontFamily = FontFamily.Monospace,
+              fontSize = 9.sp,
+              fontWeight = FontWeight.Bold
+            ),
+            color = palette.accent,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+          )
+        }
+
+        Spacer(Modifier.height(6.dp))
+
+        Text(
+          text = stringResource(R.string.cached_playlist),
+          style = MaterialTheme.typography.titleLarge,
+          fontWeight = FontWeight.Bold,
+          color = palette.textHigh,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis
+        )
+
+        Spacer(Modifier.height(4.dp))
+
+        Text(
+          text = buildString {
+            append(pluralStringResource(R.plurals.n_song, songs.size, songs.size))
+            if (cacheLength > 0) {
+              append(" • ")
+              append(makeTimeString(cacheLength * 1000L))
+            }
+          },
+          style = MaterialTheme.typography.bodySmall,
+          color = palette.textLow
         )
       }
     }
 
+    Spacer(Modifier.height(14.dp))
+
+    // Tactile Command Deck Row (42dp)
     Row(
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.Center,
-      modifier = Modifier.padding(horizontal = 24.dp)
-    ) {
-      Icon(
-        painter = painterResource(R.drawable.cached),
-        contentDescription = null,
-        modifier = Modifier.size(28.dp),
-        tint = MaterialTheme.colorScheme.primary
-      )
-      Spacer(Modifier.width(8.dp))
-      Text(
-        text = stringResource(R.string.cached_playlist),
-        style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.Bold,
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        color = MaterialTheme.colorScheme.onSurface
-      )
-    }
-
-    Spacer(Modifier.height(8.dp))
-
-    Text(
-      text =
-        buildString {
-          append(pluralStringResource(R.plurals.n_song, songs.size, songs.size))
-          if (cacheLength > 0) {
-            append(" • ")
-            append(makeTimeString(cacheLength * 1000L))
-          }
-        },
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-
-    Spacer(Modifier.height(24.dp))
-
-    Row(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalAlignment = Alignment.CenterVertically
     ) {
-      TextButton(
+      Button(
         onClick = {
           playerConnection.playQueue(
             ListQueue(
@@ -531,28 +595,36 @@ private fun CachePlaylistHeader(
             )
           )
         },
-        modifier = Modifier.weight(1f).height(48.dp),
-        shape = androidx.compose.foundation.shape.CircleShape,
+        shape = RoundedCornerShape(21.dp),
         colors =
-          androidx.compose.material3.ButtonDefaults.textButtonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
-          )
+          ButtonDefaults.buttonColors(
+            containerColor = palette.accent,
+            contentColor = SonanceColors.ObsidianBlack
+          ),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+        modifier = Modifier.height(42.dp).weight(1f).reactiveTouchLoop()
       ) {
-        Icon(
-          painter = painterResource(R.drawable.play),
-          contentDescription = null,
-          modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-          text = stringResource(R.string.play),
-          style = MaterialTheme.typography.labelLarge,
-          fontWeight = FontWeight.Bold
-        )
+        Row(
+          horizontalArrangement = Arrangement.Center,
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Icon(
+            painter = painterResource(R.drawable.play),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = SonanceColors.ObsidianBlack
+          )
+          Spacer(Modifier.width(6.dp))
+          Text(
+            text = stringResource(R.string.play),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = SonanceColors.ObsidianBlack
+          )
+        }
       }
 
-      TextButton(
+      Button(
         onClick = {
           playerConnection.playQueue(
             ListQueue(
@@ -561,27 +633,36 @@ private fun CachePlaylistHeader(
             )
           )
         },
-        modifier = Modifier.weight(1f).height(48.dp),
-        shape = androidx.compose.foundation.shape.CircleShape,
+        shape = RoundedCornerShape(21.dp),
+        border = BorderStroke(0.5.dp, palette.border),
         colors =
-          androidx.compose.material3.ButtonDefaults.textButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-          )
+          ButtonDefaults.buttonColors(
+            containerColor = palette.card,
+            contentColor = palette.textHigh
+          ),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+        modifier = Modifier.height(42.dp).weight(1f).reactiveTouchLoop()
       ) {
-        Icon(
-          painter = painterResource(R.drawable.shuffle),
-          contentDescription = null,
-          modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-          text = stringResource(R.string.shuffle),
-          style = MaterialTheme.typography.labelLarge,
-          fontWeight = FontWeight.Bold,
-          maxLines = 1,
-          overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-        )
+        Row(
+          horizontalArrangement = Arrangement.Center,
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Icon(
+            painter = painterResource(R.drawable.shuffle),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = palette.textHigh
+          )
+          Spacer(Modifier.width(6.dp))
+          Text(
+            text = stringResource(R.string.shuffle),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = palette.textHigh,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+          )
+        }
       }
 
       Surface(
@@ -609,43 +690,20 @@ private fun CachePlaylistHeader(
             )
           }
         },
-        shape = androidx.compose.foundation.shape.CircleShape,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier.size(48.dp)
+        shape = CircleShape,
+        color = palette.card,
+        border = BorderStroke(0.5.dp, palette.border),
+        modifier = Modifier.size(42.dp).reactiveTouchLoop()
       ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
           Icon(
             painter = painterResource(R.drawable.more_vert),
             contentDescription = null,
-            modifier = Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
+            modifier = Modifier.size(18.dp),
+            tint = palette.textHigh
           )
         }
       }
-    }
-
-    Spacer(Modifier.height(24.dp))
-
-    val staticDescription =
-      remember(songs.size, cacheLength) {
-        val name = context.getString(R.string.cached_playlist)
-        val trackCountText =
-          context.resources.getQuantityString(R.plurals.n_song, songs.size, songs.size)
-        "$name is your local collection of cached tracks, featuring $trackCountText.${
-                if (cacheLength > 0) " Combined duration is ${makeTimeString(cacheLength * 1000L)}." else ""
-            } These songs are stored on your device for quick access."
-      }
-
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-      Text(
-        text = stringResource(R.string.about_album),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(bottom = 8.dp)
-      )
-
-      ExpandableText(text = staticDescription, runs = null, collapsedMaxLines = 3)
     }
   }
 }

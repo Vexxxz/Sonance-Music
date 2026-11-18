@@ -4,6 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -39,6 +42,12 @@ import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
 import echo.music.iad1tya.db.entities.Song
 import echo.music.iad1tya.ui.component.IconButton
+import echo.music.iad1tya.ui.component.SonanceCard
+import echo.music.iad1tya.ui.component.SonanceDivider
+import echo.music.iad1tya.ui.component.SonanceNavRow
+import echo.music.iad1tya.ui.component.SonanceSectionHeader
+import echo.music.iad1tya.ui.theme.LocalSonancePalette
+import echo.music.iad1tya.ui.theme.SonanceColors
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
 import echo.music.iad1tya.ui.menu.AddToPlaylistDialogOnline
@@ -125,101 +134,119 @@ fun BackupAndRestore(
       }
     }
 
-  var currentScreen by rememberSaveable { mutableStateOf(BackupSubScreen.MAIN) }
+  val scrollState = rememberScrollState()
+  val palette = LocalSonancePalette.current
 
-  BackHandler(enabled = currentScreen != BackupSubScreen.MAIN) {
-    currentScreen = BackupSubScreen.MAIN
-  }
-
-  Crossfade(targetState = currentScreen, label = "BackupSubScreen") { screen ->
+  androidx.compose.material3.Scaffold(
+    modifier = Modifier.fillMaxSize(),
+    containerColor = palette.background,
+    contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+    topBar = {
+      TopAppBar(
+        title = {
+          Text(
+            text = stringResource(R.string.backup_restore),
+            style = MaterialTheme.typography.titleLarge.copy(
+              fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+              letterSpacing = 0.5.sp
+            ),
+            color = palette.textHigh
+          )
+        },
+        navigationIcon = {
+          IconButton(
+            onClick = navController::navigateUp,
+            onLongClick = navController::backToMain,
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.arrow_back),
+              contentDescription = "Kembali",
+              tint = palette.textHigh
+            )
+          }
+        },
+        colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+          containerColor = palette.background,
+          scrolledContainerColor = palette.surface,
+        ),
+        scrollBehavior = scrollBehavior
+      )
+    }
+  ) { paddingValues ->
     Column(
-      Modifier.windowInsetsPadding(
+      modifier = Modifier
+        .fillMaxSize()
+        .windowInsetsPadding(
           LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal)
         )
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = 16.dp)
+        .verticalScroll(scrollState)
+        .padding(
+          start = 16.dp,
+          top = paddingValues.calculateTopPadding() + 8.dp,
+          end = 16.dp,
+          bottom = 48.dp
+        ),
+      verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)
     ) {
-      Spacer(
-        Modifier.windowInsetsPadding(
-          LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Top)
+      SonanceSectionHeader("Pencadangan Data")
+      SonanceCard {
+        SonanceNavRow(
+          icon = painterResource(R.drawable.backup),
+          title = "Cadangkan Data Lokal",
+          subtitle = "Buat arsip cadangan zip dari pustaka musik dan preferensi",
+          onClick = {
+            val formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
+            backupLauncher.launchSafely(
+              "${context.getString(R.string.app_name)}_${LocalDateTime.now().format(formatter)}.backup",
+              context
+            )
+          }
         )
-      )
+      }
 
-      when (screen) {
-        BackupSubScreen.MAIN -> {
-
-          Spacer(modifier = Modifier.height(16.dp))
-
-          Material3SettingsGroup(
-            items =
-              listOf(
-                Material3SettingsItem(
-                  title = { Text("Local Backup") },
-                  description = { Text("Create a manual zip backup of your data") },
-                  icon = painterResource(R.drawable.backup),
-                  onClick = {
-                    val formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
-                    backupLauncher.launchSafely(
-                      "${context.getString(R.string.app_name)}_${
-                                            LocalDateTime.now().format(formatter)
-                                        }.backup",
-                      context
-                    )
-                  }
-                ),
-                Material3SettingsItem(
-                  title = { Text("Import") },
-                  description = { Text("Restore data from backups or other sources") },
-                  icon = painterResource(R.drawable.restore),
-                  onClick = { currentScreen = BackupSubScreen.IMPORT }
-                ),
-                Material3SettingsItem(
-                  title = { Text("Import from Spotify") },
-                  description = { Text(stringResource(R.string.spotify_import_desc)) },
-                  icon = painterResource(R.drawable.ic_spotify),
-                  onClick = { navController.navigate("settings/spotify_import") }
-                )
-              )
-          )
-        }
-        BackupSubScreen.IMPORT -> {
-
-          Spacer(modifier = Modifier.height(16.dp))
-
-          Material3SettingsGroup(
-            title = "Import Data",
-            items =
-              listOf(
-                Material3SettingsItem(
-                  title = { Text("Import from local file") },
-                  icon = painterResource(R.drawable.restore),
-                  onClick = {
-                    restoreLauncher.launchSafely(arrayOf("application/octet-stream"), context)
-                  }
-                ),
-                Material3SettingsItem(
-                  title = { Text("Import 'm3u' Playlist") },
-                  icon = painterResource(R.drawable.playlist_add),
-                  onClick = { importM3uLauncherOnline.launchSafely(arrayOf("audio/*"), context) }
-                ),
-                Material3SettingsItem(
-                  title = { Text("Import 'csv' Playlist") },
-                  icon = painterResource(R.drawable.playlist_add),
-                  onClick = {
-                    importPlaylistFromCsv.launchSafely(
-                      arrayOf(
-                        "text/csv",
-                        "text/comma-separated-values",
-                        "application/csv",
-                        "text/plain"
-                      ),
-                      context
-                    )
-                  }
-                )
-              )
-          )
-        }
+      SonanceSectionHeader("Pemulihan dan Impor Data")
+      SonanceCard {
+        SonanceNavRow(
+          icon = painterResource(R.drawable.restore),
+          title = "Pulihkan dari File Lokal",
+          subtitle = "Pulihkan pustaka dari berkas cadangan .backup",
+          onClick = {
+            restoreLauncher.launchSafely(arrayOf("application/octet-stream"), context)
+          }
+        )
+        SonanceDivider()
+        SonanceNavRow(
+          icon = painterResource(R.drawable.playlist_add),
+          title = "Impor Playlist M3U",
+          subtitle = "Muat daftar putar dari berkas format .m3u",
+          onClick = {
+            importM3uLauncherOnline.launchSafely(arrayOf("audio/*"), context)
+          }
+        )
+        SonanceDivider()
+        SonanceNavRow(
+          icon = painterResource(R.drawable.playlist_add),
+          title = "Impor Playlist CSV",
+          subtitle = "Petakan kolom dan impor berkas daftar putar .csv",
+          onClick = {
+            importPlaylistFromCsv.launchSafely(
+              arrayOf(
+                "text/csv",
+                "text/comma-separated-values",
+                "application/csv",
+                "text/plain"
+              ),
+              context
+            )
+          }
+        )
+        SonanceDivider()
+        SonanceNavRow(
+          icon = painterResource(R.drawable.ic_spotify),
+          title = "Impor dari Spotify",
+          subtitle = stringResource(R.string.spotify_import_desc),
+          onClick = { navController.navigate("settings/spotify_import") }
+        )
       }
 
       Spacer(
@@ -229,32 +256,6 @@ fun BackupAndRestore(
       )
     }
   }
-  val titleRes =
-    when (currentScreen) {
-      BackupSubScreen.MAIN -> stringResource(R.string.backup_restore)
-      BackupSubScreen.IMPORT -> "Import"
-    }
-
-  TopAppBar(
-    title = { Text(titleRes) },
-    navigationIcon = {
-      IconButton(
-        onClick = {
-          if (currentScreen != BackupSubScreen.MAIN) {
-            currentScreen = BackupSubScreen.MAIN
-          } else {
-            navController.navigateUp()
-          }
-        },
-        onLongClick = navController::backToMain,
-      ) {
-        Icon(
-          painterResource(R.drawable.arrow_back),
-          contentDescription = null,
-        )
-      }
-    }
-  )
 
   AddToPlaylistDialogOnline(
     isVisible = showChoosePlaylistDialogOnline,

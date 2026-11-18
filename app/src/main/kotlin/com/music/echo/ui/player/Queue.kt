@@ -135,6 +135,14 @@ import echo.music.iad1tya.ui.component.DefaultDialog
 import echo.music.iad1tya.ui.component.LocalBottomSheetPageState
 import echo.music.iad1tya.ui.component.LocalMenuState
 import echo.music.iad1tya.ui.component.MediaMetadataListItem
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import echo.music.iad1tya.ui.theme.LocalSonancePalette
+import echo.music.iad1tya.ui.component.reactiveTouchLoop
+import com.music.echo.ui.player.SonancePlayerMenuSheet
+import com.music.echo.ui.player.SonanceNowPlayingDeckCard
+import com.music.echo.ui.player.SonanceQueueTrackItem
+import com.music.echo.ui.player.SonanceAutomixTrackItem
 import echo.music.iad1tya.ui.menu.PlayerMenu
 import echo.music.iad1tya.ui.menu.QueueMenu
 import echo.music.iad1tya.ui.menu.SelectionMediaMetadataMenu
@@ -236,6 +244,7 @@ fun Queue(
       ?: remember { mutableStateOf(false) }
 
   val playerConnection = LocalPlayerConnection.current ?: return
+  val palette = LocalSonancePalette.current
   val isPlaying by playerConnection.isEffectivelyPlaying.collectAsState()
   val repeatMode by playerConnection.repeatMode.collectAsState()
 
@@ -282,8 +291,7 @@ fun Queue(
 
   var locked by rememberPreference(QueueEditLockKey, defaultValue = false)
 
-  val (useNewPlayerDesign, onUseNewPlayerDesignChange) =
-    rememberPreference(UseNewPlayerDesignKey, defaultValue = true)
+  val useNewPlayerDesign = true
   val (showCommentButton) = rememberPreference(ShowCommentButtonKey, defaultValue = false)
 
   val coroutineScope = rememberCoroutineScope()
@@ -325,158 +333,147 @@ fun Queue(
       if (useNewPlayerDesign) {
 
         Row(
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
           verticalAlignment = Alignment.CenterVertically,
           modifier =
             Modifier.fillMaxWidth()
-              .padding(horizontal = 30.dp, vertical = 12.dp)
+              .padding(horizontal = 24.dp, vertical = 10.dp)
               .windowInsetsPadding(
                 WindowInsets.systemBars.only(
                   WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
                 ),
               ),
         ) {
-          val buttonSize = 42.dp
-          val iconSize = 24.dp
-          val queueShape =
-            RoundedCornerShape(
-              topStart = 50.dp,
-              bottomStart = 50.dp,
-              topEnd = 3.dp,
-              bottomEnd = 3.dp
-            )
-          val middleShape = RoundedCornerShape(3.dp)
-          val repeatShape =
-            RoundedCornerShape(
-              topStart = 3.dp,
-              bottomStart = 3.dp,
-              topEnd = 50.dp,
-              bottomEnd = 50.dp
-            )
+          val dockButtonShape = RoundedCornerShape(14.dp)
 
-          PlayerQueueButton(
-            icon = R.drawable.queue_music,
-            onClick = { state.expandSoft() },
-            isActive = false,
-            shape = queueShape,
-            modifier = Modifier.size(buttonSize),
-            textButtonColor = textButtonColor,
-            iconButtonColor = iconButtonColor,
-            iconSize = iconSize,
-            textBackgroundColor = TextBackgroundColor,
-            playerBackground = playerBackground
-          )
-
-          PlayerQueueButton(
-            icon = R.drawable.bedtime,
-            onClick = {
-              if (sleepTimerEnabled) {
-                playerConnection.service.sleepTimer.clear()
-              } else {
-                showSleepTimerDialog = true
-              }
-            },
-            isActive = sleepTimerEnabled,
-            enabled = !isListenTogetherGuest,
-            shape = middleShape,
-            modifier = Modifier.size(buttonSize),
-            textButtonColor = textButtonColor,
-            iconButtonColor = iconButtonColor,
-            text = if (sleepTimerEnabled) makeTimeString(sleepTimerTimeLeft) else null,
-            iconSize = iconSize,
-            textBackgroundColor = TextBackgroundColor,
-            playerBackground = playerBackground
-          )
-
-          PlayerQueueButton(
-            icon = R.drawable.lyrics,
-            onClick = { onToggleLyrics() },
-            isActive = showInlineLyrics,
-            shape = middleShape,
-            modifier = Modifier.size(buttonSize),
-            textButtonColor = textButtonColor,
-            iconButtonColor = iconButtonColor,
-            iconSize = iconSize,
-            textBackgroundColor = TextBackgroundColor,
-            playerBackground = playerBackground
-          )
-
-          if (showCommentButton) {
-            PlayerQueueButton(
-              icon = R.drawable.chat_msg,
-              onClick = { showCommentSheet = true },
-              isActive = showCommentSheet,
-              shape = middleShape,
-              modifier = Modifier.size(buttonSize),
-              textButtonColor = textButtonColor,
-              iconButtonColor = iconButtonColor,
-              iconSize = iconSize,
-              textBackgroundColor = TextBackgroundColor,
-              playerBackground = playerBackground
+          // 1. Queue Button
+          Box(
+            modifier =
+              Modifier.size(42.dp)
+                .clip(dockButtonShape)
+                .background(palette.elevated)
+                .border(1.dp, palette.border, dockButtonShape)
+                .reactiveTouchLoop(accentColor = palette.accent)
+                .clickable { state.expandSoft() },
+            contentAlignment = Alignment.Center
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.queue_music),
+              contentDescription = stringResource(R.string.queue),
+              tint = palette.textHigh,
+              modifier = Modifier.size(20.dp)
             )
           }
 
-          val shuffleModeEnabledInside by playerConnection.shuffleModeEnabled.collectAsState()
-          PlayerQueueButton(
-            icon = R.drawable.shuffle,
-            onClick = { playerConnection.player.shuffleModeEnabled = !shuffleModeEnabledInside },
-            isActive = shuffleModeEnabledInside,
-            enabled = !isListenTogetherGuest,
-            shape = middleShape,
-            modifier = Modifier.size(buttonSize),
-            textButtonColor = textButtonColor,
-            iconButtonColor = iconButtonColor,
-            iconSize = iconSize,
-            textBackgroundColor = TextBackgroundColor,
-            playerBackground = playerBackground
-          )
+          // 2. Sleep Timer Button
+          Box(
+            modifier =
+              Modifier.height(42.dp)
+                .then(if (sleepTimerEnabled) Modifier.padding(horizontal = 4.dp) else Modifier.width(42.dp))
+                .clip(dockButtonShape)
+                .background(if (sleepTimerEnabled) palette.accent.copy(alpha = 0.18f) else palette.elevated)
+                .border(1.dp, if (sleepTimerEnabled) palette.accent else palette.border, dockButtonShape)
+                .reactiveTouchLoop(accentColor = palette.accent)
+                .clickable(enabled = !isListenTogetherGuest) {
+                  if (sleepTimerEnabled) {
+                    playerConnection.service.sleepTimer.clear()
+                  } else {
+                    showSleepTimerDialog = true
+                  }
+                }
+                .padding(horizontal = if (sleepTimerEnabled) 10.dp else 0.dp),
+            contentAlignment = Alignment.Center
+          ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+              Icon(
+                painter = painterResource(R.drawable.bedtime),
+                contentDescription = stringResource(R.string.sleep_timer),
+                tint = if (sleepTimerEnabled) palette.accent else palette.textHigh,
+                modifier = Modifier.size(18.dp)
+              )
+              if (sleepTimerEnabled) {
+                Text(
+                  text = makeTimeString(sleepTimerTimeLeft),
+                  fontSize = 11.sp,
+                  fontWeight = FontWeight.Bold,
+                  color = palette.accent
+                )
+              }
+            }
+          }
 
-          PlayerQueueButton(
-            icon =
-              when (repeatMode) {
-                Player.REPEAT_MODE_ALL -> R.drawable.repeat
-                Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
-                else -> R.drawable.repeat
-              },
-            onClick = { playerConnection.player.toggleRepeatMode() },
-            isActive = repeatMode != Player.REPEAT_MODE_OFF,
-            enabled = !isListenTogetherGuest,
-            shape = repeatShape,
-            modifier = Modifier.size(buttonSize),
-            textButtonColor = textButtonColor,
-            iconButtonColor = iconButtonColor,
-            iconSize = iconSize,
-            textBackgroundColor = TextBackgroundColor,
-            playerBackground = playerBackground
-          )
+          // 3. Lyrics Button
+          Box(
+            modifier =
+              Modifier.size(42.dp)
+                .clip(dockButtonShape)
+                .background(if (showInlineLyrics) palette.accent.copy(alpha = 0.18f) else palette.elevated)
+                .border(1.dp, if (showInlineLyrics) palette.accent else palette.border, dockButtonShape)
+                .reactiveTouchLoop(accentColor = palette.accent)
+                .clickable { onToggleLyrics() },
+            contentAlignment = Alignment.Center
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.lyrics),
+              contentDescription = stringResource(R.string.lyrics),
+              tint = if (showInlineLyrics) palette.accent else palette.textHigh,
+              modifier = Modifier.size(20.dp)
+            )
+          }
+
+          if (showCommentButton) {
+            Box(
+              modifier =
+                Modifier.size(42.dp)
+                  .clip(dockButtonShape)
+                  .background(if (showCommentSheet) palette.accent.copy(alpha = 0.18f) else palette.elevated)
+                  .border(1.dp, if (showCommentSheet) palette.accent else palette.border, dockButtonShape)
+                  .reactiveTouchLoop(accentColor = palette.accent)
+                  .clickable { showCommentSheet = true },
+              contentAlignment = Alignment.Center
+            ) {
+              Icon(
+                painter = painterResource(R.drawable.chat_msg),
+                contentDescription = null,
+                tint = if (showCommentSheet) palette.accent else palette.textHigh,
+                modifier = Modifier.size(20.dp)
+              )
+            }
+          }
 
           Spacer(modifier = Modifier.weight(1f))
 
+          // 4. Bespoke 3-Dots Action Button
           Box(
             modifier =
-              Modifier.size(buttonSize).clip(CircleShape).background(textButtonColor).clickable {
-                menuState.show {
-                  PlayerMenu(
-                    mediaMetadata = mediaMetadata,
-                    navController = navController,
-                    playerBottomSheetState = playerBottomSheetState,
-                    isQueueLocked = locked,
-                    inSelectMode = inSelectMode,
-                    onShowDetailsDialog = {
-                      mediaMetadata?.id?.let { bottomSheetPageState.show { ShowMediaInfo(it) } }
-                    },
-                    onClearQueue = { showClearQueueDialog = true },
-                    onDismiss = menuState::dismiss
-                  )
-                }
-              },
+              Modifier.size(42.dp)
+                .clip(CircleShape)
+                .background(palette.elevated)
+                .border(1.dp, palette.borderHighlight, CircleShape)
+                .reactiveTouchLoop(accentColor = palette.accent)
+                .clickable {
+                  menuState.show {
+                    SonancePlayerMenuSheet(
+                      mediaMetadata = mediaMetadata,
+                      navController = navController,
+                      playerBottomSheetState = playerBottomSheetState,
+                      isQueueLocked = locked,
+                      inSelectMode = inSelectMode,
+                      onShowDetailsDialog = {
+                        mediaMetadata?.id?.let { bottomSheetPageState.show { ShowMediaInfo(it) } }
+                      },
+                      onClearQueue = { showClearQueueDialog = true },
+                      onDismiss = menuState::dismiss
+                    )
+                  }
+                },
             contentAlignment = Alignment.Center
           ) {
             Icon(
               painter = painterResource(id = R.drawable.more_vert),
               contentDescription = null,
-              modifier = Modifier.size(iconSize),
-              tint = iconButtonColor
+              modifier = Modifier.size(20.dp),
+              tint = palette.accent
             )
           }
         }
@@ -746,277 +743,138 @@ fun Queue(
               WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
             ),
       ) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
-        ) {
-          AsyncImage(
-            model = mediaMetadata?.thumbnailUrl,
-            contentDescription = null,
-            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp))
-          )
-
-          Spacer(Modifier.width(12.dp))
-
-          Column(modifier = Modifier.weight(1f)) {
-            Text(
-              text = mediaMetadata?.title.orEmpty(),
-              style = MaterialTheme.typography.titleMedium,
-              fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-              text = mediaMetadata?.artists?.joinToString { it.name }.orEmpty(),
-              style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.secondary,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-          }
-
-          val likeDescription =
-            if (currentSong?.song?.liked == true) stringResource(R.string.action_remove_like)
-            else stringResource(R.string.action_like)
-          TooltipBox(
-            positionProvider =
-              TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-            tooltip = { PlainTooltip { Text(likeDescription) } },
-            state = rememberTooltipState(),
-          ) {
-            FilledTonalIconButton(
-              onClick = playerConnection::toggleLike,
-              modifier = Modifier.padding(end = 8.dp)
-            ) {
-              Icon(
-                painter =
-                  painterResource(
-                    if (currentSong?.song?.liked == true) R.drawable.favorite
-                    else R.drawable.favorite_border
-                  ),
-                contentDescription = likeDescription,
-                tint =
-                  if (currentSong?.song?.liked == true) MaterialTheme.colorScheme.error
-                  else LocalContentColor.current
+        // 1. Studio Now Playing Deck Card
+        SonanceNowPlayingDeckCard(
+          mediaMetadata = mediaMetadata,
+          isPlaying = isPlaying,
+          isLiked = currentSong?.song?.liked == true,
+          isLocked = locked,
+          onToggleLike = playerConnection::toggleLike,
+          onToggleLock = { locked = !locked },
+          onMoreOptions = {
+            menuState.show {
+              SonancePlayerMenuSheet(
+                mediaMetadata = mediaMetadata,
+                navController = navController,
+                playerBottomSheetState = playerBottomSheetState,
+                isQueueLocked = locked,
+                inSelectMode = inSelectMode,
+                onShowDetailsDialog = {
+                  mediaMetadata?.id?.let { bottomSheetPageState.show { ShowMediaInfo(it) } }
+                },
+                onClearQueue = { showClearQueueDialog = true },
+                onDismiss = menuState::dismiss
               )
             }
-          }
+          },
+          modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+        )
 
-          val lockDescription =
-            if (locked) stringResource(R.string.unlock_queue)
-            else stringResource(R.string.lock_queue)
-          TooltipBox(
-            positionProvider =
-              TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-            tooltip = { PlainTooltip { Text(lockDescription) } },
-            state = rememberTooltipState(),
-          ) {
-            FilledTonalIconButton(
-              onClick = { locked = !locked },
-              modifier = Modifier.padding(end = 8.dp)
-            ) {
-              Icon(
-                painter = painterResource(if (locked) R.drawable.lock else R.drawable.lock_open),
-                contentDescription = lockDescription,
-              )
-            }
-          }
-
-          val moreDescription = stringResource(R.string.more_options)
-          TooltipBox(
-            positionProvider =
-              TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-            tooltip = { PlainTooltip { Text(moreDescription) } },
-            state = rememberTooltipState(),
-          ) {
-            FilledTonalIconButton(
-              onClick = {
-                menuState.show {
-                  PlayerMenu(
-                    mediaMetadata = mediaMetadata,
-                    navController = navController,
-                    playerBottomSheetState = playerBottomSheetState,
-                    isQueueLocked = locked,
-                    inSelectMode = inSelectMode,
-                    onShowDetailsDialog = {
-                      mediaMetadata?.id?.let { bottomSheetPageState.show { ShowMediaInfo(it) } }
-                    },
-                    onClearQueue = { showClearQueueDialog = true },
-                    onDismiss = menuState::dismiss
-                  )
-                }
-              }
-            ) {
-              Icon(
-                painter = painterResource(R.drawable.more_vert),
-                contentDescription = moreDescription,
-              )
-            }
-          }
-        }
-
-        Row(
-          modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          ToggleButton(
-            checked = shuffleModeEnabled,
-            onCheckedChange = { playerConnection.player.shuffleModeEnabled = it },
-            enabled = !isListenTogetherGuest,
-            shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-            colors =
-              ToggleButtonDefaults.toggleButtonColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-              ),
-            modifier = Modifier.weight(1f).height(56.dp),
-          ) {
-            Icon(
-              painter = painterResource(R.drawable.shuffle),
-              contentDescription = null,
-              modifier = Modifier.size(22.dp)
-            )
-            Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
-            Text(
-              text = stringResource(R.string.shuffle),
-              style = MaterialTheme.typography.labelMedium,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis
-            )
-          }
-
-          ToggleButton(
-            checked = repeatMode != Player.REPEAT_MODE_OFF,
-            onCheckedChange = { playerConnection.player.toggleRepeatMode() },
-            enabled = !isListenTogetherGuest,
-            shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
-            colors =
-              ToggleButtonDefaults.toggleButtonColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-              ),
-            modifier = Modifier.weight(1f).height(56.dp),
-          ) {
-            Icon(
-              painter =
-                painterResource(
-                  when (repeatMode) {
-                    Player.REPEAT_MODE_ALL -> R.drawable.repeat
-                    Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
-                    else -> R.drawable.repeat
-                  }
-                ),
-              contentDescription = null,
-              modifier = Modifier.size(22.dp)
-            )
-            Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
-            Text(
-              text = stringResource(R.string.repeat),
-              style = MaterialTheme.typography.labelMedium,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis
-            )
-          }
-
-          ToggleButton(
-            checked = false,
-            onCheckedChange = {
-              Toast.makeText(
-                  context,
-                  context.getString(R.string.starting_radio),
-                  Toast.LENGTH_SHORT
-                )
-                .show()
-              playerConnection.startRadioSeamlessly()
-            },
-            enabled = !isListenTogetherGuest,
-            shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-            colors =
-              ToggleButtonDefaults.toggleButtonColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-              ),
-            modifier = Modifier.weight(1f).height(56.dp),
-          ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-              Icon(
-                painter = painterResource(R.drawable.radio),
-                contentDescription = null,
-                modifier = Modifier.size(22.dp)
-              )
-              Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
-              Text(
-                text = stringResource(R.string.start_an_radio),
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-              )
-            }
-          }
-        }
-
+        // 2. Queue Header & Utility Bar
         Row(
           horizontalArrangement = Arrangement.SpaceBetween,
           verticalAlignment = Alignment.CenterVertically,
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
         ) {
-          Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+          ) {
             Text(
-              text = stringResource(R.string.continue_playing),
-              style = MaterialTheme.typography.titleMedium,
-              color = MaterialTheme.colorScheme.onSurface
+              text = "UP NEXT",
+              fontSize = 13.sp,
+              fontWeight = FontWeight.Bold,
+              fontFamily = FontFamily.Monospace,
+              color = palette.textHigh,
+              letterSpacing = 1.sp
             )
-            Text(
-              text = stringResource(R.string.next_in_queue),
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Box(
+              modifier =
+                Modifier.clip(RoundedCornerShape(6.dp))
+                  .background(palette.elevated)
+                  .border(1.dp, palette.border, RoundedCornerShape(6.dp))
+                  .padding(horizontal = 6.dp, vertical = 2.dp)
+            ) {
+              Text(
+                text = "${queueWindows.size} • ${makeTimeString(queueLength * 1000L)}",
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+                color = palette.textMedium
+              )
+            }
           }
 
           Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
           ) {
-            Column(
-              horizontalAlignment = Alignment.End,
-              verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-              Text(
-                text = pluralStringResource(R.plurals.n_song, queueWindows.size, queueWindows.size),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-              )
-              Text(
-                text = makeTimeString(queueLength * 1000L),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-              )
+            // Radio button
+            if (!isListenTogetherGuest) {
+              Box(
+                modifier =
+                  Modifier.height(30.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(palette.elevated)
+                    .border(1.dp, palette.border, RoundedCornerShape(8.dp))
+                    .clickable {
+                      Toast.makeText(
+                        context,
+                        context.getString(R.string.starting_radio),
+                        Toast.LENGTH_SHORT
+                      ).show()
+                      playerConnection.startRadioSeamlessly()
+                    }
+                    .padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center
+              ) {
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                  Icon(
+                    painter = painterResource(R.drawable.radio),
+                    contentDescription = null,
+                    tint = palette.accent,
+                    modifier = Modifier.size(14.dp)
+                  )
+                  Text(
+                    text = "Radio",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = palette.textHigh
+                  )
+                }
+              }
             }
 
-            val hasUpcomingSongs =
-              currentWindowIndex != -1 && currentWindowIndex < queueWindows.lastIndex
+            // Clear button
+            val hasUpcomingSongs = currentWindowIndex != -1 && currentWindowIndex < queueWindows.lastIndex
             if (!locked && !isListenTogetherGuest && !inSelectMode && hasUpcomingSongs) {
-              TooltipBox(
-                positionProvider =
-                  TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                tooltip = { PlainTooltip { Text(stringResource(R.string.clear_queue)) } },
-                state = rememberTooltipState(),
+              Box(
+                modifier =
+                  Modifier.height(30.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(palette.elevated)
+                    .border(1.dp, palette.border, RoundedCornerShape(8.dp))
+                    .clickable { showClearQueueDialog = true }
+                    .padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center
               ) {
-                FilledTonalIconButton(
-                  onClick = { showClearQueueDialog = true },
-                  modifier = Modifier.size(36.dp)
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                   Icon(
                     painter = painterResource(R.drawable.clear_all),
-                    contentDescription = stringResource(R.string.clear_queue),
-                    modifier = Modifier.size(20.dp)
+                    contentDescription = null,
+                    tint = palette.textMedium,
+                    modifier = Modifier.size(14.dp)
+                  )
+                  Text(
+                    text = "Clear",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = palette.textMedium
                   )
                 }
               }
@@ -1175,100 +1033,77 @@ fun Queue(
               val content: @Composable () -> Unit = {
                 Row(
                   horizontalArrangement = Arrangement.Center,
-                  modifier = Modifier.animateItem(),
+                  modifier = Modifier.animateItem().padding(horizontal = 14.dp, vertical = 3.dp),
                 ) {
-                  MediaMetadataListItem(
+                  SonanceQueueTrackItem(
+                    index = index,
                     mediaMetadata = window.mediaItem.metadata!!,
-                    isSelected = false,
                     isActive = isActive,
                     isPlaying = isPlaying && isActive,
-                    shape = listItemShape(index, mutableQueueWindows.size),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    verticalPadding = 0.dp,
-                    trailingContent = {
+                    isLocked = locked,
+                    onClick = {
+                      if (inSelectMode) {
+                        onCheckedChange(window.mediaItem.mediaId !in selection)
+                      } else if (!isListenTogetherGuest) {
+                        if (index == currentWindowIndex) {
+                          if (isCasting) {
+                            if (castIsPlaying) castHandler?.pause() else castHandler?.play()
+                          } else {
+                            playerConnection.togglePlayPause()
+                          }
+                        } else {
+                          if (isCasting) {
+                            val mediaId = window.mediaItem.mediaId
+                            val navigated = castHandler?.navigateToMediaIfInQueue(mediaId) ?: false
+                            if (!navigated) {
+                              playerConnection.player.seekToDefaultPosition(window.firstPeriodIndex)
+                            }
+                          } else {
+                            playerConnection.player.seekToDefaultPosition(window.firstPeriodIndex)
+                            playerConnection.player.playWhenReady = true
+                          }
+                        }
+                      }
+                    },
+                    onLongClick = {
+                      if (!inSelectMode) {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        inSelectMode = true
+                        onCheckedChange(true)
+                      }
+                    },
+                    onMoreClick = {
+                      if (inSelectMode) {
+                        onCheckedChange(window.mediaItem.mediaId !in selection)
+                      } else if (!isListenTogetherGuest) {
+                        menuState.show {
+                          QueueMenu(
+                            mediaMetadata = window.mediaItem.metadata!!,
+                            navController = navController,
+                            playerBottomSheetState = playerBottomSheetState,
+                            onShowDetailsDialog = {
+                              window.mediaItem.mediaId.let { bottomSheetPageState.show { ShowMediaInfo(it) } }
+                            },
+                            onDismiss = menuState::dismiss,
+                          )
+                        }
+                      }
+                    },
+                    trailingHandle = {
                       if (inSelectMode) {
                         Checkbox(
                           checked = window.mediaItem.mediaId in selection,
                           onCheckedChange = onCheckedChange
                         )
-                      } else {
-                        if (!isListenTogetherGuest) {
-                          IconButton(
-                            onClick = {
-                              menuState.show {
-                                QueueMenu(
-                                  mediaMetadata = window.mediaItem.metadata!!,
-                                  navController = navController,
-                                  playerBottomSheetState = playerBottomSheetState,
-                                  onShowDetailsDialog = {
-                                    window.mediaItem.mediaId.let {
-                                      bottomSheetPageState.show { ShowMediaInfo(it) }
-                                    }
-                                  },
-                                  onDismiss = menuState::dismiss,
-                                )
-                              }
-                            }
-                          ) {
-                            Icon(
-                              painter = painterResource(R.drawable.more_vert),
-                              contentDescription = null,
-                            )
-                          }
-                        }
-                        if (!locked && !isListenTogetherGuest) {
-                          Icon(
-                            painter = painterResource(R.drawable.drag_handle),
-                            contentDescription = null,
-                            modifier = Modifier.draggableHandle().padding(12.dp)
-                          )
-                        }
+                      } else if (!locked && !isListenTogetherGuest) {
+                        Icon(
+                          painter = painterResource(R.drawable.drag_handle),
+                          contentDescription = null,
+                          tint = palette.textMedium,
+                          modifier = Modifier.draggableHandle().padding(horizontal = 6.dp, vertical = 6.dp)
+                        )
                       }
-                    },
-                    modifier =
-                      Modifier.fillMaxWidth()
-                        .combinedClickable(
-                          onClick = {
-                            if (inSelectMode) {
-                              onCheckedChange(window.mediaItem.mediaId !in selection)
-                            } else if (!isListenTogetherGuest) {
-                              if (index == currentWindowIndex) {
-                                if (isCasting) {
-                                  if (castIsPlaying) {
-                                    castHandler?.pause()
-                                  } else {
-                                    castHandler?.play()
-                                  }
-                                } else {
-                                  playerConnection.togglePlayPause()
-                                }
-                              } else {
-                                if (isCasting) {
-                                  val mediaId = window.mediaItem.mediaId
-                                  val navigated =
-                                    castHandler?.navigateToMediaIfInQueue(mediaId) ?: false
-                                  if (!navigated) {
-                                    playerConnection.player.seekToDefaultPosition(
-                                      window.firstPeriodIndex
-                                    )
-                                  }
-                                } else {
-                                  playerConnection.player.seekToDefaultPosition(
-                                    window.firstPeriodIndex,
-                                  )
-                                  playerConnection.player.playWhenReady = true
-                                }
-                              }
-                            }
-                          },
-                          onLongClick = {
-                            if (!inSelectMode) {
-                              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                              inSelectMode = true
-                              onCheckedChange(true)
-                            }
-                          },
-                        ),
+                    }
                   )
                 }
               }
@@ -1288,10 +1123,33 @@ fun Queue(
 
           if (automix.isNotEmpty()) {
             item(key = "automix_divider") {
-              Text(
-                text = stringResource(R.string.similar_content),
-                modifier = Modifier.padding(start = 16.dp),
-              )
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+              ) {
+                Box(
+                  modifier =
+                    Modifier.clip(RoundedCornerShape(4.dp))
+                      .background(palette.accent.copy(alpha = 0.18f))
+                      .padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                  Text(
+                    text = "AUTOMIX",
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    color = palette.accent,
+                    letterSpacing = 1.sp
+                  )
+                }
+                Text(
+                  text = stringResource(R.string.similar_content),
+                  fontSize = 13.sp,
+                  fontWeight = FontWeight.SemiBold,
+                  color = palette.textMedium
+                )
+              }
             }
 
             itemsIndexed(
@@ -1300,61 +1158,33 @@ fun Queue(
             ) { index, item ->
               Row(
                 horizontalArrangement = Arrangement.Center,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 3.dp)
               ) {
-                MediaMetadataListItem(
+                SonanceAutomixTrackItem(
                   mediaMetadata = item.metadata!!,
-                  shape = listItemShape(index, automix.size),
-                  color = MaterialTheme.colorScheme.surfaceVariant,
-                  verticalPadding = 0.dp,
-                  trailingContent = {
+                  onPlayNext = {
                     if (!isListenTogetherGuest) {
-                      IconButton(
-                        onClick = {
-                          playerConnection.service.playNextAutomix(
-                            item,
-                            index,
-                          )
-                        },
-                      ) {
-                        Icon(
-                          painter = painterResource(R.drawable.playlist_play),
-                          contentDescription = null,
-                        )
-                      }
-                      IconButton(
-                        onClick = {
-                          playerConnection.service.addToQueueAutomix(
-                            item,
-                            index,
-                          )
-                        },
-                      ) {
-                        Icon(
-                          painter = painterResource(R.drawable.queue_music),
-                          contentDescription = null,
-                        )
-                      }
+                      playerConnection.service.playNextAutomix(item, index)
                     }
                   },
-                  modifier =
-                    Modifier.fillMaxWidth()
-                      .combinedClickable(
-                        onClick = {},
-                        onLongClick = {
-                          menuState.show {
-                            QueueMenu(
-                              mediaMetadata = item.metadata!!,
-                              navController = navController,
-                              playerBottomSheetState = playerBottomSheetState,
-                              onShowDetailsDialog = {
-                                item.mediaId.let { bottomSheetPageState.show { ShowMediaInfo(it) } }
-                              },
-                              onDismiss = menuState::dismiss,
-                            )
-                          }
+                  onAddToQueue = {
+                    if (!isListenTogetherGuest) {
+                      playerConnection.service.addToQueueAutomix(item, index)
+                    }
+                  },
+                  onLongClick = {
+                    menuState.show {
+                      QueueMenu(
+                        mediaMetadata = item.metadata!!,
+                        navController = navController,
+                        playerBottomSheetState = playerBottomSheetState,
+                        onShowDetailsDialog = {
+                          item.mediaId.let { bottomSheetPageState.show { ShowMediaInfo(it) } }
                         },
+                        onDismiss = menuState::dismiss,
                       )
-                      .animateItem(),
+                    }
+                  }
                 )
               }
             }

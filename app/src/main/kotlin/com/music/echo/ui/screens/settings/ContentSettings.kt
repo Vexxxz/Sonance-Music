@@ -122,6 +122,20 @@ import echo.music.iad1tya.lyrics.LyricsProviderRegistry
 import echo.music.iad1tya.ui.component.DraggableLyricsProviderItem
 import echo.music.iad1tya.ui.component.DraggableLyricsProviderList
 import echo.music.iad1tya.ui.component.EnumDialog
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.unit.sp
+import echo.music.iad1tya.ui.component.SonanceCard
+import echo.music.iad1tya.ui.component.SonanceDivider
+import echo.music.iad1tya.ui.component.SonanceNavRow
+import echo.music.iad1tya.ui.component.SonanceSectionHeader
+import echo.music.iad1tya.ui.component.SonanceToggleRow
+import echo.music.iad1tya.ui.theme.LocalSonancePalette
+import echo.music.iad1tya.ui.theme.SonanceColors
+
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
@@ -416,6 +430,21 @@ fun ContentSettings(
       onDismiss = { showAppLanguageDialog = false },
       onSelect = {
         onAppLanguageChange(it)
+        val targetLocale =
+          if (it == SYSTEM_DEFAULT) java.util.Locale.getDefault()
+          else java.util.Locale.forLanguageTag(it)
+        echo.music.iad1tya.utils.setAppLocale(context, targetLocale)
+        try {
+          if (it == SYSTEM_DEFAULT) {
+            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
+              androidx.core.os.LocaleListCompat.getEmptyLocaleList()
+            )
+          } else {
+            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
+              androidx.core.os.LocaleListCompat.forLanguageTags(it)
+            )
+          }
+        } catch (_: Exception) {}
         showAppLanguageDialog = false
       },
       title = stringResource(R.string.app_language),
@@ -654,575 +683,350 @@ fun ContentSettings(
     )
   }
 
-  Column(
-    Modifier.windowInsetsPadding(
-        LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal)
-      )
-      .verticalScroll(scrollState)
-      .padding(horizontal = 16.dp),
-  ) {
-    Spacer(
-      Modifier.windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Top))
-    )
+  val palette = LocalSonancePalette.current
 
-    Spacer(modifier = Modifier.height(16.dp))
-
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = "Privacy",
-      items =
-        listOf(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == "Blocked Artists"),
-            title = { Text("Blocked Artists") },
-            description = { Text("Manage hidden artists") },
-            customIcon = { Icon(Icons.Default.Block, null) },
-            onClick = { navController.navigate("blocked_artists") }
+  Scaffold(
+    modifier = Modifier.fillMaxSize(),
+    containerColor = palette.background,
+    contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    topBar = {
+      TopAppBar(
+        title = {
+          Text(
+            text = stringResource(R.string.content),
+            style = MaterialTheme.typography.titleLarge.copy(
+              fontWeight = FontWeight.Bold,
+              letterSpacing = 0.5.sp
+            ),
+            color = palette.textHigh
           )
-        )
-    )
-
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.general),
-      items =
-        listOf(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == "Force Opus Audio"),
-            icon = painterResource(R.drawable.music_note),
-            title = { Text("Force Opus Audio (itag 251)") },
-            description = {
-              Text(
-                "Force WebM/Opus streaming. Halves data usage and buffers 2x faster, but may lower raw bitrate."
-              )
-            },
-            trailingContent = {
-              Switch(
-                checked = forceOpus,
-                onCheckedChange = onForceOpusChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(id = if (forceOpus) R.drawable.check else R.drawable.close),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                  )
-                },
-              )
-            },
-            onClick = { onForceOpusChange(!forceOpus) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == "Enable HTTP/3 (Cronet)"),
-            icon = painterResource(R.drawable.speed),
-            title = { Text("Enable HTTP/3 (Cronet)") },
-            description = {
-              Text("Use QUIC over UDP for zero-latency streaming (Restart required)")
-            },
-            trailingContent = {
-              Switch(
-                checked = enableCronet,
-                onCheckedChange = onEnableCronetChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (enableCronet) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                  )
-                },
-              )
-            },
-            onClick = { onEnableCronetChange(!enableCronet) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.content_language)),
-            icon = painterResource(R.drawable.language),
-            title = { Text(stringResource(R.string.content_language)) },
-            description = {
-              Text(
-                LanguageCodeToName.getOrElse(contentLanguage) {
-                  stringResource(R.string.system_default)
-                }
-              )
-            },
-            onClick = { showContentLanguageDialog = true }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.content_country)),
-            icon = painterResource(R.drawable.location_on),
-            title = { Text(stringResource(R.string.content_country)) },
-            description = {
-              Text(
-                CountryCodeToName.getOrElse(contentCountry) {
-                  stringResource(R.string.system_default)
-                }
-              )
-            },
-            onClick = { showContentCountryDialog = true }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == "Suggestions Region"),
-            icon = painterResource(R.drawable.globe_location_pin),
-            title = { Text("Suggestions Region") },
-            description = {
-              Text(SuggestionRegionSlugToName.getOrElse(suggestionRegion) { "Global Charts" })
-            },
-            onClick = { showSuggestionSheet = true }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.hide_explicit)),
-            icon = painterResource(R.drawable.explicit),
-            title = { Text(stringResource(R.string.hide_explicit)) },
-            description = { Text(stringResource(R.string.hide_explicit_desc)) },
-            trailingContent = {
-              Switch(
-                checked = hideExplicit,
-                onCheckedChange = onHideExplicitChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (hideExplicit) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onHideExplicitChange(!hideExplicit) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.hide_video_songs)),
-            icon = painterResource(R.drawable.slow_motion_video),
-            title = { Text(stringResource(R.string.hide_video_songs)) },
-            description = { Text(stringResource(R.string.hide_video_songs_desc)) },
-            trailingContent = {
-              Switch(
-                checked = hideVideoSongs,
-                onCheckedChange = onHideVideoSongsChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (hideVideoSongs) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onHideVideoSongsChange(!hideVideoSongs) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.hide_youtube_shorts)),
-            icon = painterResource(R.drawable.hide_image),
-            title = { Text(stringResource(R.string.hide_youtube_shorts)) },
-            description = { Text(stringResource(R.string.hide_youtube_shorts_desc)) },
-            trailingContent = {
-              Switch(
-                checked = hideYoutubeShorts,
-                onCheckedChange = onHideYoutubeShortsChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (hideYoutubeShorts) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onHideYoutubeShortsChange(!hideYoutubeShorts) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.content_sponsor_block)),
-            icon = painterResource(R.drawable.skip_next),
-            title = { Text(stringResource(R.string.content_sponsor_block)) },
-            description = { Text(stringResource(R.string.content_sponsor_block_desc)) },
-            trailingContent = {
-              Switch(
-                checked = sponsorBlockEnabled,
-                onCheckedChange = onSponsorBlockEnabledChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (sponsorBlockEnabled) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onSponsorBlockEnabledChange(!sponsorBlockEnabled) }
-          )
-        )
-    )
-
-    Spacer(modifier = Modifier.height(16.dp))
-
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.album_text),
-      items =
-        listOf(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.show_album_canvas)),
-            icon = painterResource(R.drawable.slow_motion_video),
-            title = { Text(stringResource(R.string.show_album_canvas)) },
-            description = { Text(stringResource(R.string.show_album_canvas_desc)) },
-            trailingContent = {
-              Switch(
-                checked = albumCanvasEnabled,
-                onCheckedChange = onAlbumCanvasEnabledChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (albumCanvasEnabled) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onAlbumCanvasEnabledChange(!albumCanvasEnabled) }
-          )
-        )
-    )
-
-    Spacer(modifier = Modifier.height(16.dp))
-
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.app_language),
-      items =
-        listOf(
-          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.app_language)),
-              icon = painterResource(R.drawable.language),
-              title = { Text(stringResource(R.string.app_language)) },
-              description = { Text(stringResource(R.string.app_language_desc)) },
-              onClick = {
-                context.startActivity(
-                  Intent(
-                    Settings.ACTION_APP_LOCALE_SETTINGS,
-                    "package:${context.packageName}".toUri()
-                  )
-                )
-              }
-            )
-          } else {
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.app_language)),
-              icon = painterResource(R.drawable.language),
-              title = { Text(stringResource(R.string.app_language)) },
-              description = {
-                Text(
-                  LanguageCodeToName.getOrElse(appLanguage) {
-                    stringResource(R.string.system_default)
-                  }
-                )
-              },
-              onClick = { showAppLanguageDialog = true }
+        },
+        navigationIcon = {
+          IconButton(
+            onClick = navController::navigateUp,
+            onLongClick = navController::backToMain,
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.arrow_back),
+              contentDescription = "Kembali",
+              tint = palette.textHigh
             )
           }
-        )
-    )
-
-    Spacer(modifier = Modifier.height(16.dp))
-
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.proxy),
-      items =
-        buildList {
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.network_ip_version)),
-              icon = painterResource(R.drawable.network_node),
-              title = { Text(stringResource(R.string.network_ip_version)) },
-              description = {
-                Text(
-                  when (ipVersion) {
-                    IpVersion.AUTO -> stringResource(R.string.ip_version_auto)
-                    IpVersion.IPV4 -> stringResource(R.string.ip_version_ipv4)
-                    IpVersion.IPV6 -> stringResource(R.string.ip_version_ipv6)
-                  }
-                )
-              },
-              onClick = { showIpVersionDialog = true }
-            )
-          )
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.enable_proxy)),
-              icon = painterResource(R.drawable.wifi_proxy),
-              title = { Text(stringResource(R.string.enable_proxy)) },
-              description = { Text(stringResource(R.string.enable_proxy_desc)) },
-              trailingContent = {
-                Switch(
-                  checked = proxyEnabled,
-                  onCheckedChange = onProxyEnabledChange,
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id = if (proxyEnabled) R.drawable.check else R.drawable.close
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize)
-                    )
-                  }
-                )
-              },
-              onClick = { onProxyEnabledChange(!proxyEnabled) }
-            )
-          )
-          if (proxyEnabled) {
-            add(
-              Material3SettingsItem(
-                isHighlighted = (highlightKey == stringResource(R.string.config_proxy)),
-                icon = painterResource(R.drawable.settings),
-                title = { Text(stringResource(R.string.config_proxy)) },
-                description = { Text(stringResource(R.string.config_proxy_desc)) },
-                onClick = { showProxyConfigurationDialog = true }
-              )
-            )
-          }
-        }
-    )
-
-    Spacer(modifier = Modifier.height(16.dp))
-
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.lyrics),
-      items =
-        listOf(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.lyrics_romanization)),
-            icon = painterResource(R.drawable.language_korean_latin),
-            title = { Text(stringResource(R.string.lyrics_romanization)) },
-            description = { Text(stringResource(R.string.lyrics_romanization_desc)) },
-            trailingContent = {
-              Switch(
-                checked =
-                  lyricsRomanizeJapanese &&
-                    lyricsRomanizeKorean &&
-                    lyricsRomanizeChinese &&
-                    lyricsRomanizeRussian,
-                onCheckedChange = { checked ->
-                  onLyricsRomanizeJapaneseChange(checked)
-                  onLyricsRomanizeKoreanChange(checked)
-                  onLyricsRomanizeChineseChange(checked)
-                  onLyricsRomanizeHindiChange(checked)
-                  onLyricsRomanizePunjabiChange(checked)
-                  onLyricsRomanizeRussianChange(checked)
-                  onLyricsRomanizeUkrainianChange(checked)
-                  onLyricsRomanizeSerbianChange(checked)
-                  onLyricsRomanizeBulgarianChange(checked)
-                  onLyricsRomanizeBelarusianChange(checked)
-                  onLyricsRomanizeKyrgyzChange(checked)
-                  onLyricsRomanizeMacedonianChange(checked)
-                },
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id =
-                          if (lyricsRomanizeJapanese && lyricsRomanizeKorean) R.drawable.check
-                          else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = {
-              val checked =
-                !(lyricsRomanizeJapanese &&
-                  lyricsRomanizeKorean &&
-                  lyricsRomanizeChinese &&
-                  lyricsRomanizeRussian)
-              onLyricsRomanizeJapaneseChange(checked)
-              onLyricsRomanizeKoreanChange(checked)
-              onLyricsRomanizeChineseChange(checked)
-              onLyricsRomanizeHindiChange(checked)
-              onLyricsRomanizePunjabiChange(checked)
-              onLyricsRomanizeRussianChange(checked)
-              onLyricsRomanizeUkrainianChange(checked)
-              onLyricsRomanizeSerbianChange(checked)
-              onLyricsRomanizeBulgarianChange(checked)
-              onLyricsRomanizeBelarusianChange(checked)
-              onLyricsRomanizeKyrgyzChange(checked)
-              onLyricsRomanizeMacedonianChange(checked)
-            }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.lyrics_romanize_as_main)),
-            icon = painterResource(R.drawable.language_korean_latin),
-            title = { Text(stringResource(R.string.lyrics_romanize_as_main)) },
-            description = { Text(stringResource(R.string.lyrics_romanize_as_main_desc)) },
-            trailingContent = {
-              Switch(
-                checked = lyricsRomanizeAsMain,
-                onCheckedChange = onLyricsRomanizeAsMainChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (lyricsRomanizeAsMain) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onLyricsRomanizeAsMainChange(!lyricsRomanizeAsMain) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.lyrics_provider_priority)),
-            icon = painterResource(R.drawable.lyrics),
-            title = { Text(stringResource(R.string.lyrics_provider_priority)) },
-            description = { Text(stringResource(R.string.lyrics_provider_priority_desc)) },
-            onClick = { showProviderPriorityDialog = true }
-          )
-        )
-    )
-
-    Spacer(modifier = Modifier.height(16.dp))
-
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.misc),
-      items =
-        listOf(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.recommendation_source)),
-            icon = painterResource(R.drawable.explore_outlined),
-            title = { Text(stringResource(R.string.recommendation_source)) },
-            description = {
-              Text(
-                when (recommendationSource) {
-                  RecommendationSource.YOUTUBE -> stringResource(R.string.recommendation_source_youtube)
-                  RecommendationSource.SPOTIFY -> stringResource(R.string.recommendation_source_spotify)
-                }
-              )
-            },
-            onClick = {
-              if (recommendationSource == RecommendationSource.YOUTUBE) {
-                if (spotifySpDc.isBlank()) {
-                   // Cannot switch to Spotify if not logged in
-                   scope.launch {
-                       android.widget.Toast.makeText(context, R.string.spotify_recommendation_login_required, android.widget.Toast.LENGTH_LONG).show()
-                   }
-                } else {
-                   onRecommendationSourceChange(RecommendationSource.SPOTIFY)
-                }
-              } else {
-                onRecommendationSourceChange(RecommendationSource.YOUTUBE)
-              }
-            }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.randomize_home_order)),
-            icon = painterResource(R.drawable.shuffle),
-            title = { Text(stringResource(R.string.randomize_home_order)) },
-            description = { Text(stringResource(R.string.randomize_home_order_desc)) },
-            trailingContent = {
-              Switch(
-                checked = randomizeHomeOrder,
-                onCheckedChange = onRandomizeHomeOrderChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (randomizeHomeOrder) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onRandomizeHomeOrderChange(!randomizeHomeOrder) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.top_length)),
-            icon = painterResource(R.drawable.trending_up),
-            title = { Text(stringResource(R.string.top_length)) },
-            description = { Text(lengthTop) },
-            onClick = { showTopLengthDialog = true }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.set_quick_picks)),
-            icon = painterResource(R.drawable.home_outlined),
-            title = { Text(stringResource(R.string.set_quick_picks)) },
-            description = {
-              Text(
-                when (quickPicks) {
-                  QuickPicks.QUICK_PICKS -> stringResource(R.string.quick_picks)
-                  QuickPicks.LAST_LISTEN -> stringResource(R.string.last_song_listened)
-                }
-              )
-            },
-            onClick = { showQuickPicksDialog = true }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == "Speed Dial"),
-            icon = painterResource(R.drawable.grid_view),
-            title = { Text("Speed Dial") },
-            description = { Text("Show Speed Dial on the Home Screen") },
-            trailingContent = {
-              Switch(
-                checked = showSpeedDial,
-                onCheckedChange = { onShowSpeedDialChange(it) },
-                colors =
-                  SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                    checkedTrackColor = MaterialTheme.colorScheme.primary
-                  )
-              )
-            },
-            onClick = { onShowSpeedDialChange(!showSpeedDial) }
-          )
-        )
-    )
-
-    Spacer(modifier = Modifier.height(16.dp))
-
-    Spacer(
-      Modifier.windowInsetsPadding(
-        LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom)
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+          containerColor = palette.background,
+          scrolledContainerColor = palette.surface,
+        ),
+        scrollBehavior = scrollBehavior
       )
-    )
-  }
-
-  TopAppBar(
-    title = { Text(stringResource(R.string.content)) },
-    navigationIcon = {
-      IconButton(
-        onClick = navController::navigateUp,
-        onLongClick = navController::backToMain,
-      ) {
-        Icon(
-          painterResource(R.drawable.arrow_back),
-          contentDescription = null,
+    }
+  ) { paddingValues ->
+    Column(
+      modifier = Modifier
+        .fillMaxSize()
+        .windowInsetsPadding(
+          LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal)
+        )
+        .verticalScroll(scrollState)
+        .padding(
+          start = 16.dp,
+          top = paddingValues.calculateTopPadding() + 8.dp,
+          end = 16.dp,
+          bottom = 48.dp
+        ),
+      verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+      // 1. BAHASA & LOKALISASI
+      SonanceSectionHeader("Bahasa dan Lokalisasi")
+      SonanceCard {
+        SonanceNavRow(
+          icon = painterResource(R.drawable.language),
+          title = stringResource(R.string.app_language),
+          subtitle = "Bahasa antarmuka pengguna aplikasi",
+          value = LanguageCodeToName.getOrElse(appLanguage) { stringResource(R.string.system_default) },
+          onClick = { showAppLanguageDialog = true }
+        )
+        SonanceDivider()
+        SonanceNavRow(
+          icon = painterResource(R.drawable.language),
+          title = stringResource(R.string.content_language),
+          subtitle = "Bahasa utama untuk penamaan lagu dan metadata",
+          value = LanguageCodeToName.getOrElse(contentLanguage) { stringResource(R.string.system_default) },
+          onClick = { showContentLanguageDialog = true }
+        )
+        SonanceDivider()
+        SonanceNavRow(
+          icon = painterResource(R.drawable.location_on),
+          title = stringResource(R.string.content_country),
+          subtitle = "Negara regional untuk tangga lagu dan katalog",
+          value = CountryCodeToName.getOrElse(contentCountry) { stringResource(R.string.system_default) },
+          onClick = { showContentCountryDialog = true }
+        )
+        SonanceDivider()
+        SonanceNavRow(
+          icon = painterResource(R.drawable.globe_location_pin),
+          title = stringResource(R.string.suggestions_region),
+          subtitle = "Wilayah tren saran pencarian dan beranda",
+          value = SuggestionRegionSlugToName.getOrElse(suggestionRegion) { "Global Charts" },
+          onClick = { showSuggestionSheet = true }
         )
       }
+
+      // 2. FILTER KONTEN & KURASI BERANDA
+      SonanceSectionHeader("Filter Konten dan Kurasi")
+      SonanceCard {
+        SonanceToggleRow(
+          icon = painterResource(R.drawable.explicit),
+          title = stringResource(R.string.hide_explicit),
+          subtitle = stringResource(R.string.hide_explicit_desc),
+          checked = hideExplicit,
+          onCheckedChange = onHideExplicitChange
+        )
+        SonanceDivider()
+        SonanceToggleRow(
+          icon = painterResource(R.drawable.slow_motion_video),
+          title = stringResource(R.string.hide_video_songs),
+          subtitle = stringResource(R.string.hide_video_songs_desc),
+          checked = hideVideoSongs,
+          onCheckedChange = onHideVideoSongsChange
+        )
+        SonanceDivider()
+        SonanceToggleRow(
+          icon = painterResource(R.drawable.hide_image),
+          title = stringResource(R.string.hide_youtube_shorts),
+          subtitle = stringResource(R.string.hide_youtube_shorts_desc),
+          checked = hideYoutubeShorts,
+          onCheckedChange = onHideYoutubeShortsChange
+        )
+        SonanceDivider()
+        SonanceToggleRow(
+          icon = painterResource(R.drawable.skip_next),
+          title = stringResource(R.string.content_sponsor_block),
+          subtitle = stringResource(R.string.content_sponsor_block_desc),
+          checked = sponsorBlockEnabled,
+          onCheckedChange = onSponsorBlockEnabledChange
+        )
+        SonanceDivider()
+        SonanceNavRow(
+          icon = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Default.Block),
+          title = stringResource(R.string.blocked_artists),
+          subtitle = "Kelola daftar artis yang disembunyikan",
+          onClick = { navController.navigate("blocked_artists") }
+        )
+        SonanceDivider()
+        SonanceNavRow(
+          icon = painterResource(R.drawable.explore_outlined),
+          title = stringResource(R.string.recommendation_source),
+          subtitle = "Mesin kurasi penemuan rekomendasi lagu",
+          value = when (recommendationSource) {
+            RecommendationSource.YOUTUBE -> stringResource(R.string.recommendation_source_youtube)
+            RecommendationSource.SPOTIFY -> stringResource(R.string.recommendation_source_spotify)
+          },
+          onClick = {
+            if (recommendationSource == RecommendationSource.YOUTUBE) {
+              if (spotifySpDc.isBlank()) {
+                scope.launch {
+                  android.widget.Toast.makeText(context, R.string.spotify_recommendation_login_required, android.widget.Toast.LENGTH_LONG).show()
+                }
+              } else {
+                onRecommendationSourceChange(RecommendationSource.SPOTIFY)
+              }
+            } else {
+              onRecommendationSourceChange(RecommendationSource.YOUTUBE)
+            }
+          }
+        )
+        SonanceDivider()
+        SonanceNavRow(
+          icon = painterResource(R.drawable.home_outlined),
+          title = stringResource(R.string.set_quick_picks),
+          subtitle = "Tampilan baris utama saat membuka aplikasi",
+          value = when (quickPicks) {
+            QuickPicks.QUICK_PICKS -> stringResource(R.string.quick_picks)
+            QuickPicks.LAST_LISTEN -> stringResource(R.string.last_song_listened)
+          },
+          onClick = { showQuickPicksDialog = true }
+        )
+        SonanceDivider()
+        SonanceToggleRow(
+          icon = painterResource(R.drawable.grid_view),
+          title = stringResource(R.string.speed_dial),
+          subtitle = "Tampilkan tombol speed dial pada halaman Beranda",
+          checked = showSpeedDial,
+          onCheckedChange = { onShowSpeedDialChange(it) }
+        )
+        SonanceDivider()
+        SonanceToggleRow(
+          icon = painterResource(R.drawable.shuffle),
+          title = stringResource(R.string.randomize_home_order),
+          subtitle = stringResource(R.string.randomize_home_order_desc),
+          checked = randomizeHomeOrder,
+          onCheckedChange = onRandomizeHomeOrderChange
+        )
+        SonanceDivider()
+        SonanceNavRow(
+          icon = painterResource(R.drawable.trending_up),
+          title = stringResource(R.string.top_length),
+          subtitle = "Batas maksimal lagu pada daftar terpopuler",
+          value = lengthTop,
+          onClick = { showTopLengthDialog = true }
+        )
+      }
+
+      // 3. TAMPILAN HALAMAN ARTIS
+      SonanceSectionHeader("Tampilan Halaman Artis")
+      SonanceCard {
+        SonanceToggleRow(
+          icon = painterResource(R.drawable.info),
+          title = "Deskripsi Artis",
+          subtitle = "Tampilkan ringkasan biografi artis di halaman artis",
+          checked = showArtistDescription,
+          onCheckedChange = onShowArtistDescriptionChange
+        )
+        SonanceDivider()
+        SonanceToggleRow(
+          icon = painterResource(R.drawable.account),
+          title = "Jumlah Pelanggan Artis",
+          subtitle = "Tampilkan statistik subscriber kanal artis",
+          checked = showArtistSubscriberCount,
+          onCheckedChange = onShowArtistSubscriberCountChange
+        )
+        SonanceDivider()
+        SonanceToggleRow(
+          icon = painterResource(R.drawable.trending_up),
+          title = "Pendengar Bulanan",
+          subtitle = "Tampilkan estimasi pendengar bulanan artis",
+          checked = showMonthlyListeners,
+          onCheckedChange = onShowMonthlyListenersChange
+        )
+        SonanceDivider()
+        SonanceToggleRow(
+          icon = painterResource(R.drawable.slow_motion_video),
+          title = "Video Klip Artis",
+          subtitle = "Tampilkan deretan video musik resmi di profil artis",
+          checked = showArtistVideo,
+          onCheckedChange = onShowArtistVideoChange
+        )
+        SonanceDivider()
+        SonanceToggleRow(
+          icon = painterResource(R.drawable.slow_motion_video),
+          title = "Latar Belakang Bergerak Artis",
+          subtitle = "Putar video latar belakang dinamis di profil artis",
+          checked = showArtistBackgroundVideo,
+          onCheckedChange = onShowArtistBackgroundVideoChange
+        )
+      }
+
+      // 4. INTEGRASI & PRIORITAS LIRIK
+      SonanceSectionHeader("Integrasi dan Prioritas Lirik")
+      SonanceCard {
+        SonanceNavRow(
+          icon = painterResource(R.drawable.lyrics),
+          title = stringResource(R.string.lyrics_provider_priority),
+          subtitle = stringResource(R.string.lyrics_provider_priority_desc),
+          onClick = { showProviderPriorityDialog = true }
+        )
+        SonanceDivider()
+        SonanceToggleRow(
+          icon = painterResource(R.drawable.language_korean_latin),
+          title = stringResource(R.string.lyrics_romanization),
+          subtitle = stringResource(R.string.lyrics_romanization_desc),
+          checked = lyricsRomanizeJapanese && lyricsRomanizeKorean && lyricsRomanizeChinese && lyricsRomanizeRussian,
+          onCheckedChange = { checked ->
+            onLyricsRomanizeJapaneseChange(checked)
+            onLyricsRomanizeKoreanChange(checked)
+            onLyricsRomanizeChineseChange(checked)
+            onLyricsRomanizeHindiChange(checked)
+            onLyricsRomanizePunjabiChange(checked)
+            onLyricsRomanizeRussianChange(checked)
+            onLyricsRomanizeUkrainianChange(checked)
+            onLyricsRomanizeSerbianChange(checked)
+            onLyricsRomanizeBulgarianChange(checked)
+            onLyricsRomanizeBelarusianChange(checked)
+            onLyricsRomanizeKyrgyzChange(checked)
+            onLyricsRomanizeMacedonianChange(checked)
+          }
+        )
+        SonanceDivider()
+        SonanceToggleRow(
+          icon = painterResource(R.drawable.language_korean_latin),
+          title = stringResource(R.string.lyrics_romanize_as_main),
+          subtitle = stringResource(R.string.lyrics_romanize_as_main_desc),
+          checked = lyricsRomanizeAsMain,
+          onCheckedChange = onLyricsRomanizeAsMainChange
+        )
+      }
+
+      // 5. JARINGAN & PERFORMA STREAMING
+      SonanceSectionHeader("Jaringan dan Performa Streaming")
+      SonanceCard {
+        SonanceToggleRow(
+          icon = painterResource(R.drawable.speed),
+          title = stringResource(R.string.enable_cronet),
+          subtitle = "Gunakan QUIC via UDP untuk streaming rendah latensi",
+          checked = enableCronet,
+          onCheckedChange = onEnableCronetChange
+        )
+        SonanceDivider()
+        SonanceToggleRow(
+          icon = painterResource(R.drawable.music_note),
+          title = stringResource(R.string.force_opus),
+          subtitle = "Paksa WebM/Opus untuk hemat kuota dan transmisi cepat",
+          checked = forceOpus,
+          onCheckedChange = onForceOpusChange
+        )
+        SonanceDivider()
+        SonanceNavRow(
+          icon = painterResource(R.drawable.network_node),
+          title = stringResource(R.string.network_ip_version),
+          subtitle = "Pilih versi protokol IP untuk transmisi data",
+          value = when (ipVersion) {
+            IpVersion.AUTO -> stringResource(R.string.ip_version_auto)
+            IpVersion.IPV4 -> stringResource(R.string.ip_version_ipv4)
+            IpVersion.IPV6 -> stringResource(R.string.ip_version_ipv6)
+          },
+          onClick = { showIpVersionDialog = true }
+        )
+        SonanceDivider()
+        SonanceToggleRow(
+          icon = painterResource(R.drawable.slow_motion_video),
+          title = stringResource(R.string.show_album_canvas),
+          subtitle = stringResource(R.string.show_album_canvas_desc),
+          checked = albumCanvasEnabled,
+          onCheckedChange = onAlbumCanvasEnabledChange
+        )
+        SonanceDivider()
+        SonanceToggleRow(
+          icon = painterResource(R.drawable.wifi_proxy),
+          title = stringResource(R.string.enable_proxy),
+          subtitle = stringResource(R.string.enable_proxy_desc),
+          checked = proxyEnabled,
+          onCheckedChange = onProxyEnabledChange
+        )
+        if (proxyEnabled) {
+          SonanceDivider()
+          SonanceNavRow(
+            icon = painterResource(R.drawable.settings),
+            title = stringResource(R.string.config_proxy),
+            subtitle = stringResource(R.string.config_proxy_desc),
+            value = if (proxyUrl.isNotBlank() && proxyUrl != "host:port") proxyUrl else "Atur Host",
+            onClick = { showProxyConfigurationDialog = true }
+          )
+        }
+        SonanceDivider()
+        SonanceNavRow(
+          icon = painterResource(R.drawable.info),
+          title = "Log Diagnostik Pemutaran",
+          subtitle = "Periksa jejak koneksi stream dan analitik audio",
+          onClick = { showPlaybackLogsDialog = true }
+        )
+      }
+
+      Spacer(
+        Modifier.windowInsetsPadding(
+          LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom)
+        )
+      )
     }
-  )
+  }
 }

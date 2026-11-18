@@ -61,7 +61,7 @@ fun WavySlider(
 
   val animatedAmplitude by
     animateFloatAsState(
-      targetValue = if (isPlaying) 1f else 0f,
+      targetValue = if (isPlaying) 1f else 0.55f,
       animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
       label = "amplitude"
     )
@@ -122,7 +122,7 @@ fun WavySlider(
       trackStroke = stroke,
       gapSize = thumbRadius + 4.dp,
       stopSize = WavyProgressIndicatorDefaults.LinearTrackStopIndicatorSize,
-      amplitude = { progress -> if (progress > 0f) animatedAmplitude else 0f },
+      amplitude = { animatedAmplitude },
       wavelength = wavelength,
       waveSpeed = waveSpeed
     )

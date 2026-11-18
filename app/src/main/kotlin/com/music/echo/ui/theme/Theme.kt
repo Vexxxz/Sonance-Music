@@ -40,6 +40,14 @@ fun echomusicTheme(
   val context = LocalContext.current
   val selectedFontValue by rememberPreference(SelectedFontKey, AppFont.SYSTEM.value)
   val customFontPathValue by rememberPreference(echo.music.iad1tya.constants.CustomFontPathKey, "")
+  val sonanceThemeValue by rememberPreference(echo.music.iad1tya.constants.SonanceThemeKey, SonanceThemeId.OBSIDIAN.name)
+
+  val activeSonanceThemeId = remember(sonanceThemeValue) {
+    SonanceThemeId.fromString(sonanceThemeValue)
+  }
+  val sonanceThemePalette = remember(activeSonanceThemeId) {
+    SonancePalette.fromThemeId(activeSonanceThemeId)
+  }
 
   val brandFont =
     remember(selectedFontValue, customFontPathValue) {
@@ -82,20 +90,44 @@ fun echomusicTheme(
     } else {
       rememberDynamicColorScheme(
         seedColor = themeColor,
-        isDark = darkTheme,
+        isDark = sonanceThemePalette.isDark,
         specVersion = ColorSpec.SpecVersion.SPEC_2025,
         style = PaletteStyle.TonalSpot
       )
     }
 
+  val isObsidianPureBlack = pureBlack && sonanceThemePalette.themeId == SonanceThemeId.OBSIDIAN
+
   val colorScheme =
-    remember(baseColorScheme, pureBlack, darkTheme, isMonochrome) {
-      if (darkTheme && pureBlack) {
-        baseColorScheme.pureBlack(true)
-      } else {
-        baseColorScheme
-      }
+    remember(baseColorScheme, isObsidianPureBlack, darkTheme, isMonochrome, sonanceThemePalette) {
+      val themed = baseColorScheme.copy(
+        primary = sonanceThemePalette.accent,
+        secondary = sonanceThemePalette.secondary,
+        background = if (isObsidianPureBlack) Color.Black else sonanceThemePalette.background,
+        surface = if (isObsidianPureBlack) Color.Black else sonanceThemePalette.surface,
+        surfaceContainerLowest = if (isObsidianPureBlack) Color.Black else sonanceThemePalette.background,
+        surfaceContainerLow = sonanceThemePalette.surface,
+        surfaceContainer = sonanceThemePalette.card,
+        surfaceContainerHigh = sonanceThemePalette.elevated,
+        surfaceContainerHighest = sonanceThemePalette.elevated,
+        outline = sonanceThemePalette.border,
+        outlineVariant = sonanceThemePalette.borderHighlight,
+        onSurface = sonanceThemePalette.textHigh,
+        onSurfaceVariant = sonanceThemePalette.textMedium
+      )
+      if (isObsidianPureBlack) themed.pureBlack(true) else themed
     }
+
+  val activeSonancePalette = remember(darkTheme, isObsidianPureBlack, colorScheme, sonanceThemePalette) {
+    if (isObsidianPureBlack) {
+      sonanceThemePalette.copy(
+        background = Color.Black,
+        surface = Color.Black
+      )
+    } else {
+      sonanceThemePalette
+    }
+  }
 
   MaterialTheme(
     colorScheme = colorScheme,
@@ -104,7 +136,12 @@ fun echomusicTheme(
       androidx.compose.material3.MaterialTheme.shapes.copy(
         extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
       ),
-    content = content
+    content = {
+      androidx.compose.runtime.CompositionLocalProvider(
+        LocalSonancePalette provides activeSonancePalette,
+        content = content
+      )
+    }
   )
 }
 

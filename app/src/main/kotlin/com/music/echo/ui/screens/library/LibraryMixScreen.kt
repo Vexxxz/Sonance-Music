@@ -30,9 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -83,6 +80,7 @@ import echo.music.iad1tya.ui.component.AlbumListItem
 import echo.music.iad1tya.ui.component.ArtistGridItem
 import echo.music.iad1tya.ui.component.ArtistListItem
 import echo.music.iad1tya.ui.component.AutoPlaylistButton
+import echo.music.iad1tya.ui.component.LibraryHeroHub
 import echo.music.iad1tya.ui.component.LocalMenuState
 import echo.music.iad1tya.ui.component.PlaylistThumbnail
 import echo.music.iad1tya.ui.component.SortHeader
@@ -251,9 +249,6 @@ fun LibraryMixScreen(
     }
   }
 
-  val isRefreshing by viewModel.isRefreshing.collectAsState()
-  val pullRefreshState = rememberPullToRefreshState()
-
   val headerContent =
     @Composable {
       Row(
@@ -276,19 +271,7 @@ fun LibraryMixScreen(
       }
     }
 
-  PullToRefreshBox(
-    state = pullRefreshState,
-    isRefreshing = isRefreshing,
-    onRefresh = viewModel::refresh,
-    indicator = {
-      PullToRefreshDefaults.LoadingIndicator(
-        state = pullRefreshState,
-        isRefreshing = isRefreshing,
-        modifier = Modifier.align(Alignment.TopCenter),
-      )
-    }
-  ) {
-    when (viewType) {
+  when (viewType) {
       LibraryViewType.LIST ->
         LazyColumn(
           state = lazyListState,
@@ -302,93 +285,26 @@ fun LibraryMixScreen(
           }
 
           item(
+            key = "auto_playlists_grid",
+            contentType = CONTENT_TYPE_HEADER,
+          ) {
+            LibraryHeroHub(
+              navController = navController,
+              showLiked = showLiked,
+              showDownloaded = showDownloaded,
+              showTop = showTop,
+              topSize = topSize,
+              showExported = showExported,
+              showBottom = showBottom,
+              modifier = Modifier.padding(vertical = 4.dp),
+            )
+          }
+
+          item(
             key = "header",
             contentType = CONTENT_TYPE_HEADER,
           ) {
             headerContent()
-          }
-
-          item(
-            key = "auto_playlists_grid",
-            contentType = CONTENT_TYPE_HEADER,
-          ) {
-            FlowRow(
-              maxItemsInEachRow = 2,
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-              verticalArrangement = Arrangement.spacedBy(8.dp),
-              modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-              val itemModifier = Modifier.weight(1f)
-              if (showLiked) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.liked),
-                  icon = R.drawable.favorite,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("auto_playlist/liked") },
-                  modifier = itemModifier
-                )
-              }
-              if (showDownloaded) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.offline),
-                  icon = R.drawable.offline,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("auto_playlist/downloaded") },
-                  modifier = itemModifier
-                )
-              }
-              if (showExported) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.action_exported),
-                  icon = R.drawable.download,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("auto_playlist/exported") },
-                  modifier = itemModifier
-                )
-              }
-              if (showCached) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.cached_playlist),
-                  icon = R.drawable.cached,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("cache_playlist/cached") },
-                  modifier = itemModifier
-                )
-              }
-
-              if (showTop) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.my_top) + " $topSize",
-                  icon = R.drawable.trending_up,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("top_playlist/$topSize") },
-                  modifier = itemModifier
-                )
-              }
-              if (showBottom) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.my_bottom) + " 50",
-                  icon = R.drawable.trending_down,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("bottom_playlist/50") },
-                  modifier = itemModifier
-                )
-              }
-              AutoPlaylistButton(
-                title = stringResource(R.string.filter_local),
-                icon = R.drawable.snippet_folder,
-                iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                onClick = { navController.navigate("local_songs") },
-                modifier = itemModifier
-              )
-              AutoPlaylistButton(
-                title = "Taste Mix",
-                icon = R.drawable.playlist_play,
-                iconTint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-                onClick = { navController.navigate("generate") },
-                modifier = itemModifier
-              )
-            }
           }
 
           val allPlaylists = pinnedPlaylists + otherPlaylists
@@ -539,95 +455,28 @@ fun LibraryMixScreen(
           }
 
           item(
+            key = "auto_playlists_grid",
+            span = { GridItemSpan(maxLineSpan) },
+            contentType = CONTENT_TYPE_HEADER,
+          ) {
+            LibraryHeroHub(
+              navController = navController,
+              showLiked = showLiked,
+              showDownloaded = showDownloaded,
+              showTop = showTop,
+              topSize = topSize,
+              showExported = showExported,
+              showBottom = showBottom,
+              modifier = Modifier.padding(vertical = 4.dp),
+            )
+          }
+
+          item(
             key = "header",
             span = { GridItemSpan(maxLineSpan) },
             contentType = CONTENT_TYPE_HEADER,
           ) {
             headerContent()
-          }
-
-          item(
-            key = "auto_playlists_grid",
-            span = { GridItemSpan(maxLineSpan) },
-            contentType = CONTENT_TYPE_HEADER,
-          ) {
-            FlowRow(
-              maxItemsInEachRow = 2,
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-              verticalArrangement = Arrangement.spacedBy(8.dp),
-              modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-              val itemModifier = Modifier.weight(1f)
-              if (showLiked) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.liked),
-                  icon = R.drawable.favorite,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("auto_playlist/liked") },
-                  modifier = itemModifier
-                )
-              }
-              if (showDownloaded) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.offline),
-                  icon = R.drawable.offline,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("auto_playlist/downloaded") },
-                  modifier = itemModifier
-                )
-              }
-              if (showExported) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.action_exported),
-                  icon = R.drawable.download,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("auto_playlist/exported") },
-                  modifier = itemModifier
-                )
-              }
-              if (showCached) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.cached_playlist),
-                  icon = R.drawable.cached,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("cache_playlist/cached") },
-                  modifier = itemModifier
-                )
-              }
-
-              if (showTop) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.my_top) + " $topSize",
-                  icon = R.drawable.trending_up,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("top_playlist/$topSize") },
-                  modifier = itemModifier
-                )
-              }
-              if (showBottom) {
-                AutoPlaylistButton(
-                  title = stringResource(R.string.my_bottom) + " 50",
-                  icon = R.drawable.trending_down,
-                  iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                  onClick = { navController.navigate("bottom_playlist/50") },
-                  modifier = itemModifier
-                )
-              }
-              AutoPlaylistButton(
-                title = stringResource(R.string.filter_local),
-                icon = R.drawable.snippet_folder,
-                iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                onClick = { navController.navigate("local_songs") },
-                modifier = itemModifier
-              )
-              AutoPlaylistButton(
-                title = "Taste Mix",
-                icon = R.drawable.playlist_play,
-                iconTint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-                onClick = { navController.navigate("generate") },
-                modifier = itemModifier
-              )
-            }
           }
 
           val allPlaylists = pinnedPlaylists + otherPlaylists
@@ -730,7 +579,6 @@ fun LibraryMixScreen(
           }
         }
     }
-  }
 }
 
 @OptIn(ExperimentalFoundationApi::class)

@@ -49,6 +49,12 @@ subprojects {
             }
         }
     }
+
+    afterEvaluate {
+        extensions.findByType(com.android.build.api.dsl.CommonExtension::class.java)?.apply {
+            compileSdkMinor = 0
+        }
+    }
 }
 
 allprojects {

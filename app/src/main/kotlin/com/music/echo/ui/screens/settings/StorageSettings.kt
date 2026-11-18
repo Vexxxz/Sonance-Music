@@ -53,6 +53,13 @@ import echo.music.iad1tya.extensions.tryOrNull
 import echo.music.iad1tya.playback.AudioExportService
 import echo.music.iad1tya.ui.component.ActionPromptDialog
 import echo.music.iad1tya.ui.component.IconButton
+import echo.music.iad1tya.ui.component.SonanceCard
+import echo.music.iad1tya.ui.component.SonanceDivider
+import echo.music.iad1tya.ui.component.SonanceNavRow
+import echo.music.iad1tya.ui.component.SonanceSectionHeader
+import echo.music.iad1tya.ui.component.SonanceSliderTile
+import echo.music.iad1tya.ui.theme.SonanceColors
+import androidx.compose.ui.graphics.Color
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
 import echo.music.iad1tya.ui.utils.backToMain
@@ -310,90 +317,87 @@ fun StorageSettings(
 
     Spacer(modifier = Modifier.height(16.dp))
 
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.storage),
-      items =
-        listOf(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.downloaded_songs)),
-            icon = painterResource(R.drawable.storage),
-            title = { Text(stringResource(R.string.downloaded_songs)) },
-            description = { Text(text = formatFileSize(downloadCacheSize)) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.clear_all_downloads)),
-            icon = painterResource(R.drawable.clear_all),
-            title = { Text(stringResource(R.string.clear_all_downloads)) },
-            description = { Text(stringResource(R.string.clear_all_downloads_desc)) },
-            onClick = { clearDownloads = true }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.export_directory)),
-            icon = painterResource(R.drawable.folder_managed),
-            title = { Text(stringResource(R.string.export_directory)) },
-            description = {
-              Text(
-                text =
-                  if (exportDirectoryUri.isBlank()) {
-                    stringResource(R.string.not_set)
-                  } else {
-                    exportDirectoryUri
-                  }
-              )
-            },
-            onClick = { launchExportPicker() }
-          )
-        )
-    )
-
-    if (exportingSongIds.isNotBlank()) {
-      Spacer(modifier = Modifier.height(16.dp))
-      Material3SettingsGroup(
-        scrollState = scrollState,
-        items = listOf(Material3SettingsItem(
-          icon = painterResource(R.drawable.close),
-          title = { Text(stringResource(R.string.cancel_exports)) },
-          description = { Text(stringResource(R.string.exporting)) },
-          onClick = { AudioExportService.cancelAll(context) },
-        )),
+    // 1. PENYIMPANAN MUSIK & UNDUHAN
+    SonanceSectionHeader("Unduhan dan Ekspor Musik")
+    SonanceCard {
+      SonanceNavRow(
+        icon = painterResource(R.drawable.storage),
+        title = stringResource(R.string.downloaded_songs),
+        subtitle = "Total ruang penyimpanan lagu offline",
+        value = formatFileSize(downloadCacheSize),
+        onClick = {}
+      )
+      SonanceDivider()
+      SonanceNavRow(
+        icon = painterResource(R.drawable.clear_all),
+        title = stringResource(R.string.clear_all_downloads),
+        subtitle = stringResource(R.string.clear_all_downloads_desc),
+        value = "Hapus",
+        onClick = { clearDownloads = true }
+      )
+      SonanceDivider()
+      SonanceNavRow(
+        icon = painterResource(R.drawable.folder_managed),
+        title = stringResource(R.string.export_directory),
+        subtitle = if (exportDirectoryUri.isBlank()) stringResource(R.string.not_set) else exportDirectoryUri,
+        value = "Ubah Folder",
+        onClick = { launchExportPicker() }
       )
     }
 
-    Spacer(modifier = Modifier.height(16.dp))
-
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.song_cache),
-      items =
-        listOf(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.clear_song_cache)),
-            icon = painterResource(R.drawable.cached),
-            title = { Text(stringResource(R.string.clear_song_cache)) },
-            description = { Text("${formatFileSize(playerCacheSize)} used") },
-            onClick = { clearCacheDialog = true }
-          )
+    if (exportingSongIds.isNotBlank()) {
+      Spacer(modifier = Modifier.height(16.dp))
+      SonanceCard {
+        SonanceNavRow(
+          icon = painterResource(R.drawable.close),
+          title = stringResource(R.string.cancel_exports),
+          subtitle = stringResource(R.string.exporting),
+          value = "Batalkan",
+          onClick = { AudioExportService.cancelAll(context) }
         )
-    )
+      }
+    }
 
-    Spacer(modifier = Modifier.height(16.dp))
+    Spacer(modifier = Modifier.height(18.dp))
 
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.image_cache),
-      items =
-        listOf(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.clear_image_cache)),
-            icon = painterResource(R.drawable.image),
-            title = { Text(stringResource(R.string.clear_image_cache)) },
-            description = { Text("${formatFileSize(imageCacheSize)} used") },
-            onClick = { clearImageCacheDialog = true }
-          )
-        )
-    )
-    Spacer(Modifier.padding(bottom = 30.dp))
+    // 2. MANAJEMEN CACHE
+    SonanceSectionHeader("Manajemen Cache Streaming")
+    SonanceCard {
+      SonanceNavRow(
+        icon = painterResource(R.drawable.cached),
+        title = stringResource(R.string.song_cache),
+        subtitle = "Terpakai: ${formatFileSize(playerCacheSize)}",
+        value = "Bersihkan",
+        onClick = { clearCacheDialog = true }
+      )
+      SonanceDivider()
+      SonanceSliderTile(
+        title = "Batas Ukuran Cache Lagu",
+        valueText = "${maxSongCacheSize} MB",
+        value = maxSongCacheSize.toFloat(),
+        valueRange = 256f..4096f,
+        steps = 14,
+        onValueChange = { onMaxSongCacheSizeChange(it.toInt()) }
+      )
+      SonanceDivider()
+      SonanceNavRow(
+        icon = painterResource(R.drawable.image),
+        title = stringResource(R.string.image_cache),
+        subtitle = "Terpakai: ${formatFileSize(imageCacheSize)}",
+        value = "Bersihkan",
+        onClick = { clearImageCacheDialog = true }
+      )
+      SonanceDivider()
+      SonanceSliderTile(
+        title = "Batas Ukuran Cache Gambar",
+        valueText = "${maxImageCacheSize} MB",
+        value = maxImageCacheSize.toFloat(),
+        valueRange = 128f..1024f,
+        steps = 6,
+        onValueChange = { onMaxImageCacheSizeChange(it.toInt()) }
+      )
+    }
+    Spacer(Modifier.padding(bottom = 20.dp))
 
     Spacer(
       Modifier.windowInsetsPadding(

@@ -142,6 +142,13 @@ data class AlbumPage(
             ?: return null,
         title =
           PageHelper.extractRuns(renderer.flexColumns, "MUSIC_VIDEO").firstOrNull()?.text?.let(ApiText::clean)
+            ?: renderer.flexColumns
+              .firstOrNull()
+              ?.musicResponsiveListItemFlexColumnRenderer
+              ?.text
+              ?.runs
+              ?.firstOrNull()
+              ?.text?.let(ApiText::clean)
             ?: return null,
         artists =
           PageHelper.extractRuns(renderer.flexColumns, "MUSIC_PAGE_TYPE_ARTIST")
@@ -158,9 +165,11 @@ data class AlbumPage(
               ?.text
               ?.runs
               ?.firstOrNull()
-              ?.let {
-                Album(name = ApiText.clean(it.text), id = it.navigationEndpoint?.browseEndpoint?.browseId!!)
-              }!!,
+              ?.let { run ->
+                run.navigationEndpoint?.browseEndpoint?.browseId?.let { bId ->
+                  Album(name = ApiText.clean(run.text), id = bId)
+                }
+              },
         duration =
           renderer.fixedColumns
             ?.firstOrNull()
@@ -169,10 +178,12 @@ data class AlbumPage(
             ?.runs
             ?.firstOrNull()
             ?.text
-            ?.parseTime() ?: return null,
+            ?.parseTime(),
         musicVideoType = renderer.musicVideoType,
         thumbnail =
-          renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: album?.thumbnail!!,
+          renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl()
+            ?: album?.thumbnail
+            ?: "",
         explicit =
           renderer.badges?.find {
             it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"

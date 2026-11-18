@@ -47,55 +47,58 @@ constructor(
 
   init {
     viewModelScope.launch {
-      filter.collect { filter ->
-        if (filter == null) {
+      filter.collect { currentFilter ->
+        if (currentFilter == null) {
           if (summaryPage == null) {
             val hideExplicit = context.dataStore.get(HideExplicitKey, false)
             val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
             val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
-            
-            // Fetch Addons first
-            var addonItems: List<com.music.innertube.models.SongItem> = emptyList()
-            try {
-                addonItems = extensionManager.search(query)
-            } catch (e: Exception) {}
 
             YouTube.searchSummary(query)
-              .onSuccess {
-                val filtered = it.filterExplicit(hideExplicit)
+              .onSuccess { result ->
+                val filtered =
+                  result
+                    .filterExplicit(hideExplicit)
                     .filterVideoSongs(hideVideoSongs)
                     .filterYoutubeShorts(hideYoutubeShorts)
-                    
-                // Append addons if they exist
-                if (addonItems.isNotEmpty()) {
-                    val modSummaries = filtered.summaries.toMutableList()
-                    modSummaries.add(0, com.music.innertube.pages.SearchSummary(title = "Addons", items = addonItems))
-                    summaryPage = com.music.innertube.pages.SearchSummaryPage(summaries = modSummaries)
-                } else {
-                    summaryPage = filtered
-                }
+                summaryPage = filtered
               }
               .onFailure { reportException(it) }
           }
         } else {
-          if (viewStateMap[filter.value] == null) {
-            YouTube.search(query, filter)
+          if (viewStateMap[currentFilter.value] == null) {
+            var addonItems: List<com.music.innertube.models.SongItem> = emptyList()
+            if (currentFilter.value == YouTube.SearchFilter.FILTER_SONG.value) {
+              try {
+                addonItems = extensionManager.search(query)
+              } catch (e: Exception) {}
+            }
+
+            YouTube.search(query, currentFilter)
               .onSuccess { result ->
                 val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                 val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
                 val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
-                viewStateMap[filter.value] =
+                val ytSongs =
+                  result.items
+                    .distinctBy { it.id }
+                    .filterExplicit(hideExplicit)
+                    .let { items ->
+                      if (currentFilter.value == YouTube.SearchFilter.FILTER_VIDEO.value) items
+                      else items.filterVideoSongs(hideVideoSongs)
+                    }
+                    .filterYoutubeShorts(hideYoutubeShorts)
+
+                val combined =
+                  if (addonItems.isNotEmpty()) {
+                    (addonItems + ytSongs).distinctBy { it.id }
+                  } else {
+                    ytSongs
+                  }
+
+                viewStateMap[currentFilter.value] =
                   ItemsPage(
-                    result.items
-                      .distinctBy { it.id }
-                      .filterExplicit(
-                        hideExplicit,
-                      )
-                      .let { items ->
-                        if (filter.value == YouTube.SearchFilter.FILTER_VIDEO.value) items
-                        else items.filterVideoSongs(hideVideoSongs)
-                      }
-                      .filterYoutubeShorts(hideYoutubeShorts),
+                    combined,
                     result.continuation,
                   )
               }

@@ -60,7 +60,9 @@ import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.SuggestionItemHeight
+import echo.music.iad1tya.extensions.toMediaItem
 import echo.music.iad1tya.models.toMediaMetadata
+import echo.music.iad1tya.playback.queues.ListQueue
 import echo.music.iad1tya.playback.queues.YouTubeQueue
 import echo.music.iad1tya.ui.component.LocalMenuState
 import echo.music.iad1tya.ui.component.YouTubeListItem
@@ -280,7 +282,20 @@ fun OnlineSearchScreen(
                     if (item.id == mediaMetadata?.id) {
                       playerConnection.togglePlayPause()
                     } else {
-                      playerConnection.playQueue(YouTubeQueue.radio(item.toMediaMetadata()))
+                      val allSongs = viewState.items.filterIsInstance<SongItem>()
+                      if (allSongs.size > 1) {
+                        val startIndex = allSongs.indexOfFirst { it.id == item.id }.coerceAtLeast(0)
+                        playerConnection.playQueue(
+                          ListQueue(
+                            title = query,
+                            items = allSongs.map { it.toMediaItem() },
+                            startIndex = startIndex,
+                            preloadItem = item.toMediaMetadata()
+                          )
+                        )
+                      } else {
+                        playerConnection.playQueue(YouTubeQueue.radio(item.toMediaMetadata()))
+                      }
                       onDismiss()
                     }
                   }

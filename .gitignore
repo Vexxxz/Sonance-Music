@@ -39,3 +39,14 @@ lastfm-empty/build/
 BitChord-main/
 ArchiveTune-main/
 PixelMusic-main/
+
+# Temporary & scratch files (never commit)
+search_wyw.json
+backups/
+michie_assets/
+.superpowers/
+.codegraph-server.lock
+*.lock
+*_AUDIT.md
+SONANCE_MEMORIES.md
+

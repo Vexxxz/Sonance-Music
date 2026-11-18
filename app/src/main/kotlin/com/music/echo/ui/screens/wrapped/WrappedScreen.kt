@@ -1347,7 +1347,7 @@ private fun MusicalPersonaSlideSpotify(
 ) {
   val vibeExplanation =
     when (data.dominantVibe) {
-      "Certified Audiophile" -> "Music is your fuel, sanctuary, and frequency. You don't just listen—you live inside the sound."
+      "Certified Audiophile" -> "Music is your fuel, sanctuary, and frequency. You don't just listen: you live inside the sound."
       "Musical Nomad" -> "You cross sonic borders effortlessly. Your taste spans worlds, moods, and eras without missing a beat."
       "Infinite Playlist Curator" -> "Your queue is bottomless. You unearth diamonds before the rest of the world catches on."
       "Devoted Superfan" -> "When an artist clicks with your soul, you stand by their discography faithfully on repeat."

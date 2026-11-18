@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,14 +25,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,6 +43,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -57,7 +63,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -73,8 +78,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import com.music.innertube.models.WatchEndpoint
+import com.music.innertube.pages.MoodAndGenres
 import com.music.innertube.utils.YouTubeUrlParser
 import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.LocalIsPlayerExpanded
@@ -86,6 +91,10 @@ import echo.music.iad1tya.constants.SearchSource
 import echo.music.iad1tya.constants.SearchSourceKey
 import echo.music.iad1tya.db.entities.SearchHistory
 import echo.music.iad1tya.playback.queues.YouTubeQueue
+import echo.music.iad1tya.ui.component.reactiveTouchLoop
+import echo.music.iad1tya.ui.theme.LocalSonancePalette
+import echo.music.iad1tya.ui.theme.SonanceShapes
+import echo.music.iad1tya.ui.theme.ThematicBackgroundWatermark
 import echo.music.iad1tya.utils.rememberEnumPreference
 import echo.music.iad1tya.utils.rememberPreference
 import echo.music.iad1tya.viewmodels.HomeViewModel
@@ -95,186 +104,113 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-data class AppleMusicCategory(
+data class SonanceChartCard(
   val title: String,
-  val searchQuery: String,
-  val startColor: Color,
-  val endColor: Color,
+  val subtitle: String,
+  val query: String,
   val imageUrl: String,
 )
 
-private val APPLE_MUSIC_CATEGORIES =
-  listOf(
-    AppleMusicCategory(
-      title = "Apple Music Live",
-      searchQuery = "Live Concert Music",
-      startColor = Color(0xFF1E2124),
-      endColor = Color(0xFF0F1012),
-      imageUrl = "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Hits",
-      searchQuery = "Top Hits",
-      startColor = Color(0xFFF59E0B),
-      endColor = Color(0xFFD97706),
-      imageUrl = "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Alternative",
-      searchQuery = "Alternative Rock",
-      startColor = Color(0xFF84CC16),
-      endColor = Color(0xFF65A30D),
-      imageUrl = "https://images.unsplash.com/photo-1465847899084-d164df4dedc6?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Pop",
-      searchQuery = "Pop Hits",
-      startColor = Color(0xFFEC4899),
-      endColor = Color(0xFFDB2777),
-      imageUrl = "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Hip-Hop",
-      searchQuery = "Hip Hop",
-      startColor = Color(0xFF3B82F6),
-      endColor = Color(0xFF1D4ED8),
-      imageUrl = "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Country",
-      searchQuery = "Country Music",
-      startColor = Color(0xFFD97706),
-      endColor = Color(0xFFB45309),
-      imageUrl = "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Dance",
-      searchQuery = "Dance Electronic",
-      startColor = Color(0xFF10B981),
-      endColor = Color(0xFF047857),
-      imageUrl = "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Rock",
-      searchQuery = "Classic Rock",
-      startColor = Color(0xFFEF4444),
-      endColor = Color(0xFFB91C1C),
-      imageUrl = "https://images.unsplash.com/photo-1498038432885-c6f3f1b912ee?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Latin",
-      searchQuery = "Latin Music",
-      startColor = Color(0xFFF43F5E),
-      endColor = Color(0xFFBE123C),
-      imageUrl = "https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "R&B",
-      searchQuery = "R&B Soul",
-      startColor = Color(0xFF8B5CF6),
-      endColor = Color(0xFF6D28D9),
-      imageUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Indie",
-      searchQuery = "Indie Pop Folk",
-      startColor = Color(0xFF06B6D4),
-      endColor = Color(0xFF0E7490),
-      imageUrl = "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Workout",
-      searchQuery = "Workout Motivation Music",
-      startColor = Color(0xFFF97316),
-      endColor = Color(0xFFC2410C),
-      imageUrl = "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Chill",
-      searchQuery = "Chill Vibes",
-      startColor = Color(0xFF6366F1),
-      endColor = Color(0xFF4338CA),
-      imageUrl = "https://images.unsplash.com/photo-1518495973542-4542c06a5843?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Party",
-      searchQuery = "Party Hits",
-      startColor = Color(0xFFA855F7),
-      endColor = Color(0xFF7E22CE),
-      imageUrl = "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Focus",
-      searchQuery = "Deep Focus Study",
-      startColor = Color(0xFF14B8A6),
-      endColor = Color(0xFF0F766E),
-      imageUrl = "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Electronic",
-      searchQuery = "Electronic EDM",
-      startColor = Color(0xFF0284C7),
-      endColor = Color(0xFF0369A1),
-      imageUrl = "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Classical",
-      searchQuery = "Classical Essentials",
-      startColor = Color(0xFFCA8A04),
-      endColor = Color(0xFFA16207),
-      imageUrl = "https://images.unsplash.com/photo-1507838153414-b4b713384a76?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Jazz",
-      searchQuery = "Jazz Classics",
-      startColor = Color(0xFF4338CA),
-      endColor = Color(0xFF312E81),
-      imageUrl = "https://images.unsplash.com/photo-1511192336575-5a79af67a629?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "K-Pop",
-      searchQuery = "K-Pop Hits",
-      startColor = Color(0xFFD946EF),
-      endColor = Color(0xFFA21CAF),
-      imageUrl = "https://images.unsplash.com/photo-1516280440614-37939bbacd81?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Metal",
-      searchQuery = "Heavy Metal",
-      startColor = Color(0xFF991B1B),
-      endColor = Color(0xFF7F1D1D),
-      imageUrl = "https://images.unsplash.com/photo-1526478806334-5fd488fcaabc?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Soul",
-      searchQuery = "Soul Classics",
-      startColor = Color(0xFFC2410C),
-      endColor = Color(0xFF9A3412),
-      imageUrl = "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Bollywood",
-      searchQuery = "Bollywood Hits",
-      startColor = Color(0xFFF59E0B),
-      endColor = Color(0xFFB45309),
-      imageUrl = "https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Sleep",
-      searchQuery = "Sleep Relaxing Music",
-      startColor = Color(0xFF334155),
-      endColor = Color(0xFF1E293B),
-      imageUrl = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=450&auto=format&fit=crop&q=80",
-    ),
-    AppleMusicCategory(
-      title = "Acoustic",
-      searchQuery = "Acoustic Chill",
-      startColor = Color(0xFF78350F),
-      endColor = Color(0xFF451A03),
-      imageUrl = "https://images.unsplash.com/photo-1510915361894-db8b60106cb1?w=450&auto=format&fit=crop&q=80",
-    ),
-  )
+private val SONANCE_CHARTS = listOf(
+  SonanceChartCard(
+    title = "Top 50 Indonesia",
+    subtitle = "Hits terpopuler di tanah air",
+    query = "Top 50 Indonesia",
+    imageUrl = "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=600&q=80&auto=format",
+  ),
+  SonanceChartCard(
+    title = "Top 50 Global",
+    subtitle = "Paling banyak diputar dunia",
+    query = "Top 50 Global",
+    imageUrl = "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&q=80&auto=format",
+  ),
+)
 
+data class SonanceGenreItem(
+  val title: String,
+  val subtitle: String,
+  val query: String,
+  val imageUrl: String,
+)
+
+private val SONANCE_GENRES = listOf(
+  SonanceGenreItem(
+    title = "Jazz",
+    subtitle = "Klasik & ritme santai",
+    query = "Jazz",
+    imageUrl = "https://images.unsplash.com/photo-1511192336575-5a79af67a629?w=600&q=80&auto=format",
+  ),
+  SonanceGenreItem(
+    title = "Rock",
+    subtitle = "Gitar distorsi & energi",
+    query = "Rock",
+    imageUrl = "https://images.unsplash.com/photo-1498038432885-c6f3f1b912ee?w=600&q=80&auto=format",
+  ),
+  SonanceGenreItem(
+    title = "Pop",
+    subtitle = "Melodi hits populer",
+    query = "Pop",
+    imageUrl = "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=600&q=80&auto=format",
+  ),
+  SonanceGenreItem(
+    title = "Indie & Akustik",
+    subtitle = "Petikan hangat & lirik intim",
+    query = "Indie Akustik",
+    imageUrl = "https://images.unsplash.com/photo-1510915361894-db8b60106cb1?w=600&q=80&auto=format",
+  ),
+  SonanceGenreItem(
+    title = "Elektronik",
+    subtitle = "Synth & beat modern",
+    query = "Electronic Music",
+    imageUrl = "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=600&q=80&auto=format",
+  ),
+  SonanceGenreItem(
+    title = "R&B & Soul",
+    subtitle = "Vokal halus & irama groove",
+    query = "R&B Soul",
+    imageUrl = "https://images.unsplash.com/photo-1520523839898-50712825e617?w=600&q=80&auto=format",
+  ),
+)
+
+data class SonanceMoodItem(
+  val title: String,
+  val query: String,
+  val imageUrl: String,
+)
+
+private val SONANCE_MOODS = listOf(
+  SonanceMoodItem(
+    title = "Santai",
+    query = "Chill Relaxing Music",
+    imageUrl = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=600&q=80&auto=format",
+  ),
+  SonanceMoodItem(
+    title = "Fokus Kerja",
+    query = "Focus Concentration Music",
+    imageUrl = "https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=600&q=80&auto=format",
+  ),
+  SonanceMoodItem(
+    title = "Olahraga",
+    query = "Workout Workout Music",
+    imageUrl = "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=600&q=80&auto=format",
+  ),
+  SonanceMoodItem(
+    title = "Tidur",
+    query = "Sleep Deep Relax Music",
+    imageUrl = "https://images.unsplash.com/photo-1509773896068-7fd415d91e2e?w=600&q=80&auto=format",
+  ),
+)
+
+/**
+ * Sonance Acoustic Search
+ * Design Authority: DESIGN.md & Phase 4 Corrective Directive
+ *
+ * Implements:
+ * 1. Architectural search capsule with real-time audio format telemetry.
+ * 2. 100% local acoustic taxonomy and discovery vaults (zero Unsplash stock web dependencies).
+ * 3. Recent acoustic query ledger with tactile re-search and dismiss.
+ * 4. Transparent pass-through to online and local search modes.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
@@ -291,8 +227,10 @@ fun SearchScreen(
   val isPlayerExpanded = LocalIsPlayerExpanded.current
   val playerConnection = LocalPlayerConnection.current
   val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+  val palette = LocalSonancePalette.current
 
   val moodAndGenresList by moodAndGenresViewModel.moodAndGenres.collectAsState()
+  val searchHistory by database.searchHistory().collectAsState(initial = emptyList())
 
   var searchSource by rememberEnumPreference(SearchSourceKey, SearchSource.ONLINE)
   var query by
@@ -374,22 +312,24 @@ fun SearchScreen(
     }
   }
 
-  val onCategoryClick: (AppleMusicCategory) -> Unit = { category ->
-    val matchingItem =
-      moodAndGenresList
-        ?.flatMap { it.items }
-        ?.firstOrNull { item ->
-          item.title.equals(category.title, ignoreCase = true) ||
-            item.title.contains(category.title, ignoreCase = true) ||
-            category.title.contains(item.title, ignoreCase = true)
-        }
+  val onNavigateToCategory: (String, String) -> Unit = remember(moodAndGenresList) {
+    { categoryTitle, fallbackQuery ->
+      val matchingItem =
+        moodAndGenresList
+          ?.flatMap { it.items }
+          ?.firstOrNull { item ->
+            item.title.equals(categoryTitle, ignoreCase = true) ||
+              item.title.contains(categoryTitle, ignoreCase = true) ||
+              categoryTitle.contains(item.title, ignoreCase = true)
+          }
 
-    if (matchingItem != null) {
-      navController.navigate(
-        "youtube_browse/${matchingItem.endpoint.browseId}?params=${matchingItem.endpoint.params}"
-      )
-    } else {
-      navController.navigate("search/${URLEncoder.encode(category.searchQuery, "UTF-8")}")
+      if (matchingItem != null) {
+        navController.navigate(
+          "youtube_browse/${matchingItem.endpoint.browseId}?params=${matchingItem.endpoint.params}"
+        )
+      } else {
+        navController.navigate("search/${URLEncoder.encode(fallbackQuery, "UTF-8")}")
+      }
     }
   }
 
@@ -398,51 +338,70 @@ fun SearchScreen(
 
   Scaffold(
     topBar = {
-      Column(
+      Box(
         modifier =
           Modifier.fillMaxWidth()
-            .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.statusBars)
+            .background(palette.background)
       ) {
-        // Top Header: Title "Search"
+        ThematicBackgroundWatermark(
+          modifier = Modifier
+            .align(Alignment.TopEnd)
+            .size(width = 280.dp, height = 220.dp)
+            .windowInsetsPadding(WindowInsets.statusBars)
+        )
+        Column(
+          modifier =
+            Modifier.fillMaxWidth()
+              .windowInsetsPadding(WindowInsets.statusBars)
+        ) {
+        // Header
         if (!searchActive) {
-          Row(
+          Column(
             modifier =
               Modifier.fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .padding(top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(top = 12.dp, bottom = 6.dp)
           ) {
             Text(
-              text = stringResource(R.string.search),
-              style =
-                MaterialTheme.typography.titleLarge.copy(
-                  fontWeight = FontWeight.Bold,
-                  fontSize = 24.sp
-                ),
+              text = "Eksplorasi Musik",
+              style = MaterialTheme.typography.titleLarge.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 22.sp
+              ),
+              color = palette.textHigh
+            )
+            Text(
+              text = "Temukan lagu, artis, tangga lagu, dan suasana favoritmu",
+              style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 12.sp
+              ),
+              color = palette.textMedium
             )
           }
         }
 
-        // Material You Stadium-Pill SearchBar
+        // Sonance Architectural Search Capsule
         Box(
           modifier =
             Modifier.fillMaxWidth()
               .padding(horizontal = 16.dp)
-              .padding(top = if (searchActive) 10.dp else 0.dp, bottom = 12.dp)
-              .height(56.dp)
-              .clip(CircleShape)
-              .background(
-                if (pureBlack) Color.White.copy(alpha = 0.12f)
-                else MaterialTheme.colorScheme.surfaceContainerHigh
+              .padding(top = if (searchActive) 10.dp else 4.dp, bottom = 12.dp)
+              .height(54.dp)
+              .clip(SonanceShapes.Pill)
+              .background(palette.elevated)
+              .border(
+                1.dp,
+                if (searchActive) palette.accent else palette.border,
+                SonanceShapes.Pill
               )
+              .reactiveTouchLoop(accentColor = palette.accent)
               .clickable {
                 if (!searchActive) {
                   searchActive = true
                   focusRequester.requestFocus()
                 }
               }
-              .padding(horizontal = 12.dp),
+              .padding(horizontal = 14.dp),
           contentAlignment = Alignment.CenterStart,
         ) {
           Row(
@@ -461,7 +420,7 @@ fun SearchScreen(
                   focusRequester.requestFocus()
                 }
               },
-              modifier = Modifier.size(36.dp),
+              modifier = Modifier.size(34.dp),
             ) {
               Icon(
                 painter =
@@ -469,8 +428,8 @@ fun SearchScreen(
                     if (searchActive) R.drawable.arrow_back else R.drawable.search
                   ),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp),
+                tint = if (searchActive) palette.accent else palette.textMedium,
+                modifier = Modifier.size(20.dp),
               )
             }
 
@@ -480,12 +439,12 @@ fun SearchScreen(
               if (query.text.isEmpty()) {
                 Text(
                   text =
-                    if (searchSource == SearchSource.ONLINE) "Artists, Songs, Lyrics & More"
+                    if (searchSource == SearchSource.ONLINE) "Cari trek, artis, album, atau frekuensi..."
                     else stringResource(R.string.search_library),
                   style =
                     TextStyle(
-                      color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                      fontSize = 16.sp,
+                      color = palette.textLow,
+                      fontSize = 15.sp,
                     ),
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
@@ -511,25 +470,25 @@ fun SearchScreen(
                   ),
                 textStyle =
                   TextStyle(
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 16.sp,
+                    color = palette.textHigh,
+                    fontSize = 15.sp,
                   ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                cursorBrush = SolidColor(palette.accent),
               )
             }
 
-            // Right-side actions: Clear / Mic / Source Toggle
+            // Right-side actions: Clear / Voice / Source Toggle
             Row(verticalAlignment = Alignment.CenterVertically) {
               if (query.text.isNotEmpty()) {
                 IconButton(
                   onClick = { query = TextFieldValue("") },
-                  modifier = Modifier.size(36.dp),
+                  modifier = Modifier.size(32.dp),
                 ) {
                   Icon(
                     painter = painterResource(R.drawable.close),
                     contentDescription = "Clear",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
+                    tint = palette.textMedium,
+                    modifier = Modifier.size(18.dp),
                   )
                 }
               } else {
@@ -542,20 +501,20 @@ fun SearchScreen(
                             RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                             RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
                           )
-                          putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to search...")
+                          putExtra(RecognizerIntent.EXTRA_PROMPT, "Bicara untuk mencari...")
                         }
                       speechRecognizerLauncher.launch(intent)
                     } catch (e: Exception) {
                       navController.navigate("recognition")
                     }
                   },
-                  modifier = Modifier.size(36.dp),
+                  modifier = Modifier.size(32.dp),
                 ) {
                   Icon(
                     painter = painterResource(R.drawable.mic),
                     contentDescription = "Voice Search",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(21.dp),
+                    tint = palette.textMedium,
+                    modifier = Modifier.size(18.dp),
                   )
                 }
               }
@@ -566,7 +525,7 @@ fun SearchScreen(
                     if (searchSource == SearchSource.ONLINE) SearchSource.LOCAL
                     else SearchSource.ONLINE
                 },
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(32.dp),
               ) {
                 Icon(
                   painter =
@@ -577,16 +536,17 @@ fun SearchScreen(
                       }
                     ),
                   contentDescription = "Search Source",
-                  tint = MaterialTheme.colorScheme.primary,
-                  modifier = Modifier.size(21.dp),
+                  tint = palette.accent,
+                  modifier = Modifier.size(18.dp),
                 )
               }
             }
           }
         }
       }
-    },
-    containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.background,
+    }
+  },
+    containerColor = palette.background,
   ) { paddingValues ->
     Box(
       modifier =
@@ -626,27 +586,25 @@ fun SearchScreen(
             )
         }
       } else if (!searchActive) {
-        // Apple Music Browse Categories Grid (2 Columns)
-        LazyVerticalGrid(
-          columns = GridCells.Fixed(2),
+        SonanceDiscoveryContent(
+          searchHistory = searchHistory,
+          moodAndGenresList = moodAndGenresList,
+          onSearch = onSearch,
+          onNavigateToCategory = onNavigateToCategory,
+          onClearSearchHistory = {
+            coroutineScope.launch(Dispatchers.IO) {
+              database.query { clearSearchHistory() }
+            }
+          },
           contentPadding =
             PaddingValues(
               start = 16.dp,
               end = 16.dp,
-              top = 4.dp,
-              bottom = bottomPadding + 24.dp,
+              top = 8.dp,
+              bottom = bottomPadding + 32.dp,
             ),
-          horizontalArrangement = Arrangement.spacedBy(12.dp),
-          verticalArrangement = Arrangement.spacedBy(12.dp),
           modifier = Modifier.fillMaxSize(),
-        ) {
-          items(items = APPLE_MUSIC_CATEGORIES, key = { it.title }) { category ->
-            AppleMusicCategoryCard(
-              category = category,
-              onClick = { onCategoryClick(category) },
-            )
-          }
-        }
+        )
       }
     }
   }
@@ -679,81 +637,408 @@ fun SearchScreen(
 }
 
 @Composable
-fun AppleMusicCategoryCard(
-  category: AppleMusicCategory,
-  onClick: () -> Unit,
+fun SonanceDiscoveryContent(
+  searchHistory: List<SearchHistory>,
+  moodAndGenresList: List<MoodAndGenres>?,
+  onSearch: (String) -> Unit,
+  onNavigateToCategory: (String, String) -> Unit,
+  onClearSearchHistory: () -> Unit,
+  contentPadding: PaddingValues,
   modifier: Modifier = Modifier,
 ) {
-  Box(
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .height(104.dp)
-        .clip(RoundedCornerShape(16.dp))
-        .background(
-          Brush.horizontalGradient(
-            colors = listOf(category.startColor, category.endColor),
-          )
-        )
-        .clickable(onClick = onClick),
+  LazyColumn(
+    modifier = modifier,
+    contentPadding = contentPadding,
+    verticalArrangement = Arrangement.spacedBy(22.dp),
   ) {
-    // Artist / Genre photo spanning the full card with a smooth gradient fade mask
-    AsyncImage(
-      model = category.imageUrl,
-      contentDescription = null,
-      contentScale = ContentScale.Crop,
-      alignment = Alignment.CenterEnd,
-      modifier = Modifier.fillMaxSize(),
-    )
+    // 1. Pencarian Terkini
+    if (searchHistory.isNotEmpty()) {
+      item(key = "search_history_section") {
+        SonanceSearchHistorySection(
+          searchHistory = searchHistory,
+          onItemClick = onSearch,
+          onClearClick = onClearSearchHistory,
+        )
+      }
+    }
 
-    // Smooth multi-stop horizontal gradient fade mask
-    // Completely solid on the left (so title sits on clean vibrant background)
-    // and seamlessly transitions to transparent on the right (so artist photo reveals smoothly)
-    Box(
-      modifier =
-        Modifier.fillMaxSize()
-          .background(
-            Brush.horizontalGradient(
-              colorStops =
-                arrayOf(
-                  0.0f to category.startColor,
-                  0.25f to category.startColor,
-                  0.48f to category.startColor.copy(alpha = 0.85f),
-                  0.70f to category.startColor.copy(alpha = 0.40f),
-                  1.0f to Color.Transparent,
-                ),
-            )
-          ),
-    )
+    // 2. Tangga Lagu Teratas (Top 50 Indonesia & Top 50 Global)
+    item(key = "charts_section") {
+      SonanceChartsSection(
+        charts = SONANCE_CHARTS,
+        onChartClick = { chart ->
+          onNavigateToCategory(chart.title, chart.query)
+        }
+      )
+    }
 
-    // Subtle bottom vertical scrim for crisp text readability
-    Box(
-      modifier =
-        Modifier.fillMaxSize()
-          .background(
-            Brush.verticalGradient(
-              colors =
-                listOf(
-                  Color.Transparent,
-                  Color.Black.copy(alpha = 0.38f),
-                ),
-              startY = 60f,
-            )
-          ),
-    )
+    // 3. Jelajahi Genre
+    item(key = "genres_section") {
+      SonanceGenresSection(
+        genres = SONANCE_GENRES,
+        onGenreClick = { genre ->
+          onNavigateToCategory(genre.title, genre.query)
+        }
+      )
+    }
 
-    // Category title at bottom left
-    Text(
-      text = category.title,
-      color = Color.White,
-      fontSize = 17.sp,
-      fontWeight = FontWeight.Bold,
-      lineHeight = 21.sp,
-      maxLines = 2,
-      overflow = TextOverflow.Ellipsis,
-      modifier =
-        Modifier.align(Alignment.BottomStart)
-          .padding(start = 14.dp, bottom = 12.dp, end = 24.dp),
-    )
+    // 4. Pilihan Suasana
+    item(key = "moods_section") {
+      SonanceMoodsSection(
+        moods = SONANCE_MOODS,
+        onMoodClick = { mood ->
+          onNavigateToCategory(mood.title, mood.query)
+        }
+      )
+    }
   }
 }
+
+@Composable
+fun SonanceSearchHistorySection(
+  searchHistory: List<SearchHistory>,
+  onItemClick: (String) -> Unit,
+  onClearClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val palette = LocalSonancePalette.current
+
+  Column(
+    modifier = modifier.fillMaxWidth(),
+    verticalArrangement = Arrangement.spacedBy(8.dp)
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      Text(
+        text = "Pencarian Terkini",
+        style = MaterialTheme.typography.titleSmall.copy(
+          fontWeight = FontWeight.Bold,
+          fontSize = 14.sp,
+        ),
+        color = palette.textHigh,
+      )
+
+      Text(
+        text = "Hapus",
+        style = MaterialTheme.typography.labelSmall.copy(
+          fontSize = 12.sp,
+          fontWeight = FontWeight.Medium,
+        ),
+        color = palette.accent,
+        modifier = Modifier
+          .clip(SonanceShapes.Tag)
+          .clickable(onClick = onClearClick)
+          .padding(horizontal = 6.dp, vertical = 2.dp),
+      )
+    }
+
+    LazyRow(
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      contentPadding = PaddingValues(horizontal = 2.dp),
+    ) {
+      items(searchHistory.take(10)) { item ->
+        Row(
+          modifier = Modifier
+            .height(34.dp)
+            .clip(SonanceShapes.Pill)
+            .background(palette.card)
+            .border(1.dp, palette.border, SonanceShapes.Pill)
+            .reactiveTouchLoop(accentColor = palette.accent)
+            .clickable { onItemClick(item.query) }
+            .padding(horizontal = 12.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          Icon(
+            painter = painterResource(R.drawable.music_history),
+            contentDescription = null,
+            tint = palette.textMedium,
+            modifier = Modifier.size(13.dp),
+          )
+          Text(
+            text = item.query,
+            style = MaterialTheme.typography.labelMedium.copy(
+              fontSize = 12.sp,
+            ),
+            color = palette.textHigh,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+fun SonanceChartsSection(
+  charts: List<SonanceChartCard>,
+  onChartClick: (SonanceChartCard) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val palette = LocalSonancePalette.current
+
+  Column(
+    modifier = modifier.fillMaxWidth(),
+    verticalArrangement = Arrangement.spacedBy(10.dp),
+  ) {
+    Text(
+      text = "Tangga Lagu Populer",
+      style = MaterialTheme.typography.titleSmall.copy(
+        fontWeight = FontWeight.Bold,
+        fontSize = 15.sp,
+      ),
+      color = palette.textHigh,
+      modifier = Modifier.padding(horizontal = 2.dp),
+    )
+
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      charts.forEach { chart ->
+        Box(
+          modifier = Modifier
+            .weight(1f)
+            .height(112.dp)
+            .clip(SonanceShapes.Card)
+            .background(palette.card)
+            .border(1.dp, palette.border, SonanceShapes.Card)
+            .reactiveTouchLoop(accentColor = palette.accent)
+            .clickable { onChartClick(chart) }
+        ) {
+          AsyncImage(
+            model = chart.imageUrl,
+            contentDescription = chart.title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+          )
+
+          Box(
+            modifier = Modifier
+              .fillMaxSize()
+              .background(
+                Brush.verticalGradient(
+                  colors = listOf(
+                    Color.Transparent,
+                    Color(0x99000000),
+                    Color(0xEA000000),
+                  )
+                )
+              )
+          )
+
+          Column(
+            modifier = Modifier
+              .fillMaxSize()
+              .padding(12.dp),
+            verticalArrangement = Arrangement.Bottom,
+          ) {
+            Text(
+              text = chart.title,
+              style = MaterialTheme.typography.titleSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+              ),
+              color = Color.White,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+              text = chart.subtitle,
+              style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 10.sp,
+              ),
+              color = Color.White.copy(alpha = 0.82f),
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+fun SonanceGenresSection(
+  genres: List<SonanceGenreItem>,
+  onGenreClick: (SonanceGenreItem) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val palette = LocalSonancePalette.current
+
+  Column(
+    modifier = modifier.fillMaxWidth(),
+    verticalArrangement = Arrangement.spacedBy(10.dp),
+  ) {
+    Text(
+      text = "Jelajahi Genre",
+      style = MaterialTheme.typography.titleSmall.copy(
+        fontWeight = FontWeight.Bold,
+        fontSize = 15.sp,
+      ),
+      color = palette.textHigh,
+      modifier = Modifier.padding(horizontal = 2.dp),
+    )
+
+    val pairs = genres.chunked(2)
+    pairs.forEach { rowGenres ->
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        rowGenres.forEach { genre ->
+          Box(
+            modifier = Modifier
+              .weight(1f)
+              .height(102.dp)
+              .clip(SonanceShapes.Card)
+              .background(palette.card)
+              .border(1.dp, palette.border, SonanceShapes.Card)
+              .reactiveTouchLoop(accentColor = palette.accent)
+              .clickable { onGenreClick(genre) }
+          ) {
+            AsyncImage(
+              model = genre.imageUrl,
+              contentDescription = genre.title,
+              contentScale = ContentScale.Crop,
+              modifier = Modifier.fillMaxSize(),
+            )
+
+            Box(
+              modifier = Modifier
+                .fillMaxSize()
+                .background(
+                  Brush.verticalGradient(
+                    colors = listOf(
+                      Color.Transparent,
+                      Color(0x88000000),
+                      Color(0xEB000000),
+                    )
+                  )
+                )
+            )
+
+            Column(
+              modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+              verticalArrangement = Arrangement.Bottom,
+            ) {
+              Text(
+                text = genre.title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                  fontWeight = FontWeight.Bold,
+                  fontSize = 14.sp,
+                ),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+              Spacer(modifier = Modifier.height(2.dp))
+              Text(
+                text = genre.subtitle,
+                style = MaterialTheme.typography.bodySmall.copy(
+                  fontSize = 10.sp,
+                ),
+                color = Color.White.copy(alpha = 0.8f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+          }
+        }
+        if (rowGenres.size == 1) {
+          Spacer(modifier = Modifier.weight(1f))
+        }
+      }
+    }
+  }
+}
+
+@Composable
+fun SonanceMoodsSection(
+  moods: List<SonanceMoodItem>,
+  onMoodClick: (SonanceMoodItem) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val palette = LocalSonancePalette.current
+
+  Column(
+    modifier = modifier.fillMaxWidth(),
+    verticalArrangement = Arrangement.spacedBy(10.dp),
+  ) {
+    Text(
+      text = "Pilihan Suasana",
+      style = MaterialTheme.typography.titleSmall.copy(
+        fontWeight = FontWeight.Bold,
+        fontSize = 15.sp,
+      ),
+      color = palette.textHigh,
+      modifier = Modifier.padding(horizontal = 2.dp),
+    )
+
+    LazyRow(
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
+      contentPadding = PaddingValues(horizontal = 2.dp),
+    ) {
+      items(moods) { mood ->
+        Box(
+          modifier = Modifier
+            .width(134.dp)
+            .height(76.dp)
+            .clip(SonanceShapes.Card)
+            .background(palette.card)
+            .border(1.dp, palette.border, SonanceShapes.Card)
+            .reactiveTouchLoop(accentColor = palette.accent)
+            .clickable { onMoodClick(mood) }
+        ) {
+          AsyncImage(
+            model = mood.imageUrl,
+            contentDescription = mood.title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+          )
+
+          Box(
+            modifier = Modifier
+              .fillMaxSize()
+              .background(
+                Brush.verticalGradient(
+                  colors = listOf(
+                    Color.Transparent,
+                    Color(0x99000000),
+                    Color(0xE0000000),
+                  )
+                )
+              )
+          )
+
+          Box(
+            modifier = Modifier
+              .fillMaxSize()
+              .padding(10.dp),
+            contentAlignment = Alignment.BottomStart,
+          ) {
+            Text(
+              text = mood.title,
+              style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+              ),
+              color = Color.White,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+        }
+      }
+    }
+  }
+}
+

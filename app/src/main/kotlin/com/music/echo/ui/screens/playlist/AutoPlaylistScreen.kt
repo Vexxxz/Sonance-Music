@@ -82,6 +82,16 @@ import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.sp
+import echo.music.iad1tya.ui.component.reactiveTouchLoop
+import echo.music.iad1tya.ui.theme.LocalSonancePalette
+import echo.music.iad1tya.ui.theme.SonanceColors
 import echo.music.iad1tya.LocalDownloadUtil
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
@@ -300,9 +310,12 @@ fun AutoPlaylistScreen(
   val pullRefreshState = rememberPullToRefreshState()
   val canRefresh = playlistType == PlaylistType.LIKE || playlistType == PlaylistType.UPLOADED
 
+  val palette = LocalSonancePalette.current
+
   Box(
     modifier =
       Modifier.fillMaxSize()
+        .background(palette.background)
         .then(
           if (canRefresh) {
             Modifier.pullToRefresh(
@@ -559,19 +572,30 @@ fun AutoPlaylistScreen(
             Icon(painter = painterResource(R.drawable.more_vert), contentDescription = null)
           }
         } else if (!isSearching) {
-          IconButton(onClick = { isSearching = true }) {
-            Icon(painter = painterResource(R.drawable.search), contentDescription = null)
+          IconButton(
+            onClick = { isSearching = true },
+            modifier =
+              Modifier.background(
+                palette.card,
+                androidx.compose.foundation.shape.CircleShape
+              )
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.search),
+              contentDescription = null,
+              tint = palette.textHigh
+            )
           }
         }
       },
       colors =
-        if (!isSearching && !inSelectMode) {
-          androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.Transparent
-          )
-        } else {
-          androidx.compose.material3.TopAppBarDefaults.topAppBarColors()
-        }
+        TopAppBarDefaults.topAppBarColors(
+          containerColor = if (state.firstVisibleItemIndex > 0) palette.background else Color.Transparent,
+          scrolledContainerColor = palette.surface,
+          titleContentColor = palette.textHigh,
+          navigationIconContentColor = palette.textHigh,
+          actionIconContentColor = palette.textHigh
+        )
     )
   }
 }
@@ -589,231 +613,286 @@ private fun AutoPlaylistHeader(
 ) {
   val context = LocalContext.current
   val downloadUtil = LocalDownloadUtil.current
+  val palette = LocalSonancePalette.current
 
-  val density = androidx.compose.ui.platform.LocalDensity.current
-  val systemBarsTopPadding =
-    androidx.compose.foundation.layout.WindowInsets.systemBars
-      .asPaddingValues()
-      .calculateTopPadding()
-  val headerOffset = with(density) { -(systemBarsTopPadding + 64.dp).roundToPx() }
+  val totalDuration = remember(songs, likeLength) {
+    if (likeLength > 0) likeLength else songs.fastSumBy { it.song.duration }
+  }
 
-  Box(modifier = modifier.fillMaxWidth()) {
-    if (songs.isNotEmpty()) {
-      echo.music.iad1tya.ui.component.OnlineBlur(
-        thumbnailUrl = songs.getOrNull(0)?.thumbnailUrl ?: "",
-        modifier = Modifier.matchParentSize().offset { IntOffset(0, headerOffset) }
-      )
-    }
-
-    Column(
-      modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-      horizontalAlignment = Alignment.CenterHorizontally
+  Column(
+    modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
+  ) {
+    // Split Sleeve Row: Cover on left, Metadata on right
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(16.dp),
+      verticalAlignment = Alignment.CenterVertically
     ) {
-      Spacer(Modifier.height(50.dp))
-
       Box(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
+        modifier =
+          Modifier.size(126.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .border(0.5.dp, palette.border, RoundedCornerShape(12.dp))
+            .background(palette.card),
         contentAlignment = Alignment.Center
       ) {
-        AsyncImage(
-          model = songs[0].thumbnailUrl,
-          contentDescription = null,
-          modifier =
-            Modifier.then(
-                if (LocalConfiguration.current.screenWidthDp > 600) Modifier.size(300.dp)
-                else Modifier.fillMaxWidth().aspectRatio(1f)
-              )
-              .clip(RoundedCornerShape(8.dp)),
-          contentScale = androidx.compose.ui.layout.ContentScale.Crop
-        )
+        if (songs.isNotEmpty() && !songs[0].thumbnailUrl.isNullOrEmpty()) {
+          AsyncImage(
+            model = songs[0].thumbnailUrl,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+          )
+        } else {
+          Icon(
+            painter = painterResource(R.drawable.queue_music),
+            contentDescription = null,
+            modifier = Modifier.size(48.dp),
+            tint = palette.accent
+          )
+        }
       }
 
-      Spacer(Modifier.height(32.dp))
-
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(horizontal = 32.dp)
+      Column(
+        modifier = Modifier.weight(1f),
+        verticalArrangement = Arrangement.Center
       ) {
+        Surface(
+          shape = RoundedCornerShape(6.dp),
+          color = palette.accent.copy(alpha = 0.12f),
+          border = BorderStroke(0.5.dp, palette.accent.copy(alpha = 0.3f))
+        ) {
+          Text(
+            text = "KOLEKSI OTOMATIS",
+            style = MaterialTheme.typography.labelSmall.copy(
+              fontFamily = FontFamily.Monospace,
+              fontSize = 9.sp,
+              fontWeight = FontWeight.Bold
+            ),
+            color = palette.accent,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+          )
+        }
+
+        Spacer(Modifier.height(6.dp))
+
         Text(
           text = name,
-          style = MaterialTheme.typography.headlineMedium,
+          style = MaterialTheme.typography.titleLarge,
           fontWeight = FontWeight.Bold,
-          color = MaterialTheme.colorScheme.onSurface,
+          color = palette.textHigh,
           maxLines = 2,
           overflow = TextOverflow.Ellipsis
         )
+
+        Spacer(Modifier.height(4.dp))
+
+        Text(
+          text = buildString {
+            append(pluralStringResource(R.plurals.n_song, songs.size, songs.size))
+            if (totalDuration > 0) {
+              append(" • ")
+              append(makeTimeString(totalDuration * 1000L))
+            }
+          },
+          style = MaterialTheme.typography.bodySmall,
+          color = palette.textLow
+        )
+      }
+    }
+
+    Spacer(Modifier.height(14.dp))
+
+    // Tactile Command Deck Row (42dp)
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      androidx.compose.material3.Button(
+        onClick = {
+          playerConnection?.playQueue(
+            ListQueue(
+              title = name,
+              items = songs.map { it.toMediaItem() },
+            ),
+          )
+        },
+        shape = RoundedCornerShape(21.dp),
+        colors =
+          androidx.compose.material3.ButtonDefaults.buttonColors(
+            containerColor = palette.accent,
+            contentColor = SonanceColors.ObsidianBlack
+          ),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+        modifier = Modifier.height(42.dp).weight(1f).reactiveTouchLoop()
+      ) {
+        Row(
+          horizontalArrangement = Arrangement.Center,
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Icon(
+            painter = painterResource(R.drawable.play),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = SonanceColors.ObsidianBlack
+          )
+          Spacer(Modifier.width(6.dp))
+          Text(
+            text = stringResource(R.string.play),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = SonanceColors.ObsidianBlack
+          )
+        }
       }
 
-      Spacer(Modifier.height(24.dp))
-
-      Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically
+      androidx.compose.material3.Button(
+        onClick = {
+          playerConnection?.playQueue(
+            ListQueue(
+              title = name,
+              items = songs.shuffled().map { it.toMediaItem() },
+            ),
+          )
+        },
+        shape = RoundedCornerShape(21.dp),
+        border = BorderStroke(0.5.dp, palette.border),
+        colors =
+          androidx.compose.material3.ButtonDefaults.buttonColors(
+            containerColor = palette.card,
+            contentColor = palette.textHigh
+          ),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+        modifier = Modifier.height(42.dp).weight(1f).reactiveTouchLoop()
       ) {
-        androidx.compose.material3.Button(
-          onClick = {
-            playerConnection?.playQueue(
-              ListQueue(
-                title = name,
-                items = songs.shuffled().map { it.toMediaItem() },
-              ),
-            )
-          },
-          shape = androidx.compose.material3.ButtonDefaults.shape,
-          colors =
-            androidx.compose.material3.ButtonDefaults.buttonColors(
-              containerColor = MaterialTheme.colorScheme.surfaceVariant,
-              contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-            ),
-          contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
-          modifier = Modifier.weight(1f)
+        Row(
+          horizontalArrangement = Arrangement.Center,
+          verticalAlignment = Alignment.CenterVertically
         ) {
-          Row(
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            Icon(
-              painter = painterResource(R.drawable.shuffle),
-              contentDescription = null,
-              modifier = Modifier.size(20.dp),
-              tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-              text = stringResource(R.string.shuffle),
-              style = MaterialTheme.typography.labelLarge,
-              maxLines = 1,
-              overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
-          }
+          Icon(
+            painter = painterResource(R.drawable.shuffle),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = palette.textHigh
+          )
+          Spacer(Modifier.width(6.dp))
+          Text(
+            text = stringResource(R.string.shuffle),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = palette.textHigh,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+          )
         }
+      }
 
-        androidx.compose.material3.Button(
-          onClick = {
-            playerConnection?.playQueue(
-              ListQueue(
-                title = name,
-                items = songs.map { it.toMediaItem() },
-              ),
-            )
-          },
-          shape = androidx.compose.material3.ButtonDefaults.shape,
-          colors =
-            androidx.compose.material3.ButtonDefaults.buttonColors(
-              containerColor = MaterialTheme.colorScheme.primary,
-              contentColor = MaterialTheme.colorScheme.onPrimary
-            ),
-          contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
-          modifier = Modifier.weight(1f)
-        ) {
-          Row(
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            Icon(
-              painter = painterResource(R.drawable.play),
-              contentDescription = null,
-              modifier = Modifier.size(20.dp),
-              tint = MaterialTheme.colorScheme.onPrimary
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(text = stringResource(R.string.play), style = MaterialTheme.typography.labelLarge)
-          }
-        }
-
-        Surface(
-          onClick = {
-            menuState.show {
-              AutoPlaylistMenu(
-                downloadState = downloadState,
-                onQueue = { playerConnection?.addToQueue(songs.map { it.toMediaItem() }) },
-                onDownload = {
-                  val downloads = downloadUtil.downloads.value
-                  val missingSongs =
-                    songs.filter { song -> !DownloadUtil.hasDownload(song.song.id, downloads) }
-                  if (missingSongs.isNotEmpty()) {
-                    missingSongs.forEach { song ->
-                      val downloadRequest =
-                        DownloadRequest.Builder(song.song.id, song.song.id.toUri())
-                          .setCustomCacheKey(song.song.id)
-                          .setData(song.song.title.toByteArray())
-                          .build()
-                      DownloadService.sendAddDownload(
-                        context,
-                        ExoDownloadService::class.java,
-                        downloadRequest,
-                        false,
-                      )
-                    }
-                  } else if (downloadState == Download.STATE_COMPLETED) {
-                    onShowRemoveDownloadDialog()
-                  } else {
-                    songs.forEach { song ->
-                      DownloadService.sendRemoveDownload(
-                        context,
-                        ExoDownloadService::class.java,
-                        song.song.id,
-                        false,
-                      )
-                    }
-                  }
-                },
-                onDismiss = { menuState.dismiss() }
+      Surface(
+        onClick = {
+          val downloads = downloadUtil.downloads.value
+          val missingSongs =
+            songs.filter { song -> !DownloadUtil.hasDownload(song.song.id, downloads) }
+          if (missingSongs.isNotEmpty()) {
+            missingSongs.forEach { song ->
+              val downloadRequest =
+                DownloadRequest.Builder(song.song.id, song.song.id.toUri())
+                  .setCustomCacheKey(song.song.id)
+                  .setData(song.song.title.toByteArray())
+                  .build()
+              DownloadService.sendAddDownload(
+                context,
+                ExoDownloadService::class.java,
+                downloadRequest,
+                false,
               )
             }
-          },
-          shape = androidx.compose.foundation.shape.CircleShape,
-          color = MaterialTheme.colorScheme.surfaceVariant,
-          modifier = Modifier.size(48.dp)
-        ) {
-          Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(
-              painter = painterResource(R.drawable.more_vert),
-              contentDescription = null,
-              modifier = Modifier.size(20.dp),
-              tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+          } else if (downloadState == Download.STATE_COMPLETED) {
+            onShowRemoveDownloadDialog()
+          } else {
+            songs.forEach { song ->
+              DownloadService.sendRemoveDownload(
+                context,
+                ExoDownloadService::class.java,
+                song.song.id,
+                false,
+              )
+            }
           }
+        },
+        shape = androidx.compose.foundation.shape.CircleShape,
+        color = palette.card,
+        border = BorderStroke(0.5.dp, palette.border),
+        modifier = Modifier.size(42.dp).reactiveTouchLoop()
+      ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+          Icon(
+            painter =
+              painterResource(
+                if (downloadState == Download.STATE_COMPLETED) R.drawable.offline
+                else R.drawable.download
+              ),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = if (downloadState == Download.STATE_COMPLETED) palette.accent else palette.textHigh
+          )
         }
       }
 
-      Spacer(Modifier.height(16.dp))
-
-      Text(
-        text =
-          buildString {
-            append(pluralStringResource(R.plurals.n_song, songs.size, songs.size))
-            if (likeLength > 0) {
-              append(" • ")
-              append(makeTimeString(likeLength * 1000L))
-            }
-          },
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-      )
-
-      Spacer(Modifier.height(16.dp))
-
-      val staticDescription =
-        remember(name, songs.size, likeLength) {
-          val trackCountText =
-            context.resources.getQuantityString(R.plurals.n_song, songs.size, songs.size)
-          "$name is a personalized collection featuring $trackCountText.${
-                if (likeLength > 0) " Total listening time is ${makeTimeString(likeLength * 1000L)}." else ""
-            } This playlist is automatically curated for your musical enjoyment."
+      Surface(
+        onClick = {
+          menuState.show {
+            AutoPlaylistMenu(
+              downloadState = downloadState,
+              onQueue = { playerConnection?.addToQueue(songs.map { it.toMediaItem() }) },
+              onDownload = {
+                val downloads = downloadUtil.downloads.value
+                val missingSongs =
+                  songs.filter { song -> !DownloadUtil.hasDownload(song.song.id, downloads) }
+                if (missingSongs.isNotEmpty()) {
+                  missingSongs.forEach { song ->
+                    val downloadRequest =
+                      DownloadRequest.Builder(song.song.id, song.song.id.toUri())
+                        .setCustomCacheKey(song.song.id)
+                        .setData(song.song.title.toByteArray())
+                        .build()
+                    DownloadService.sendAddDownload(
+                      context,
+                      ExoDownloadService::class.java,
+                      downloadRequest,
+                      false,
+                    )
+                  }
+                } else if (downloadState == Download.STATE_COMPLETED) {
+                  onShowRemoveDownloadDialog()
+                } else {
+                  songs.forEach { song ->
+                    DownloadService.sendRemoveDownload(
+                      context,
+                      ExoDownloadService::class.java,
+                      song.song.id,
+                      false,
+                    )
+                  }
+                }
+              },
+              onDismiss = { menuState.dismiss() }
+            )
+          }
+        },
+        shape = androidx.compose.foundation.shape.CircleShape,
+        color = palette.card,
+        border = BorderStroke(0.5.dp, palette.border),
+        modifier = Modifier.size(42.dp).reactiveTouchLoop()
+      ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+          Icon(
+            painter = painterResource(R.drawable.more_vert),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = palette.textHigh
+          )
         }
-
-      Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-        Text(
-          text = stringResource(R.string.about_album),
-          style = MaterialTheme.typography.titleMedium,
-          fontWeight = FontWeight.Bold,
-          color = MaterialTheme.colorScheme.onSurface,
-          modifier = Modifier.padding(bottom = 8.dp)
-        )
-
-        ExpandableText(text = staticDescription, runs = null, collapsedMaxLines = 3)
       }
     }
   }

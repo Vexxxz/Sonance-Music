@@ -115,7 +115,7 @@ class MusicDatabase(
       SortedSongAlbumMap::class,
       PlaylistSongMapPreview::class,
     ],
-  version = 48,
+  version = 49,
   exportSchema = true,
   autoMigrations =
     [
@@ -154,6 +154,7 @@ class MusicDatabase(
       AutoMigration(from = 41, to = 42, spec = Migration41To42::class),
       AutoMigration(from = 46, to = 47, spec = Migration46To47Spec::class),
       AutoMigration(from = 47, to = 48, spec = Migration47To48Spec::class),
+      AutoMigration(from = 48, to = 49),
     ],
 )
 @TypeConverters(Converters::class)
@@ -190,6 +191,7 @@ abstract class InternalDatabase : RoomDatabase() {
               MIGRATION_43_44,
               MIGRATION_44_45,
               MIGRATION_45_46,
+              MIGRATION_48_49,
             )
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
             .setTransactionExecutor(java.util.concurrent.Executors.newFixedThreadPool(4))
@@ -1139,3 +1141,13 @@ class Migration47To48Spec : AutoMigrationSpec {
     }
   }
 }
+
+val MIGRATION_48_49 =
+  object : Migration(48, 49) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+      if (!hasColumn(db, "format", "bitDepth")) {
+        db.execSQL("ALTER TABLE `format` ADD COLUMN `bitDepth` INTEGER DEFAULT NULL")
+      }
+    }
+  }
+

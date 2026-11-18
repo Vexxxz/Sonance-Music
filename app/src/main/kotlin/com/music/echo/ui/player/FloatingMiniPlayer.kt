@@ -56,6 +56,8 @@ import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.SwipeSensitivityKey
 import echo.music.iad1tya.constants.SwipeThumbnailKey
 import echo.music.iad1tya.extensions.togglePlayPause
+import echo.music.iad1tya.ui.component.reactiveTouchLoop
+import echo.music.iad1tya.ui.theme.SonanceColors
 import echo.music.iad1tya.utils.rememberPreference
 import kotlin.math.abs
 import kotlin.math.exp
@@ -167,7 +169,7 @@ fun FloatingMiniPlayer(
                   val adjustedDragAmount =
                     if (layoutDirection == LayoutDirection.Rtl) -dragAmount else dragAmount
                   val canSkipPrevious = playerConnection.player.previousMediaItemIndex != -1
-                  val canSkipNext = playerConnection.player.nextMediaItemIndex != -1
+                  val canSkipNext = playerConnection.canSkipNext.value
                   val tryingToSwipeRight = adjustedDragAmount > 0
                   val tryingToSwipeLeft = adjustedDragAmount < 0
                   val allowLeft = tryingToSwipeLeft && canSkipNext
@@ -191,7 +193,7 @@ fun FloatingMiniPlayer(
                   val minDistanceThreshold = 50f
                   val velocityThreshold = (swipeSensitivity * -8.25f) + 8.5f
                   val canSkipPrevious = playerConnection.player.previousMediaItemIndex != -1
-                  val canSkipNext = playerConnection.player.nextMediaItemIndex != -1
+                  val canSkipNext = playerConnection.canSkipNext.value
 
                   val shouldChangeSong =
                     (abs(currentOffset) > minDistanceThreshold && velocity > velocityThreshold) ||
@@ -201,7 +203,7 @@ fun FloatingMiniPlayer(
                     if (currentOffset > 0 && canSkipPrevious) {
                       playerConnection.player.seekToPreviousMediaItem()
                     } else if (currentOffset <= 0 && canSkipNext) {
-                      playerConnection.player.seekToNext()
+                      playerConnection.seekToNext()
                     }
                   }
                   coroutineScope.launch { offsetXAnimatable.animateTo(0f, animationSpec) }
@@ -278,7 +280,7 @@ fun FloatingMiniPlayer(
 
       IconButton(
         onClick = { playerConnection.player.togglePlayPause() },
-        modifier = Modifier.size(controlSize),
+        modifier = Modifier.size(controlSize).reactiveTouchLoop(accentColor = SonanceColors.AudioGreen),
       ) {
         Icon(
           painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
@@ -289,8 +291,8 @@ fun FloatingMiniPlayer(
 
       if (!isInline) {
         IconButton(
-          onClick = { playerConnection.player.seekToNext() },
-          modifier = Modifier.size(controlSize),
+          onClick = { playerConnection.seekToNext() },
+          modifier = Modifier.size(controlSize).reactiveTouchLoop(accentColor = SonanceColors.AudioGreen),
         ) {
           Icon(
             painter = painterResource(R.drawable.skip_next),

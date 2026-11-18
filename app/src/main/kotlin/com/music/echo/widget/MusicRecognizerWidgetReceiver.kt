@@ -30,6 +30,8 @@ import echo.music.iad1tya.widget.MusicRecognizerWidgetService.Companion.STATE_NO
 import echo.music.iad1tya.widget.MusicRecognizerWidgetService.Companion.STATE_PROCESSING
 import echo.music.iad1tya.widget.MusicRecognizerWidgetService.Companion.STATE_SUCCESS
 import java.io.File
+import java.util.UUID
+import timber.log.Timber
 
 /**
  * AppWidgetProvider for the Music Recognizer Widget.
@@ -67,9 +69,19 @@ class MusicRecognizerWidgetReceiver : AppWidgetProvider() {
   override fun onReceive(context: Context, intent: Intent) {
     super.onReceive(context, intent)
     when (intent.action) {
-      ACTION_START_RECOGNITION -> handleStartRecognition(context)
+      ACTION_START_RECOGNITION -> {
+        if (!isInternalWidgetIntent(context, intent)) {
+          Timber.tag("MusicRecognizerWidget").w("Blocked unauthorized external intent: %s", intent.action)
+          return
+        }
+        handleStartRecognition(context)
+      }
       ACTION_UPDATE_WIDGET -> updateAllWidgets(context, AppWidgetManager.getInstance(context))
       ACTION_RESET_STATE -> {
+        if (!isInternalWidgetIntent(context, intent)) {
+          Timber.tag("MusicRecognizerWidget").w("Blocked unauthorized external intent: %s", intent.action)
+          return
+        }
         context
           .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
           .edit()
@@ -84,6 +96,12 @@ class MusicRecognizerWidgetReceiver : AppWidgetProvider() {
         updateAllWidgets(context, AppWidgetManager.getInstance(context))
       }
     }
+  }
+
+  private fun isInternalWidgetIntent(context: Context, intent: Intent): Boolean {
+    val token = intent.getStringExtra(EXTRA_WIDGET_TOKEN)
+    val expectedToken = getOrCreateWidgetToken(context)
+    return !token.isNullOrEmpty() && token == expectedToken
   }
 
   // ─── Recognition start / stop ─────────────────────────────────────────────
@@ -377,6 +395,8 @@ class MusicRecognizerWidgetReceiver : AppWidgetProvider() {
       20,
       Intent(context, MusicRecognizerWidgetReceiver::class.java).apply {
         action = ACTION_START_RECOGNITION
+        setPackage(context.packageName)
+        putExtra(EXTRA_WIDGET_TOKEN, getOrCreateWidgetToken(context))
       },
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
@@ -401,5 +421,18 @@ class MusicRecognizerWidgetReceiver : AppWidgetProvider() {
     const val ACTION_START_RECOGNITION = "com.music.echo.widget.recognizer.TAP_MIC"
     const val ACTION_UPDATE_WIDGET = "com.music.echo.widget.recognizer.UPDATE"
     const val ACTION_RESET_STATE = "com.music.echo.widget.recognizer.RESET"
+
+    const val EXTRA_WIDGET_TOKEN = "com.music.echo.widget.recognizer.TOKEN"
+    private const val PREF_WIDGET_TOKEN = "widget_security_token"
+
+    fun getOrCreateWidgetToken(context: Context): String {
+      val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      var token = prefs.getString(PREF_WIDGET_TOKEN, null)
+      if (token.isNullOrEmpty()) {
+        token = UUID.randomUUID().toString()
+        prefs.edit().putString(PREF_WIDGET_TOKEN, token).apply()
+      }
+      return token
+    }
   }
 }

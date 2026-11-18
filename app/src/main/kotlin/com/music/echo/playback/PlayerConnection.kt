@@ -1,9 +1,12 @@
 package echo.music.iad1tya.playback
 
 import android.content.Context
+import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM
 import androidx.media3.common.Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM
 import androidx.media3.common.Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM
@@ -137,6 +140,8 @@ class PlayerConnection(
     mediaMetadata.flatMapLatest { mediaMetadata -> database.lyrics(mediaMetadata?.id) }
   val currentFormat =
     mediaMetadata.flatMapLatest { mediaMetadata -> database.format(mediaMetadata?.id) }
+  val currentLiveAudioFormat = MutableStateFlow<Format?>(null)
+  val isCurrentStreamFromExtension: kotlinx.coroutines.flow.StateFlow<Boolean> = service.currentStreamIsFromExtension
 
   val duration: kotlinx.coroutines.flow.StateFlow<Long> =
     combine(mediaMetadata, playbackState) { meta, _ ->
@@ -226,6 +231,8 @@ class PlayerConnection(
     currentMediaItemIndex.value = newPlayer.currentMediaItemIndex
     shuffleModeEnabled.value = newPlayer.shuffleModeEnabled
     repeatMode.value = newPlayer.repeatMode
+
+    currentLiveAudioFormat.value = extractSelectedAudioFormat(newPlayer.currentTracks)
 
     Timber.tag(TAG).d("Attached to new player instance: $newPlayer")
 
@@ -409,7 +416,14 @@ class PlayerConnection(
         castHandler.skipToNext()
         return
       }
-      player.seekToNext()
+      if (player.hasNextMediaItem()) {
+        player.seekToNext()
+      } else if (service.automixItems.value.isNotEmpty()) {
+        service.addToQueueAutomix(service.automixItems.value[0], 0)
+        player.seekToNext()
+      } else {
+        service.startRadioSeamlessly(jumpToFirst = true)
+      }
       if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
         player.prepare()
       }
@@ -478,6 +492,9 @@ class PlayerConnection(
   override fun onPlaybackStateChanged(state: Int) {
     playbackState.value = state
     error.value = player.playerError
+    if (state == Player.STATE_IDLE) {
+      currentLiveAudioFormat.value = null
+    }
     if (mediaMetadata.value == null) {
       mediaMetadata.value = player.currentMetadata
     }
@@ -516,10 +533,28 @@ class PlayerConnection(
     mediaItem: MediaItem?,
     reason: Int,
   ) {
+    currentLiveAudioFormat.value = null
     mediaMetadata.value = mediaItem?.metadata ?: player.currentMetadata
     currentMediaItemIndex.value = player.currentMediaItemIndex
     currentWindowIndex.value = player.getCurrentQueueIndex()
     updateCanSkipPreviousAndNext()
+  }
+
+  override fun onTracksChanged(tracks: Tracks) {
+    currentLiveAudioFormat.value = extractSelectedAudioFormat(tracks)
+  }
+
+  private fun extractSelectedAudioFormat(tracks: Tracks): Format? {
+    for (group in tracks.groups) {
+      if (group.type == C.TRACK_TYPE_AUDIO && group.isSelected) {
+        for (i in 0 until group.length) {
+          if (group.isTrackSelected(i)) {
+            return group.getTrackFormat(i)
+          }
+        }
+      }
+    }
+    return null
   }
 
   override fun onTimelineChanged(
@@ -548,6 +583,7 @@ class PlayerConnection(
 
   override fun onPlayerErrorChanged(playbackError: PlaybackException?) {
     if (playbackError != null) {
+      currentLiveAudioFormat.value = null
       reportException(playbackError)
       PlaybackLogManager.log(PlaybackLogLevel.ERROR, "Player Error", playbackError.message)
     }
@@ -568,7 +604,10 @@ class PlayerConnection(
           player.isCommandAvailable(COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
       canSkipNext.value =
         window.isLive && window.isDynamic ||
-          player.isCommandAvailable(COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+          player.isCommandAvailable(COMMAND_SEEK_TO_NEXT_MEDIA_ITEM) ||
+          service.automixItems.value.isNotEmpty() ||
+          mediaMetadata.value != null ||
+          player.mediaItemCount > 0
     } else {
       canSkipPrevious.value = false
       canSkipNext.value = false

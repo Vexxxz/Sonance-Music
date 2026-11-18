@@ -414,13 +414,19 @@ class MainActivity : ComponentActivity() {
 
     listenTogetherManager.initialize()
 
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-      val locale =
-        dataStore[AppLanguageKey]
-          ?.takeUnless { it == SYSTEM_DEFAULT }
-          ?.let { Locale.forLanguageTag(it) } ?: Locale.getDefault()
-      setAppLocale(this, locale)
-    }
+    val appLang = dataStore[AppLanguageKey]
+    val locale =
+      appLang
+        ?.takeUnless { it == SYSTEM_DEFAULT }
+        ?.let { Locale.forLanguageTag(it) } ?: Locale.getDefault()
+    setAppLocale(this, locale)
+    try {
+      if (appLang != null && appLang != SYSTEM_DEFAULT) {
+        androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
+          androidx.core.os.LocaleListCompat.forLanguageTags(appLang)
+        )
+      }
+    } catch (_: Exception) {}
 
     if (java.io.File(filesDir, "clear_export_state").exists()) {
       lifecycleScope.launch {
@@ -713,7 +719,10 @@ class MainActivity : ComponentActivity() {
     LaunchedEffect(useDarkTheme) { setSystemBarAppearance(useDarkTheme) }
 
     val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
-    val pureBlack = remember(pureBlackEnabled, useDarkTheme) { pureBlackEnabled && useDarkTheme }
+    val sonanceThemeValue by rememberPreference(echo.music.iad1tya.constants.SonanceThemeKey, defaultValue = echo.music.iad1tya.ui.theme.SonanceThemeId.OBSIDIAN.name)
+    val pureBlack = remember(pureBlackEnabled, useDarkTheme, sonanceThemeValue) {
+      pureBlackEnabled && useDarkTheme && sonanceThemeValue == echo.music.iad1tya.ui.theme.SonanceThemeId.OBSIDIAN.name
+    }
     val isMonochrome by rememberPreference(IsMonochromeThemeKey, defaultValue = false)
 
     val (selectedThemeColorInt) =
@@ -1104,6 +1113,9 @@ class MainActivity : ComponentActivity() {
               currentRoute == "listen_together_from_topbar"
           shouldShowTopBar =
             currentRoute in topLevelScreens &&
+              currentRoute != Screens.Home.route &&
+              currentRoute != Screens.Library.route &&
+              currentRoute != Screens.Search.route &&
               currentRoute != "settings" &&
               !(isListenTogetherScreen && listenTogetherInTopBar)
         }
@@ -1169,7 +1181,7 @@ class MainActivity : ComponentActivity() {
 
         val currentTitle =
           when (navBackStackEntry?.destination?.route) {
-            Screens.Home.route -> "Echo Music"
+            Screens.Home.route -> "Sonance"
             Screens.Search.route -> stringResource(R.string.search)
             Screens.Library.route -> stringResource(R.string.filter_library)
             Screens.ListenTogether.route -> stringResource(R.string.together)
@@ -1942,6 +1954,13 @@ class MainActivity : ComponentActivity() {
       }
     }
     if (uri == null) return
+
+    val scheme = uri.scheme?.lowercase() ?: return
+    val allowedSchemes = setOf("http", "https", "echomusic", "vnd.youtube", "vnd.youtube.launch")
+    if (scheme !in allowedSchemes) {
+      Timber.tag("MainActivity").w("Blocked unsupported/unsafe deep link scheme: %s", scheme)
+      return
+    }
 
     intent.data = null
     intent.removeExtra(Intent.EXTRA_TEXT)

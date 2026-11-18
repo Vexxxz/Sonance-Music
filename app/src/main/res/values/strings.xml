@@ -186,6 +186,7 @@
     <string name="codecs">Codecs</string>
     <string name="bitrate">Bitrate</string>
     <string name="sample_rate">Sample rate</string>
+    <string name="bit_depth">Bit depth</string>
     <string name="loudness">Loudness</string>
     <string name="volume">Volume</string>
     <string name="file_size">File size</string>
@@ -548,17 +549,17 @@
     <string name="recognition_notification_processing">Identifying…</string>
     <string name="recognition_notification_no_match">No match found</string>
     <string name="recognition_notification_failed">Recognition failed</string>
-    <string name="listen_on_echo_music">Listen on Echo Music</string>
+    <string name="listen_on_echo_music">Listen on Sonance</string>
     <string name="qs_tile_music_recognizer">Recognize music</string>
     <string name="listenbrainz_scrobbling">ListenBrainz scrobbling</string>
     <string name="listenbrainz_scrobbling_description">Automatically submit your listened tracks to ListenBrainz</string>
     <string name="export_directory_unavailable">Unable to access an export directory on this device. Please set one manually.</string>
     <string name="set_listenbrainz_token">Set ListenBrainz Token</string>
 
-    <!-- Echo Extractor Settings -->
-    <string name="youtube_decryption_settings">Echo Extractor</string>
+    <!-- Sonance Extractor Settings -->
+    <string name="youtube_decryption_settings">Sonance Extractor</string>
     <string name="youtube_decryption_desc">Configure extractor settings</string>
-    <string name="youtube_decryption_support">Echo Extractor</string>
+    <string name="youtube_decryption_support">Sonance Extractor</string>
     <string name="youtube_decryption_support_desc">Automatically extracts YouTube playback configurations. Locked to Active.</string>
     <string name="force_update_cipher">Force Update Configurations</string>
     <string name="force_update_cipher_desc">Download the latest extractor override mappings. Limited to 3 updates per day.</string>
@@ -885,7 +886,7 @@
     <string name="scrobble_delay_minutes_desc">Manage Scrobble delay minutes settings</string>
     <string name="ai_recommendations_refresh_desc">Configure AI settings for Refresh Recommendations</string>
     <string name="last_updated_desc">Manage Last updated settings</string>
-    <string name="youtube_decryption_settings_desc">Manage Echo Extractor settings</string>
+    <string name="youtube_decryption_settings_desc">Manage Sonance Extractor settings</string>
     <string name="refresh_desc">Manage refresh settings</string>
     <string name="activity_status_desc">Manage activity_status settings</string>
     <string name="platform_status_desc">Manage platform_status settings</string>
@@ -1021,4 +1022,40 @@
     <!-- Theme & UI -->
     <string name="theme_mode_monochrome">Monochrome</string>
     <string name="theme_mode_monochrome_desc">Pure neutral grayscale with high contrast</string>
+
+    <!-- Sonance Studio Settings & Sections -->
+    <string name="acoustic_engine">Acoustic Engine</string>
+    <string name="library_and_tools">Library &amp; Tools</string>
+    <string name="system_and_studio">System &amp; Studio</string>
+    <string name="lossless_audio">Lossless Audio</string>
+    <string name="status_active">Active</string>
+    <string name="search_settings">Search settings…</string>
+    <string name="setting_desc_equalizer">Pro-grade acoustic tuning &amp; presets</string>
+    <string name="setting_desc_extension">Manage custom servers &amp; Lossless FLAC sources</string>
+    <string name="setting_desc_rewind">Your year in sound &amp; personal music recap</string>
+    <string name="setting_desc_uptime">Runtime stats and memory diagnostics</string>
+
+    <!-- Player Sub-Settings -->
+    <string name="data_saver">Data Saver</string>
+    <string name="data_saver_mode">Data Saver Mode (Beta)</string>
+    <string name="data_saver_mode_desc">Disable lyrics, videos, preloading, background syncs, and force Opus audio to save data.</string>
+    <string name="download_with_metadata">Download with metadata</string>
+    <string name="download_with_metadata_desc">Downloads lyrics and tags when saving songs</string>
+    <string name="playback_engine">Playback Engine</string>
+    <string name="bit_perfect_dac">Bit-Perfect USB-DAC Output</string>
+    <string name="preload_next_song">Preload Next Song</string>
+    <string name="preload_limit">Preload Limit</string>
+    <string name="preload_lyrics">Preload Lyrics</string>
+
+    <!-- Content Sub-Settings -->
+    <string name="blocked_artists">Blocked Artists</string>
+    <string name="force_opus">Force Opus Audio (itag 251)</string>
+    <string name="enable_cronet">Enable HTTP/3 (Cronet)</string>
+    <string name="suggestions_region">Suggestions Region</string>
+
+    <!-- Branding & Extras -->
+    <string name="sonance_rewind">Sonance Rewind</string>
+    <string name="audio_extensions">Audio Extensions</string>
+    <string name="supported_links">Supported Links</string>
+    <string name="supported_links_desc">Set default links handling for app</string>
 </resources>

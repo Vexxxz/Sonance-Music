@@ -13,9 +13,11 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -28,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.navigation.NavController
 import com.music.innertube.YouTube
@@ -42,6 +45,7 @@ import echo.music.iad1tya.constants.SavedAccountsKey
 import echo.music.iad1tya.constants.VisitorDataKey
 import echo.music.iad1tya.models.AccountData
 import echo.music.iad1tya.ui.component.IconButton
+import echo.music.iad1tya.ui.component.TextFieldDialog
 import echo.music.iad1tya.ui.utils.backToMain
 import echo.music.iad1tya.utils.rememberPreference
 import echo.music.iad1tya.utils.reportException
@@ -75,6 +79,7 @@ fun LoginScreen(navController: NavController) {
   var accountChannelHandle by rememberPreference(AccountChannelHandleKey, "")
   var savedAccountsJson by rememberPreference(SavedAccountsKey, "[]")
   var hasCompletedLogin by remember { mutableStateOf(false) }
+  var showCookieDialog by remember { mutableStateOf(false) }
 
   var webView: WebView? = null
 
@@ -171,164 +176,190 @@ fun LoginScreen(navController: NavController) {
     }
   }
 
-  AndroidView(
-    modifier = Modifier.windowInsetsPadding(LocalPlayerAwareWindowInsets.current).fillMaxSize(),
-    factory = { webViewContext ->
-      WebView(webViewContext).apply {
-        webViewClient =
-          object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(
-              view: WebView,
-              request: WebResourceRequest,
-            ): Boolean {
-              val url = request.url ?: return false
-              val host = url.host?.lowercase().orEmpty()
-              val scheme = url.scheme?.lowercase().orEmpty()
+  Scaffold(
+    topBar = {
+      TopAppBar(
+        title = { Text(stringResource(R.string.login)) },
+        navigationIcon = {
+          IconButton(onClick = navController::navigateUp, onLongClick = navController::backToMain) {
+            Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
+          }
+        },
+        actions = {
+          IconButton(onClick = { showCookieDialog = true }, onLongClick = {}) {
+            Icon(painterResource(R.drawable.token), contentDescription = "Manual Cookie")
+          }
+        }
+      )
+    }
+  ) { paddingValues ->
+    AndroidView(
+      modifier = Modifier
+        .fillMaxSize()
+        .padding(paddingValues),
+      factory = { webViewContext ->
+        WebView(webViewContext).apply {
+          webViewClient =
+            object : WebViewClient() {
+              override fun shouldOverrideUrlLoading(
+                view: WebView,
+                request: WebResourceRequest,
+              ): Boolean {
+                val url = request.url ?: return false
+                val host = url.host?.lowercase().orEmpty()
+                val scheme = url.scheme?.lowercase().orEmpty()
 
-              if (scheme != "http" && scheme != "https") {
+                if (scheme != "http" && scheme != "https") {
+                  try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, url))
+                  } catch (e: Exception) {
+                    Timber.w(e, "Cannot open scheme: $url")
+                  }
+                  return true
+                }
+
+                if (isAllowedLoginHost(host)) {
+                  return false
+                }
+
                 try {
                   context.startActivity(Intent(Intent.ACTION_VIEW, url))
                 } catch (e: Exception) {
-                  Timber.w(e, "Cannot open scheme: $url")
+                  Timber.w(e, "Cannot open external URL: $url")
                 }
                 return true
               }
 
-              if (isAllowedLoginHost(host)) {
-                return false
-              }
+              override fun onPageFinished(view: WebView, url: String?) {
+                if (url?.contains("youtube.com") == true) {
+                  evaluateJavascript(
+                    "(function() { return (window.yt && window.yt.config_) ? window.yt.config_.VISITOR_DATA : ''; })();"
+                  ) { value ->
+                    val unquoted = value?.removeSurrounding("\"")
+                    if (!unquoted.isNullOrEmpty() && unquoted != "null") {
+                      visitorData = unquoted
+                    }
+                  }
+                  evaluateJavascript(
+                    "(function() { return (window.yt && window.yt.config_) ? window.yt.config_.DATASYNC_ID : ''; })();"
+                  ) { value ->
+                    val unquoted = value?.removeSurrounding("\"")
+                    if (!unquoted.isNullOrEmpty() && unquoted != "null") {
+                      dataSyncId = unquoted.substringBefore("||")
+                    }
+                  }
+                  loadUrl(
+                    "javascript:Android.onRetrieveVisitorData(window.yt && window.yt.config_ ? window.yt.config_.VISITOR_DATA : '')"
+                  )
+                  loadUrl(
+                    "javascript:Android.onRetrieveDataSyncId(window.yt && window.yt.config_ ? window.yt.config_.DATASYNC_ID : '')"
+                  )
+                }
 
-              try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, url))
-              } catch (e: Exception) {
-                Timber.w(e, "Cannot open external URL: $url")
+                val musicCookie = CookieManager.getInstance().getCookie("https://music.youtube.com")
+                val currentCookie = if (!url.isNullOrEmpty()) CookieManager.getInstance().getCookie(url) else null
+                val effectiveCookie = musicCookie ?: currentCookie
+
+                val isYouTubeMusic = url?.startsWith("https://music.youtube.com") == true
+                val hasAuthToken = effectiveCookie?.contains("SAPISID") == true ||
+                  effectiveCookie?.contains("__Secure-3PSID") == true ||
+                  effectiveCookie?.contains("LOGIN_INFO") == true
+
+                if ((isYouTubeMusic || (url?.contains("youtube.com") == true && hasAuthToken)) &&
+                  !hasCompletedLogin &&
+                  effectiveCookie != null
+                ) {
+                  processSuccessfulAuth(effectiveCookie)
+                }
               }
-              return true
             }
 
-            override fun onPageFinished(view: WebView, url: String?) {
-              if (url?.contains("youtube.com") == true) {
-                evaluateJavascript(
-                  "(function() { return (window.yt && window.yt.config_) ? window.yt.config_.VISITOR_DATA : ''; })();"
-                ) { value ->
-                  val unquoted = value?.removeSurrounding("\"")
-                  if (!unquoted.isNullOrEmpty() && unquoted != "null") {
-                    visitorData = unquoted
-                  }
-                }
-                evaluateJavascript(
-                  "(function() { return (window.yt && window.yt.config_) ? window.yt.config_.DATASYNC_ID : ''; })();"
-                ) { value ->
-                  val unquoted = value?.removeSurrounding("\"")
-                  if (!unquoted.isNullOrEmpty() && unquoted != "null") {
-                    dataSyncId = unquoted.substringBefore("||")
-                  }
-                }
-                loadUrl(
-                  "javascript:Android.onRetrieveVisitorData(window.yt && window.yt.config_ ? window.yt.config_.VISITOR_DATA : '')"
-                )
-                loadUrl(
-                  "javascript:Android.onRetrieveDataSyncId(window.yt && window.yt.config_ ? window.yt.config_.DATASYNC_ID : '')"
-                )
+          webChromeClient =
+            object : WebChromeClient() {
+              override fun onCreateWindow(
+                view: WebView?,
+                isDialog: Boolean,
+                isUserGesture: Boolean,
+                resultMsg: Message?
+              ): Boolean {
+                val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
+                transport.webView = view
+                resultMsg.sendToTarget()
+                return true
               }
 
-              val musicCookie = CookieManager.getInstance().getCookie("https://music.youtube.com")
-              val currentCookie = if (!url.isNullOrEmpty()) CookieManager.getInstance().getCookie(url) else null
-              val effectiveCookie = musicCookie ?: currentCookie
-
-              val isYouTubeMusic = url?.startsWith("https://music.youtube.com") == true
-              val hasAuthToken = effectiveCookie?.contains("SAPISID") == true ||
-                effectiveCookie?.contains("__Secure-3PSID") == true ||
-                effectiveCookie?.contains("LOGIN_INFO") == true
-
-              if ((isYouTubeMusic || (url?.contains("youtube.com") == true && hasAuthToken)) &&
-                !hasCompletedLogin &&
-                effectiveCookie != null
-              ) {
-                processSuccessfulAuth(effectiveCookie)
+              override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
+                Timber.d("Login WebView: ${consoleMessage?.message()} [${consoleMessage?.sourceId()}:${consoleMessage?.lineNumber()}]")
+                return super.onConsoleMessage(consoleMessage)
               }
             }
+
+          settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            javaScriptCanOpenWindowsAutomatically = true
+            setSupportMultipleWindows(true)
+            allowFileAccess = false
+            allowContentAccess = false
+            setSupportZoom(true)
+            builtInZoomControls = true
+            displayZoomControls = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+
+            // Desktop UA allows accounts.google.com without triggering disallowed_useragent
+            userAgentString =
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
           }
 
-        webChromeClient =
-          object : WebChromeClient() {
-            override fun onCreateWindow(
-              view: WebView?,
-              isDialog: Boolean,
-              isUserGesture: Boolean,
-              resultMsg: Message?
-            ): Boolean {
-              val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
-              transport.webView = view
-              resultMsg.sendToTarget()
-              return true
-            }
+          addJavascriptInterface(
+            object {
+              @JavascriptInterface
+              fun onRetrieveVisitorData(newVisitorData: String?) {
+                if (newVisitorData != null) {
+                  visitorData = newVisitorData
+                }
+              }
 
-            override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
-              Timber.d("Login WebView: ${consoleMessage?.message()} [${consoleMessage?.sourceId()}:${consoleMessage?.lineNumber()}]")
-              return super.onConsoleMessage(consoleMessage)
-            }
-          }
+              @JavascriptInterface
+              fun onRetrieveDataSyncId(newDataSyncId: String?) {
+                if (newDataSyncId != null) {
+                  dataSyncId = newDataSyncId.substringBefore("||")
+                }
+              }
+            },
+            "Android",
+          )
+          webView = this
 
-        settings.apply {
-          javaScriptEnabled = true
-          domStorageEnabled = true
-          databaseEnabled = true
-          javaScriptCanOpenWindowsAutomatically = true
-          setSupportMultipleWindows(true)
-          allowFileAccess = false
-          allowContentAccess = false
-          setSupportZoom(true)
-          builtInZoomControls = true
-          displayZoomControls = false
-          mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-
-          // Mask embedded WebView signature so Google 2FA and modern auth flows execute without rejection
-          val defaultUa = userAgentString ?: WebSettings.getDefaultUserAgent(context)
-          userAgentString =
-            defaultUa
-              .replace("; wv", "")
-              .replace(Regex("Version/\\d+\\.\\d+\\s*"), "")
+          val cookieManager = CookieManager.getInstance()
+          cookieManager.setAcceptCookie(true)
+          cookieManager.setAcceptThirdPartyCookies(this, true)
+          cookieManager.flush()
+          loadUrl("https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com")
         }
+      },
+    )
+  }
 
-        addJavascriptInterface(
-          object {
-            @JavascriptInterface
-            fun onRetrieveVisitorData(newVisitorData: String?) {
-              if (newVisitorData != null) {
-                visitorData = newVisitorData
-              }
-            }
-
-            @JavascriptInterface
-            fun onRetrieveDataSyncId(newDataSyncId: String?) {
-              if (newDataSyncId != null) {
-                dataSyncId = newDataSyncId.substringBefore("||")
-              }
-            }
-          },
-          "Android",
-        )
-        webView = this
-
-        val cookieManager = CookieManager.getInstance()
-        cookieManager.setAcceptCookie(true)
-        cookieManager.setAcceptThirdPartyCookies(this, true)
-        cookieManager.removeAllCookies(null)
-        cookieManager.flush()
-        loadUrl("https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com")
-      }
-    },
-  )
-
-  TopAppBar(
-    title = { Text(stringResource(R.string.login)) },
-    navigationIcon = {
-      IconButton(onClick = navController::navigateUp, onLongClick = navController::backToMain) {
-        Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
-      }
-    },
-  )
+  if (showCookieDialog) {
+    TextFieldDialog(
+      initialTextFieldValue = TextFieldValue(""),
+      title = { Text(stringResource(R.string.advanced_login)) },
+      placeholder = { Text("Paste cookie string (SAPISID=...)") },
+      onDone = { rawCookie ->
+        showCookieDialog = false
+        val cleanCookie = rawCookie.trim()
+        if (cleanCookie.isNotBlank()) {
+          processSuccessfulAuth(cleanCookie)
+        }
+      },
+      onDismiss = { showCookieDialog = false },
+      singleLine = false,
+      maxLines = 6,
+      isInputValid = { it.isNotBlank() && ("SAPISID" in it || "__Secure" in it || "=" in it) }
+    )
+  }
 
   BackHandler(enabled = webView?.canGoBack() == true) { webView?.goBack() }
 }

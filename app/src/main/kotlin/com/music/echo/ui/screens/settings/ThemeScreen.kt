@@ -1,540 +1,301 @@
 @file:OptIn(
-  ExperimentalMaterial3ExpressiveApi::class,
-  ExperimentalLayoutApi::class,
   ExperimentalMaterial3Api::class
 )
 
 package echo.music.iad1tya.ui.screens.settings
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BrightnessAuto
-import androidx.compose.material.icons.rounded.Contrast
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.DarkModeKey
 import echo.music.iad1tya.constants.DynamicThemeKey
 import echo.music.iad1tya.constants.IsMonochromeThemeKey
 import echo.music.iad1tya.constants.PureBlackKey
-import echo.music.iad1tya.constants.PureBlackMiniPlayerKey
 import echo.music.iad1tya.constants.SelectedThemeColorKey
+import echo.music.iad1tya.constants.SonanceThemeKey
+import echo.music.iad1tya.ui.component.reactiveTouchLoop
 import echo.music.iad1tya.ui.theme.DefaultThemeColor
+import echo.music.iad1tya.ui.theme.LocalSonancePalette
+import echo.music.iad1tya.ui.theme.SonancePalette
+import echo.music.iad1tya.ui.theme.SonanceShapes
+import echo.music.iad1tya.ui.theme.SonanceThemeId
+import echo.music.iad1tya.ui.theme.ThematicBackgroundWatermark
 import echo.music.iad1tya.utils.rememberEnumPreference
 import echo.music.iad1tya.utils.rememberPreference
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
-  val (darkMode, onDarkModeChange) = rememberEnumPreference(DarkModeKey, DarkMode.AUTO)
-  val (pureBlack, onPureBlackChangeRaw) = rememberPreference(PureBlackKey, defaultValue = false)
-  val (_, onPureBlackMiniPlayerChange) =
-    rememberPreference(PureBlackMiniPlayerKey, defaultValue = false)
-  val (isMonochrome, onMonochromeChange) =
-    rememberPreference(IsMonochromeThemeKey, defaultValue = false)
-
-  val onPureBlackChange: (Boolean) -> Unit = { enabled ->
-    onPureBlackChangeRaw(enabled)
-    onPureBlackMiniPlayerChange(enabled)
-  }
-  val (selectedThemeColorInt, onSelectedThemeColorChange) =
+  val (_, onDarkModeChange) = rememberEnumPreference(DarkModeKey, DarkMode.ON)
+  val (_, onPureBlackChange) = rememberPreference(PureBlackKey, defaultValue = false)
+  val (_, onMonochromeChange) = rememberPreference(IsMonochromeThemeKey, defaultValue = false)
+  val (_, onDynamicThemeChange) = rememberPreference(DynamicThemeKey, defaultValue = false)
+  val (_, onSelectedThemeColorChange) =
     rememberPreference(SelectedThemeColorKey, DefaultThemeColor.toArgb())
-  val (_, onDynamicThemeChange) = rememberPreference(DynamicThemeKey, defaultValue = true)
+  val (sonanceThemeStr, onSonanceThemeChange) =
+    rememberPreference(SonanceThemeKey, SonanceThemeId.OBSIDIAN.name)
 
-  val selectedThemeColor = Color(selectedThemeColorInt)
+  val activeThemeId = remember(sonanceThemeStr) {
+    SonanceThemeId.fromString(sonanceThemeStr)
+  }
+  val currentPalette = LocalSonancePalette.current
 
-  val handleColorSelection: (Color) -> Unit = { color ->
+  fun selectTheme(themeId: SonanceThemeId) {
+    val palette = SonancePalette.fromThemeId(themeId)
+    onSonanceThemeChange(themeId.name)
+    onSelectedThemeColorChange(palette.accent.toArgb())
+    onDarkModeChange(if (palette.isDark) DarkMode.ON else DarkMode.OFF)
     onMonochromeChange(false)
-    onSelectedThemeColorChange(color.toArgb())
-    onDynamicThemeChange(color == DefaultThemeColor)
+    onDynamicThemeChange(false)
+    if (themeId != SonanceThemeId.OBSIDIAN) {
+      onPureBlackChange(false)
+    }
   }
 
   Scaffold(
+    containerColor = currentPalette.background,
     topBar = {
       TopAppBar(
-        title = { Text(stringResource(R.string.theme_colors), fontWeight = FontWeight.Bold) },
+        title = {
+          Text(
+            text = "Tema Tampilan",
+            fontWeight = FontWeight.Bold,
+            color = currentPalette.textHigh
+          )
+        },
         navigationIcon = {
           IconButton(onClick = { navController.navigateUp() }) {
             Icon(
-              painterResource(R.drawable.arrow_back),
-              contentDescription = stringResource(R.string.cd_back)
+              painter = painterResource(R.drawable.arrow_back),
+              contentDescription = stringResource(R.string.cd_back),
+              tint = currentPalette.textHigh
             )
           }
         },
-        colors =
-          TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.Transparent,
-            scrolledContainerColor = MaterialTheme.colorScheme.surface
-          )
+        colors = TopAppBarDefaults.topAppBarColors(
+          containerColor = currentPalette.background,
+          scrolledContainerColor = currentPalette.surface
+        )
       )
     }
   ) { innerPadding ->
     LazyColumn(
-      modifier =
-        Modifier.fillMaxSize()
-          .background(
-            Brush.verticalGradient(
-              colors =
-                listOf(
-                  MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f),
-                  MaterialTheme.colorScheme.surface
-                )
-            )
-          )
-          .padding(innerPadding),
+      modifier = Modifier
+        .fillMaxSize()
+        .background(currentPalette.background)
+        .padding(innerPadding),
       contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 120.dp),
-      verticalArrangement = Arrangement.spacedBy(24.dp)
+      verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
       item {
-        Text(
-          text = stringResource(R.string.theme_mode),
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.primary,
-          fontWeight = FontWeight.Bold,
-          modifier = Modifier.padding(bottom = 12.dp, start = 4.dp)
-        )
-
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-          ) {
-            ThemeModeCard(
-              modifier = Modifier.weight(1f),
-              title = stringResource(R.string.dark_theme_follow_system),
-              icon = Icons.Rounded.BrightnessAuto,
-              isSelected = darkMode == DarkMode.AUTO && !isMonochrome,
-              onClick = {
-                onDarkModeChange(DarkMode.AUTO)
-                onPureBlackChange(false)
-                onMonochromeChange(false)
-              }
-            )
-            ThemeModeCard(
-              modifier = Modifier.weight(1f),
-              title = "Light",
-              icon = Icons.Rounded.LightMode,
-              isSelected = darkMode == DarkMode.OFF && !isMonochrome,
-              onClick = {
-                onDarkModeChange(DarkMode.OFF)
-                onPureBlackChange(false)
-                onMonochromeChange(false)
-              }
-            )
-          }
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-          ) {
-            ThemeModeCard(
-              modifier = Modifier.weight(1f),
-              title = "Dark",
-              icon = Icons.Rounded.DarkMode,
-              isSelected = darkMode == DarkMode.ON && !pureBlack && !isMonochrome,
-              onClick = {
-                onDarkModeChange(DarkMode.ON)
-                onPureBlackChange(false)
-                onMonochromeChange(false)
-              }
-            )
-            ThemeModeCard(
-              modifier = Modifier.weight(1f),
-              title = "AMOLED",
-              icon = Icons.Rounded.Contrast,
-              isSelected = pureBlack && !isMonochrome,
-              onClick = {
-                onDarkModeChange(DarkMode.ON)
-                onPureBlackChange(true)
-                onMonochromeChange(false)
-              }
-            )
-          }
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-          ) {
-            ThemeModeCard(
-              modifier = Modifier.weight(1f),
-              title = stringResource(R.string.theme_mode_monochrome),
-              painter = painterResource(R.drawable.ic_monochrome_mode),
-              isSelected = isMonochrome && !pureBlack,
-              onClick = {
-                onMonochromeChange(true)
-                onPureBlackChange(false)
-              }
-            )
-            ThemeModeCard(
-              modifier = Modifier.weight(1f),
-              title = "Monochrome OLED",
-              painter = painterResource(R.drawable.ic_monochrome_mode),
-              isSelected = isMonochrome && pureBlack,
-              onClick = {
-                onDarkModeChange(DarkMode.ON)
-                onMonochromeChange(true)
-                onPureBlackChange(true)
-              }
-            )
-          }
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+        ) {
+          Text(
+            text = "Pilih Tema",
+            style = MaterialTheme.typography.titleMedium,
+            color = currentPalette.accent,
+            fontWeight = FontWeight.Bold
+          )
+          Spacer(modifier = Modifier.height(4.dp))
+          Text(
+            text = "Pilih skema warna aplikasi yang kamu inginkan.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = currentPalette.textMedium
+          )
         }
       }
 
-      item {
-        HorizontalDivider(
-          modifier = Modifier.padding(vertical = 12.dp, horizontal = 16.dp),
-          color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+      items(SonanceThemeId.entries) { themeId ->
+        val themePalette = remember(themeId) { SonancePalette.fromThemeId(themeId) }
+        val isSelected = (activeThemeId == themeId)
+
+        SonanceThemeCard(
+          themeId = themeId,
+          palette = themePalette,
+          isSelected = isSelected,
+          onSelect = { selectTheme(themeId) }
         )
       }
+    }
+  }
+}
 
-      item {
-        Text(
-          text = stringResource(R.string.color_palette),
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.primary,
-          fontWeight = FontWeight.Bold,
-          modifier = Modifier.padding(bottom = 16.dp, start = 4.dp)
-        )
+@Composable
+private fun SonanceThemeCard(
+  themeId: SonanceThemeId,
+  palette: SonancePalette,
+  isSelected: Boolean,
+  onSelect: () -> Unit
+) {
+  val borderHighlight = if (isSelected) palette.accent else palette.border
+  val borderWidth = if (isSelected) 1.5.dp else 1.dp
 
-        Card(
+  Card(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clip(SonanceShapes.Card)
+      .border(borderWidth, borderHighlight, SonanceShapes.Card)
+      .reactiveTouchLoop(accentColor = palette.accent)
+      .clickable(onClick = onSelect),
+    shape = SonanceShapes.Card,
+    colors = CardDefaults.cardColors(containerColor = palette.card),
+    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+  ) {
+    Box(modifier = Modifier.fillMaxWidth()) {
+      // Subtle thematic line art watermark on the right side
+      ThematicBackgroundWatermark(
+        themeId = themeId,
+        strokeColor = palette.accent,
+        alpha = if (palette.isDark) 0.22f else 0.16f,
+        strokeWidth = 1.8.dp,
+        modifier = Modifier
+          .align(Alignment.CenterEnd)
+          .size(width = 160.dp, height = 120.dp)
+      )
+
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+      ) {
+        // Header: Title, Tagline, Selection Badge
+        Row(
           modifier = Modifier.fillMaxWidth(),
-          shape = RoundedCornerShape(32.dp),
-          colors =
-            CardDefaults.cardColors(
-              containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.6f)
-            ),
-          elevation = CardDefaults.cardElevation(0.dp),
-          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween
         ) {
-          Column(
-            modifier = Modifier.fillMaxWidth().padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-          ) {
-            val isDynamic = selectedThemeColor == DefaultThemeColor
-            Row(
-              modifier =
-                Modifier.fillMaxWidth()
-                  .clip(RoundedCornerShape(16.dp))
-                  .clickable {
-                    if (!isDynamic) {
-                      handleColorSelection(DefaultThemeColor)
-                    } else {
-                      handleColorSelection(Color(0xFF1E88E5))
-                    }
-                  }
-                  .padding(8.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.SpaceBetween
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = themeId.displayName,
+              style = MaterialTheme.typography.titleMedium,
+              fontWeight = FontWeight.Bold,
+              color = palette.textHigh
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+              text = themeId.tagline,
+              style = MaterialTheme.typography.bodySmall,
+              color = palette.textMedium
+            )
+          }
+
+          if (isSelected) {
+            Box(
+              modifier = Modifier
+                .clip(SonanceShapes.Tag)
+                .background(palette.accent.copy(alpha = 0.2f))
+                .border(1.dp, palette.accent, SonanceShapes.Tag)
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+              contentAlignment = Alignment.Center
             ) {
               Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
               ) {
-                Box(
-                  modifier =
-                    Modifier.size(40.dp)
-                      .clip(RoundedCornerShape(12.dp))
-                      .background(MaterialTheme.colorScheme.primaryContainer),
-                  contentAlignment = Alignment.Center
-                ) {
-                  Icon(
-                    painter = painterResource(R.drawable.palette),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(24.dp)
-                  )
-                }
+                Icon(
+                  imageVector = Icons.Rounded.Check,
+                  contentDescription = null,
+                  tint = palette.accent,
+                  modifier = Modifier.size(14.dp)
+                )
                 Text(
-                  text = stringResource(R.string.palette_dynamic),
-                  style = MaterialTheme.typography.titleMedium,
-                  fontWeight = FontWeight.Medium,
-                  color = MaterialTheme.colorScheme.onSurface
+                  text = "Aktif",
+                  style = MaterialTheme.typography.labelSmall,
+                  color = palette.accent,
+                  fontWeight = FontWeight.Bold
                 )
               }
-              Switch(
-                checked = isDynamic,
-                onCheckedChange = { checked ->
-                  if (checked) {
-                    handleColorSelection(DefaultThemeColor)
-                  } else {
-                    handleColorSelection(Color(0xFF1E88E5))
-                  }
-                }
-              )
             }
+          }
+        }
 
-            AnimatedVisibility(visible = !isDynamic) {
-              HsvColorPicker(
-                initialColor =
-                  if (selectedThemeColor == DefaultThemeColor) Color(0xFF1E88E5)
-                  else selectedThemeColor,
-                onColorCommit = { handleColorSelection(it) }
+        // Swatches Strip
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          listOf(
+            "Latar" to palette.background,
+            "Panel" to palette.surface,
+            "Kartu" to palette.card,
+            "Garis" to palette.border,
+            "Aksen" to palette.accent
+          ).forEach { (label, color) ->
+            Column(
+              horizontalAlignment = Alignment.CenterHorizontally,
+              modifier = Modifier.weight(1f)
+            ) {
+              Box(
+                modifier = Modifier
+                  .size(34.dp)
+                  .clip(RoundedCornerShape(8.dp))
+                  .background(color)
+                  .border(1.dp, palette.borderHighlight, RoundedCornerShape(8.dp))
+              )
+              Spacer(modifier = Modifier.height(4.dp))
+              Text(
+                text = label,
+                fontSize = 11.sp,
+                color = palette.textMedium,
+                maxLines = 1
               )
             }
           }
         }
       }
-    }
-  }
-}
-
-@Composable
-fun ThemeModeCard(
-  modifier: Modifier = Modifier,
-  title: String,
-  icon: ImageVector? = null,
-  painter: androidx.compose.ui.graphics.painter.Painter? = null,
-  isSelected: Boolean,
-  onClick: () -> Unit
-) {
-  val scale by
-    animateFloatAsState(
-      targetValue = if (isSelected) 1.02f else 1f,
-      animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-      label = "scale"
-    )
-  val borderWidth by
-    animateDpAsState(
-      targetValue = if (isSelected) 2.dp else 1.dp,
-      animationSpec = spring(stiffness = Spring.StiffnessMedium),
-      label = "borderWidth"
-    )
-
-  val borderColor =
-    if (isSelected) {
-      MaterialTheme.colorScheme.primary
-    } else {
-      MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
-    }
-
-  val backgroundBrush =
-    if (isSelected) {
-      Brush.linearGradient(
-        colors =
-          listOf(
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-          )
-      )
-    } else {
-      Brush.linearGradient(
-        colors =
-          listOf(
-            MaterialTheme.colorScheme.surfaceContainerLow,
-            MaterialTheme.colorScheme.surfaceContainerLow
-          )
-      )
-    }
-
-  Box(
-    modifier =
-      modifier
-        .graphicsLayer {
-          scaleX = scale
-          scaleY = scale
-        }
-        .clip(RoundedCornerShape(24.dp))
-        .background(backgroundBrush)
-        .border(borderWidth, borderColor, RoundedCornerShape(24.dp))
-        .clickable(onClick = onClick)
-        .padding(vertical = 24.dp, horizontal = 12.dp),
-    contentAlignment = Alignment.Center
-  ) {
-    Column(
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-      if (painter != null) {
-        Icon(
-          painter = painter,
-          contentDescription = null,
-          tint =
-            if (isSelected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.size(32.dp)
-        )
-      } else if (icon != null) {
-        Icon(
-          imageVector = icon,
-          contentDescription = null,
-          tint =
-            if (isSelected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.size(32.dp)
-        )
-      }
-      Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-        color =
-          if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-      )
-    }
-  }
-}
-
-@Composable
-fun HsvColorPicker(
-  modifier: Modifier = Modifier,
-  initialColor: Color,
-  onColorCommit: (Color) -> Unit
-) {
-  var hsv by remember {
-    val h = FloatArray(3)
-    android.graphics.Color.colorToHSV(initialColor.toArgb(), h)
-    mutableStateOf(h)
-  }
-
-  LaunchedEffect(initialColor) {
-    val currentC = android.graphics.Color.HSVToColor(hsv)
-    if (currentC != initialColor.toArgb()) {
-      val h = FloatArray(3)
-      android.graphics.Color.colorToHSV(initialColor.toArgb(), h)
-      hsv = h
-    }
-  }
-
-  var hue by remember { mutableFloatStateOf(hsv[0]) }
-  var saturation by remember { mutableFloatStateOf(hsv[1]) }
-  var value by remember { mutableFloatStateOf(hsv[2]) }
-
-  LaunchedEffect(hsv) {
-    hue = hsv[0]
-    saturation = hsv[1]
-    value = hsv[2]
-  }
-
-  fun getLocalColor(): Color =
-    Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, value)))
-
-  fun commitColor() {
-    hsv = floatArrayOf(hue, saturation, value)
-    onColorCommit(getLocalColor())
-  }
-
-  Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-    Box(
-      modifier =
-        Modifier.fillMaxWidth()
-          .height(60.dp)
-          .clip(RoundedCornerShape(16.dp))
-          .background(getLocalColor())
-    )
-
-    CustomColorSlider(
-      value = hue,
-      onValueChange = { hue = it },
-      onValueChangeFinished = { commitColor() },
-      valueRange = 0f..360f,
-      label = "Hue",
-      brush =
-        Brush.horizontalGradient(
-          colors =
-            listOf(
-              Color.Red,
-              Color.Yellow,
-              Color.Green,
-              Color.Cyan,
-              Color.Blue,
-              Color.Magenta,
-              Color.Red
-            )
-        )
-    )
-  }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun CustomColorSlider(
-  value: Float,
-  onValueChange: (Float) -> Unit,
-  onValueChangeFinished: () -> Unit,
-  valueRange: ClosedFloatingPointRange<Float>,
-  label: String,
-  brush: Brush
-) {
-  Column(modifier = Modifier.fillMaxWidth()) {
-    Text(
-      text = label,
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      modifier = Modifier.padding(bottom = 8.dp)
-    )
-    Box(
-      modifier =
-        Modifier.fillMaxWidth().height(32.dp).clip(RoundedCornerShape(16.dp)).background(brush),
-      contentAlignment = Alignment.CenterStart
-    ) {
-      Slider(
-        value = value,
-        onValueChange = onValueChange,
-        onValueChangeFinished = onValueChangeFinished,
-        valueRange = valueRange,
-        colors =
-          SliderDefaults.colors(
-            thumbColor = Color.White,
-            activeTrackColor = Color.Transparent,
-            inactiveTrackColor = Color.Transparent,
-          ),
-        modifier = Modifier.fillMaxWidth()
-      )
     }
   }
 }

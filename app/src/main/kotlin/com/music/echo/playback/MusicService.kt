@@ -266,6 +266,17 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
   private var trackedDurationMs: Long = 0L
   private var trackedAccumulatedPlayMs: Long = 0L
   private var trackedPlayStartTs: Long = 0L
+  @Volatile private var currentPlayingMediaId: String? = null
+
+  fun getCurrentPlayingMediaId(): String? {
+    return if (::player.isInitialized && android.os.Looper.myLooper() == player.applicationLooper) {
+      val id = player.currentMediaItem?.mediaId ?: player.currentMetadata?.id
+      if (id != null) currentPlayingMediaId = id
+      id ?: currentPlayingMediaId ?: currentMediaMetadata.value?.id ?: trackedMediaItem?.mediaId
+    } else {
+      currentPlayingMediaId ?: currentMediaMetadata.value?.id ?: trackedMediaItem?.mediaId
+    }
+  }
 
   /** Resolves and embeds the current cover; cancelled when the track changes. */
   private val sessionBitmapLoader by lazy { CoilBitmapLoader(this, scope) }
@@ -522,6 +533,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
   private val _playerFlow = MutableStateFlow<ExoPlayer?>(null)
   val playerFlow = _playerFlow.asStateFlow()
+  val currentStreamIsFromExtension = MutableStateFlow(false)
 
   private val playerSilenceProcessors = HashMap<Player, SilenceDetectorAudioProcessor>()
   private val playerDuckProcessors = HashMap<Player, AutomixDuckAudioProcessor>()
@@ -570,7 +582,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
   private val songUrlCache = ConcurrentHashMap<String, ResolvedStream>()
 
-  private val bypassCacheForQualityChange = mutableSetOf<String>()
+  private val bypassCacheForQualityChange = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
   private var currentMediaIdRetryCount = mutableMapOf<String, Int>()
   private val MAX_RETRY_PER_SONG = 3
@@ -1295,6 +1307,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                   )
                 }
                 currentMediaMetadata.value = player.currentMetadata
+                currentPlayingMediaId = player.currentMediaItem?.mediaId ?: player.currentMetadata?.id
               }
               .onFailure { error ->
                 Timber.tag(TAG).w(error, "Failed to restore persisted queue into player")
@@ -2149,6 +2162,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
     originalQueueSize = 0
     if (queue.preloadItem != null) {
+      currentPlayingMediaId = queue.preloadItem!!.id
       player.setMediaItem(queue.preloadItem!!.toMediaItem())
       player.prepare()
         if (player.playWhenReady) {
@@ -2156,6 +2170,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         }
       player.playWhenReady = playWhenReady
     }
+    val currentGeneration = queueGeneration
     return scope.launch(SilentHandler) {
       val initialStatus =
         withContext(Dispatchers.IO) {
@@ -2167,7 +2182,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                 dataStore.get(echo.music.iad1tya.constants.DataSaverEnabledKey, false)
             )
         }
-      if (queue.preloadItem != null && player.playbackState == STATE_IDLE) return@launch
+      if (queueGeneration != currentGeneration) return@launch
       if (initialStatus.title != null) {
         queueTitle = initialStatus.title
       }
@@ -2188,6 +2203,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       } else {
         val safeIndex =
           initialStatus.mediaItemIndex.coerceIn(0, (initialStatus.items.size - 1).coerceAtLeast(0))
+        currentPlayingMediaId = initialStatus.items.getOrNull(safeIndex)?.mediaId
         player.setMediaItems(
           initialStatus.items,
           safeIndex,
@@ -2234,6 +2250,8 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     }
   }
 
+  private var isStartingRadioSeamlessly = false
+
   /**
    * Replaces what follows the current song with a radio based on it.
    *
@@ -2248,17 +2266,26 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       return
     }
 
-    val currentMediaMetadata = player.currentMetadata ?: return
+    val currentMediaMetadata = player.currentMetadata
+      ?: player.currentMediaItem?.metadata
+      ?: (if (player.mediaItemCount > 0) player.getMediaItemAt(player.currentMediaItemIndex.coerceIn(0, player.mediaItemCount - 1)).metadata else null)
+      ?: return
 
     val currentIndex = player.currentMediaItemIndex
     val currentMediaId = currentMediaMetadata.id
 
-    scope.launch(SilentHandler) {
-      val radioQueue = YouTubeQueue(endpoint = WatchEndpoint(videoId = currentMediaId))
+    if (isStartingRadioSeamlessly) {
+      Timber.tag(TAG).d("startRadioSeamlessly already in progress")
+      return
+    }
+    isStartingRadioSeamlessly = true
 
+    scope.launch(SilentHandler) {
       try {
-        val initialStatus =
-          withContext(Dispatchers.IO) {
+        val radioQueue = YouTubeQueue.radio(currentMediaMetadata)
+
+        var fetchedItems = withContext(Dispatchers.IO) {
+          try {
             radioQueue
               .getInitialStatus()
               .filterExplicit(dataStore.get(HideExplicitKey, false))
@@ -2266,22 +2293,66 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                 dataStore.get(HideVideoSongsKey, false) ||
                   dataStore.get(echo.music.iad1tya.constants.DataSaverEnabledKey, false)
               )
+              .items
+          } catch (e: Exception) {
+            emptyList()
           }
-
-        if (initialStatus.title != null) {
-          queueTitle = initialStatus.title
         }
 
-        val radioItems = initialStatus.items.filter { item -> item.mediaId != currentMediaId }
+        if (fetchedItems.isEmpty() && currentMediaId.isNotBlank() && !currentMediaId.startsWith("addon_")) {
+          fetchedItems = withContext(Dispatchers.IO) {
+            try {
+              val nextResult = YouTube.next(WatchEndpoint(videoId = currentMediaId)).getOrNull()
+              nextResult?.relatedEndpoint?.let { relatedEndpoint ->
+                YouTube.related(relatedEndpoint).getOrNull()?.songs?.map { it.toMediaItem() }
+              }.orEmpty()
+            } catch (e: Exception) {
+              emptyList()
+            }
+          }
+        }
+
+        if (fetchedItems.isEmpty()) {
+          fetchedItems = withContext(Dispatchers.IO) {
+            try {
+              val artistName = currentMediaMetadata.artists.firstOrNull()?.name.orEmpty()
+              val query = if (artistName.isNotBlank()) "$artistName songs" else currentMediaMetadata.title
+              if (query.isNotBlank()) {
+                val searchResult = YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull()
+                  ?: YouTube.search(query, YouTube.SearchFilter.FILTER_VIDEO).getOrNull()
+                searchResult?.items?.filterIsInstance<SongItem>()?.map { it.toMediaItem() }.orEmpty()
+              } else emptyList()
+            } catch (e: Exception) {
+              emptyList()
+            }
+          }
+        }
+
+        if (fetchedItems.isEmpty()) {
+          fetchedItems = withContext(Dispatchers.IO) {
+            try {
+              val searchResult = YouTube.search("popular songs", YouTube.SearchFilter.FILTER_SONG).getOrNull()
+              searchResult?.items?.filterIsInstance<SongItem>()?.map { it.toMediaItem() }.orEmpty()
+            } catch (e: Exception) {
+              emptyList()
+            }
+          }
+        }
+
+        var radioItems = fetchedItems.filter { item -> item.mediaId != currentMediaId }
+        if (radioItems.isEmpty() && fetchedItems.isNotEmpty()) {
+          radioItems = fetchedItems
+        }
 
         if (radioItems.isNotEmpty()) {
+          val currentIdx = player.currentMediaItemIndex
           val itemCount = player.mediaItemCount
 
-          if (itemCount > currentIndex + 1) {
-            player.removeMediaItems(currentIndex + 1, itemCount)
+          if (itemCount > currentIdx + 1) {
+            player.removeMediaItems(currentIdx + 1, itemCount)
           }
 
-          player.addMediaItems(currentIndex + 1, radioItems)
+          player.addMediaItems(currentIdx + 1, radioItems)
           if (player.shuffleModeEnabled) {
             val shufflePlaylistFirst = dataStore.get(ShufflePlaylistFirstKey, false)
             applyShuffleOrder(
@@ -2291,58 +2362,20 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
             )
           }
           if (jumpToFirst) {
-            player.seekToDefaultPosition(currentIndex + 1)
+            player.seekToDefaultPosition(currentIdx + 1)
+            player.prepare()
             player.play()
           }
+
+          queueGeneration++
+          loadMoreJob?.cancel()
+          loadMoreJob = null
+          currentQueue = radioQueue
         }
-
-        queueGeneration++
-        loadMoreJob?.cancel()
-        loadMoreJob = null
-        currentQueue = radioQueue
       } catch (e: Exception) {
-
-        try {
-          val nextResult =
-            withContext(Dispatchers.IO) {
-              YouTube.next(WatchEndpoint(videoId = currentMediaId)).getOrNull()
-            }
-          nextResult?.relatedEndpoint?.let { relatedEndpoint ->
-            val relatedPage =
-              withContext(Dispatchers.IO) { YouTube.related(relatedEndpoint).getOrNull() }
-            relatedPage?.songs?.let { songs ->
-              val radioItems =
-                songs
-                  .filter { it.id != currentMediaId }
-                  .map { it.toMediaItem() }
-                  .filterExplicit(dataStore.get(HideExplicitKey, false))
-                  .filterVideoSongs(
-                    dataStore.get(HideVideoSongsKey, false) ||
-                      dataStore.get(echo.music.iad1tya.constants.DataSaverEnabledKey, false)
-                  )
-
-              if (radioItems.isNotEmpty()) {
-                val itemCount = player.mediaItemCount
-                if (itemCount > currentIndex + 1) {
-                  player.removeMediaItems(currentIndex + 1, itemCount)
-                }
-                player.addMediaItems(currentIndex + 1, radioItems)
-                if (player.shuffleModeEnabled) {
-                  val shufflePlaylistFirst = dataStore.get(ShufflePlaylistFirstKey, false)
-                  applyShuffleOrder(
-                    player.currentMediaItemIndex,
-                    player.mediaItemCount,
-                    shufflePlaylistFirst
-                  )
-                }
-                if (jumpToFirst) {
-                  player.seekToDefaultPosition(currentIndex + 1)
-                  player.play()
-                }
-              }
-            }
-          }
-        } catch (_: Exception) {}
+        Timber.tag(TAG).e(e, "Error in startRadioSeamlessly")
+      } finally {
+        isStartingRadioSeamlessly = false
       }
     }
   }
@@ -2942,6 +2975,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     mediaItem: MediaItem?,
     reason: Int,
   ) {
+    currentStreamIsFromExtension.value = false
     cutoffGuard.onTrackChanged(mediaItem?.mediaId)
     val prevItem = trackedMediaItem
     resumePodcastPosition(mediaItem, prevItem, reason)
@@ -2979,6 +3013,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     }
 
     trackedMediaItem = mediaItem
+    currentPlayingMediaId = mediaItem?.mediaId
     trackedDurationMs = player.duration.takeIf { it > 0 && it != C.TIME_UNSET }
       ?: (mediaItem?.metadata?.duration?.takeIf { it > 0 }?.times(1000L) ?: 0L)
     trackedAccumulatedPlayMs = 0L
@@ -3042,7 +3077,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     val hasPendingSongs = (currentQueue as? YouTubePlaylistQueue)?.hasPendingSongs() == true
     if (
       reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT &&
-        player.mediaItemCount - player.currentMediaItemIndex <= 5 &&
+        player.mediaItemCount - player.currentMediaItemIndex <= 8 &&
         currentQueue.hasNextPage() &&
         (hasPendingSongs ||
           (dataStore.get(AutoLoadMoreKey, true) &&
@@ -3153,16 +3188,22 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     // Restored episodes can lose their type but keep their progress.
     if (PodcastProgress.get(seed.mediaId) != null) return
     val seedId = seed.mediaId
-    // The radio needs a YouTube video id; local, addon and cloud songs have none.
-    if (!YOUTUBE_VIDEO_ID.matches(seedId)) return
+    val seedMetadata = seed.metadata
+    // The radio needs a YouTube video id or valid metadata to resolve related tracks
+    if (!YOUTUBE_VIDEO_ID.matches(seedId) && seedMetadata == null) return
     extendingQueue = true
     val startGeneration = queueGeneration
     val queueAtStart = currentQueue
     scope.launch(SilentHandler) {
       try {
-        val radioQueue = YouTubeQueue(endpoint = WatchEndpoint(videoId = seedId))
-        val items =
-          withContext(Dispatchers.IO) {
+        val radioQueue = if (seedMetadata != null) {
+          YouTubeQueue.radio(seedMetadata)
+        } else {
+          YouTubeQueue(endpoint = WatchEndpoint(videoId = seedId))
+        }
+
+        var fetchedItems = withContext(Dispatchers.IO) {
+          try {
             radioQueue
               .getInitialStatus()
               .filterExplicit(dataStore.get(HideExplicitKey, false))
@@ -3171,15 +3212,60 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                   dataStore.get(echo.music.iad1tya.constants.DataSaverEnabledKey, false)
               )
               .items
+          } catch (e: Exception) {
+            emptyList()
           }
+        }
+
+        if (fetchedItems.isEmpty() && seedId.isNotBlank() && !seedId.startsWith("addon_")) {
+          fetchedItems = withContext(Dispatchers.IO) {
+            try {
+              val nextResult = YouTube.next(WatchEndpoint(videoId = seedId)).getOrNull()
+              nextResult?.relatedEndpoint?.let { relatedEndpoint ->
+                YouTube.related(relatedEndpoint).getOrNull()?.songs?.map { it.toMediaItem() }
+              }.orEmpty()
+            } catch (e: Exception) {
+              emptyList()
+            }
+          }
+        }
+
+        if (fetchedItems.isEmpty()) {
+          fetchedItems = withContext(Dispatchers.IO) {
+            try {
+              val artistName = seedMetadata?.artists?.firstOrNull()?.name.orEmpty()
+              val query = if (artistName.isNotBlank()) "$artistName songs" else seedMetadata?.title.orEmpty()
+              if (query.isNotBlank()) {
+                val searchResult = YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull()
+                  ?: YouTube.search(query, YouTube.SearchFilter.FILTER_VIDEO).getOrNull()
+                searchResult?.items?.filterIsInstance<SongItem>()?.map { it.toMediaItem() }.orEmpty()
+              } else emptyList()
+            } catch (e: Exception) {
+              emptyList()
+            }
+          }
+        }
+
         if (
           queueGeneration != startGeneration ||
-            currentQueue !== queueAtStart ||
-            player.playbackState == STATE_IDLE
+            currentQueue !== queueAtStart
         ) return@launch
+
         val queued = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }.toHashSet()
-        val newItems = items.filter { it.mediaId !in queued }
+        var newItems = fetchedItems.filter { it.mediaId !in queued }
+
+        if (newItems.isEmpty() && fetchedItems.isNotEmpty()) {
+          val recentQueued = (maxOf(0, player.mediaItemCount - 10) until player.mediaItemCount)
+            .map { player.getMediaItemAt(it).mediaId }
+            .toHashSet()
+          newItems = fetchedItems.filter { it.mediaId !in recentQueued && it.mediaId != seedId }
+          if (newItems.isEmpty()) {
+            newItems = fetchedItems.filter { it.mediaId != seedId }
+          }
+        }
+
         if (newItems.isEmpty()) return@launch
+
         player.addMediaItems(newItems)
         currentQueue = radioQueue
         if (player.shuffleModeEnabled) {
@@ -3278,6 +3364,8 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
           player.play()
         }
         player.play()
+      } else if (player.repeatMode == REPEAT_MODE_OFF && !player.hasNextMediaItem() && !isSleepTimerStopping) {
+        startRadioSeamlessly(jumpToFirst = true)
       }
     }
 
@@ -3357,8 +3445,9 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         closeAudioEffectSession()
       }
     }
-    if (events.containsAny(EVENT_TIMELINE_CHANGED, EVENT_POSITION_DISCONTINUITY)) {
+    if (events.containsAny(EVENT_TIMELINE_CHANGED, EVENT_POSITION_DISCONTINUITY, Player.EVENT_MEDIA_ITEM_TRANSITION)) {
       currentMediaMetadata.value = player.currentMetadata
+      currentPlayingMediaId = player.currentMediaItem?.mediaId ?: player.currentMetadata?.id ?: currentPlayingMediaId
     }
 
     if (events.containsAny(Player.EVENT_IS_PLAYING_CHANGED)) {
@@ -4105,7 +4194,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
   }
 
   private fun currentPresenceSong(): Song? {
-    val mediaId = player.currentMediaItem?.mediaId ?: return null
+    val mediaId = getCurrentPlayingMediaId() ?: return null
     return runBlocking(Dispatchers.IO) { database.song(mediaId).firstOrNull() }
   }
 
@@ -4203,11 +4292,13 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
           ?.let {
             runCatching { AudioQuality.valueOf(it) }.getOrNull()
           }
-      val lockedQuality = activeQualityInCache ?: getEffectiveAudioQuality()
+      val currentEffectiveQuality = getEffectiveAudioQuality()
+      val isCurrentlyPlaying = getCurrentPlayingMediaId() == mediaId
+      val lockedQuality = if (isCurrentlyPlaying) (activeQualityInCache ?: currentEffectiveQuality) else currentEffectiveQuality
 
       val preferExtensionAudio = runCatching { dataStore.get(PreferExtensionAudioKey, true) }.getOrDefault(true)
       val isDataSaver = runCatching { dataStore.get(echo.music.iad1tya.constants.DataSaverEnabledKey, false) }.getOrDefault(false)
-      val canUseAddon = !isDataSaver && (preferExtensionAudio || lockedQuality.permitsAddons())
+      val canUseAddon = !isDataSaver && preferExtensionAudio && lockedQuality.permitsAddons()
       val hasEnabledAddons = runBlocking(Dispatchers.IO) { extensionManager.hasEnabledAddons() }
       val canBypassForAddon = canUseAddon && hasEnabledAddons
 
@@ -4257,6 +4348,9 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
               val streamUrl = navidromeRepository.getStreamUrl(rawId)
               if (streamUrl != null) {
                 isAddonStream = true
+                val ext = streamUrl.substringBefore("?").substringAfterLast(".", "").lowercase()
+                val isSubFlac = ext == "flac" || ext.isEmpty()
+                val subMime = if (isSubFlac) "audio/flac; codecs=\"flac\"" else if (ext == "mp3") "audio/mpeg; codecs=\"mp3\"" else if (ext == "m4a") "audio/mp4; codecs=\"mp4a.40.2\"" else "audio/flac; codecs=\"flac\""
                 return@runBlocking Result.success(
                   PlaybackData(
                     audioConfig = null,
@@ -4266,18 +4360,18 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                       PlayerResponse.StreamingData.Format(
                         itag = 0,
                         url = streamUrl,
-                        mimeType = "audio/flac",
-                        bitrate = 1411000,
+                        mimeType = subMime,
+                        bitrate = if (isSubFlac) 0 else 320000,
                         width = null,
                         height = null,
                         contentLength = null,
-                        quality = "Lossless (Subsonic)",
+                        quality = if (isSubFlac) "Lossless (Subsonic)" else "High (Subsonic)",
                         fps = null,
                         qualityLabel = null,
-                        averageBitrate = 1411000,
-                        audioQuality = "AUDIO_QUALITY_LOSSLESS",
+                        averageBitrate = if (isSubFlac) 0 else 320000,
+                        audioQuality = if (isSubFlac) "AUDIO_QUALITY_LOSSLESS" else "AUDIO_QUALITY_HIGH",
                         approxDurationMs = null,
-                        audioSampleRate = 44100,
+                        audioSampleRate = null,
                         audioChannels = 2,
                         loudnessDb = null,
                         lastModified = null,
@@ -4296,6 +4390,9 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
               val streamUrl = jellyfinRepository.getStreamUrl(rawId)
               if (streamUrl != null) {
                 isAddonStream = true
+                val ext = streamUrl.substringBefore("?").substringAfterLast(".", "").lowercase()
+                val isJellyFlac = ext == "flac" || ext.isEmpty()
+                val jellyMime = if (isJellyFlac) "audio/flac; codecs=\"flac\"" else if (ext == "mp3") "audio/mpeg; codecs=\"mp3\"" else if (ext == "m4a") "audio/mp4; codecs=\"mp4a.40.2\"" else "audio/flac; codecs=\"flac\""
                 return@runBlocking Result.success(
                   PlaybackData(
                     audioConfig = null,
@@ -4305,18 +4402,18 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                       PlayerResponse.StreamingData.Format(
                         itag = 0,
                         url = streamUrl,
-                        mimeType = "audio/flac",
-                        bitrate = 1411000,
+                        mimeType = jellyMime,
+                        bitrate = if (isJellyFlac) 0 else 320000,
                         width = null,
                         height = null,
                         contentLength = null,
-                        quality = "Lossless (Jellyfin)",
+                        quality = if (isJellyFlac) "Lossless (Jellyfin)" else "High (Jellyfin)",
                         fps = null,
                         qualityLabel = null,
-                        averageBitrate = 1411000,
-                        audioQuality = "AUDIO_QUALITY_LOSSLESS",
+                        averageBitrate = if (isJellyFlac) 0 else 320000,
+                        audioQuality = if (isJellyFlac) "AUDIO_QUALITY_LOSSLESS" else "AUDIO_QUALITY_HIGH",
                         approxDurationMs = null,
-                        audioSampleRate = 44100,
+                        audioSampleRate = null,
                         audioChannels = 2,
                         loudnessDb = null,
                         lastModified = null,
@@ -4362,12 +4459,16 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
             val extStream =
               if (canUseAddon && hasEnabledAddons) {
-                extensionManager.resolveStream(knownTitle, knownArtist, knownDuration, mediaId)
+                extensionManager.resolveStream(knownTitle, knownArtist, knownDuration, mediaId, lockedQuality)
               } else null
-            Timber.tag("MusicService").e("ADDON STREAM RESULT: url=${extStream?.url} format=${extStream?.format} quality=${extStream?.quality} audioQuality=${extStream?.audioQuality}")
+            Timber.tag("MusicService").e("ADDON STREAM RESULT: url=${extStream?.url} format=${extStream?.format} quality=${extStream?.quality} audioQuality=${extStream?.audioQuality} sampleRate=${extStream?.sampleRate} bitDepth=${extStream?.bitDepth}")
             if (extStream != null) {
                isAddonStream = true
-               val flac = extStream.format.contains("flac", ignoreCase = true)
+               val flac = extStream.format.contains("flac", ignoreCase = true) || (extStream.codec?.contains("flac", ignoreCase = true) == true)
+               val is320 = extStream.quality.contains("320") || extStream.streamQuality.contains("320")
+               val isAac = extStream.format.contains("m4a", ignoreCase = true) || (extStream.codec?.contains("aac", ignoreCase = true) == true)
+               val resolvedBitrate = extStream.bitrate ?: if (flac) 0 else if (is320) 320000 else 160000
+               val resolvedMime = if (flac) "audio/flac; codecs=\"flac\"" else if (isAac) "audio/mp4; codecs=\"mp4a.40.2\"" else "audio/mpeg; codecs=\"mp3\""
                Result.success(PlaybackData(
                  audioConfig = null,
                  videoDetails = null,
@@ -4375,28 +4476,29 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                  format = PlayerResponse.StreamingData.Format(
                     itag = 0,
                     url = extStream.url,
-                    mimeType = if (flac) "audio/flac" else "audio/mpeg",
-                    bitrate = if (flac) 1411000 else 320000,
+                    mimeType = resolvedMime,
+                    bitrate = resolvedBitrate,
                     width = null,
                     height = null,
                     contentLength = null,
-                    quality = extStream.quality,
+                    quality = extStream.quality.ifBlank { if (flac) "lossless" else if (is320) "320kbps" else "medium" },
                     fps = null,
                     qualityLabel = null,
-                    averageBitrate = if (flac) 1411000 else 320000,
-                    audioQuality = "AUDIO_QUALITY_LOSSLESS",
+                    averageBitrate = resolvedBitrate,
+                    audioQuality = if (flac) "AUDIO_QUALITY_LOSSLESS" else if (is320) "AUDIO_QUALITY_HIGH" else "AUDIO_QUALITY_MEDIUM",
                     approxDurationMs = null,
-                    audioSampleRate = if (flac) 44100 else 48000,
+                    audioSampleRate = extStream.sampleRate,
                     audioChannels = 2,
                     loudnessDb = null,
                     lastModified = null,
                     signatureCipher = null,
                     cipher = null,
-                    audioTrack = null
+                    audioTrack = null,
+                    bitDepth = extStream.bitDepth
                  ),
                  streamUrl = extStream.url,
                  streamExpiresInSeconds = 3600,
-                 headers = mapOf()
+                 headers = mapOf("User-Agent" to "Echo/1.4.6 (Android)")
                ))
             } else if (cachedStream != null) {
                // Extension didn't have this song or failed, but we already have valid cached YouTube stream!
@@ -4431,6 +4533,31 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                  streamExpiresInSeconds = ((cachedStream.expiresAtMs - System.currentTimeMillis()) / 1000L).coerceAtLeast(60L).toInt(),
                  headers = cachedStream.headers
                ))
+            } else if (mediaId.startsWith("addon_")) {
+              val ytVideoId = runCatching {
+                val query = "$knownTitle $knownArtist".trim()
+                if (query.isNotBlank()) {
+                  val searchResult = YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull()
+                  searchResult?.items?.filterIsInstance<com.music.innertube.models.SongItem>()?.firstOrNull()?.id
+                } else null
+              }.getOrNull()
+
+              if (ytVideoId != null) {
+                Timber.tag("MusicService").i("Fallback to YouTube stream $ytVideoId for addon $mediaId")
+                YTPlayerUtils.playerResponseForPlayback(
+                  videoId = ytVideoId,
+                  audioQuality = lockedQuality,
+                  connectivityManager = connectivityManager
+                )
+              } else {
+                Result.failure(
+                  PlaybackException(
+                    "Sumber audio ekstensi FLAC tidak tersedia atau dibatasi hak cipta.",
+                    null,
+                    PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
+                  )
+                )
+              }
             } else {
               YTPlayerUtils.playerResponseForPlayback(
                 videoId = mediaId,
@@ -4502,13 +4629,18 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                     .substringAfter("codecs=", "\"\"")
                     .substringBefore(";")
                     .removeSurrounding("\"")
-                    .takeIf { it.isNotEmpty() } ?: "unknown",
+                    .takeIf { it.isNotEmpty() && it != "\"\"" }
+                    ?: if (format.mimeType.contains("mp4", ignoreCase = true) || format.mimeType.contains("m4a", ignoreCase = true)) "mp4a"
+                    else if (format.mimeType.contains("webm", ignoreCase = true) || format.mimeType.contains("opus", ignoreCase = true)) "opus"
+                    else if (format.mimeType.contains("mpeg", ignoreCase = true) || format.mimeType.contains("mp3", ignoreCase = true)) "mp3"
+                    else "unknown",
                 bitrate = format.bitrate,
                 sampleRate = format.audioSampleRate,
                 contentLength = format.contentLength ?: 0L,
                 loudnessDb = loudnessDb,
                 perceptualLoudnessDb = perceptualLoudnessDb,
-                playbackUrl = nonNullPlayback.playbackTracking?.videostatsPlaybackUrl?.baseUrl
+                playbackUrl = nonNullPlayback.playbackTracking?.videostatsPlaybackUrl?.baseUrl,
+                bitDepth = format.bitDepth
               )
             )
           }
@@ -4519,6 +4651,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
           Timber.tag("MusicService").d("Cleared bypass cache flag for $mediaId after fresh fetch")
         }
 
+        currentStreamIsFromExtension.value = isAddonStream
         val stream = ResolvedStream.from(nonNullPlayback, isFromExtension = isAddonStream)
         songUrlCache["${mediaId}_${lockedQuality.name}"] = stream
         return@Factory stream.resolve(dataSpec.buildUpon().setKey(targetCacheKey).build())
@@ -4831,7 +4964,11 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         toggleLike()
       }
       MusicWidgetReceiver.ACTION_NEXT -> {
-        player.seekToNext()
+        if (player.hasNextMediaItem()) {
+          player.seekToNext()
+        } else {
+          startRadioSeamlessly(jumpToFirst = true)
+        }
         updateWidgetUI(player.isPlaying)
       }
       MusicWidgetReceiver.ACTION_PREVIOUS -> {
@@ -5671,6 +5808,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     }
 
     trackedMediaItem = player.currentMediaItem
+    currentPlayingMediaId = player.currentMediaItem?.mediaId
     trackedDurationMs = player.duration.takeIf { it > 0 && it != C.TIME_UNSET }
       ?: (player.currentMediaItem?.metadata?.duration?.takeIf { it > 0 }?.times(1000L) ?: 0L)
     trackedAccumulatedPlayMs = 0L
@@ -5824,7 +5962,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       setOf("com.google.android.projection.gearhead", "com.google.android.gms.car")
 
     /** Songs left in a page-less queue at which related songs are appended. */
-    private const val QUEUE_EXTEND_THRESHOLD = 3
+    private const val QUEUE_EXTEND_THRESHOLD = 6
     /** A saved episode position is applied only while the episode is still at its start. */
     private const val RESUME_START_WINDOW_MS = 5_000L
     private const val PODCAST_SAVE_INTERVAL_MS = 5_000L
@@ -5916,7 +6054,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
             kotlin.runCatching {
               val preferExtensionAudio = runCatching { dataStore.get(PreferExtensionAudioKey, true) }.getOrDefault(true)
               val isDataSaver = runCatching { dataStore.get(echo.music.iad1tya.constants.DataSaverEnabledKey, false) }.getOrDefault(false)
-              val canUseAddon = !isDataSaver && (preferExtensionAudio || effectivePreloadQuality.permitsAddons())
+              val canUseAddon = !isDataSaver && preferExtensionAudio && effectivePreloadQuality.permitsAddons()
               val hasEnabledAddons = extensionManager.hasEnabledAddons()
 
               // Try extension first
@@ -5940,11 +6078,15 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                 val addonDuration = dbSongForAddon?.song?.duration?.let { if (it > 0) it * 1000L else null }
                   ?: queueMeta?.duration?.takeIf { it > 0 }?.times(1000L)
 
-                extStream = extensionManager.resolveStream(addonTitle, addonArtist, addonDuration, mediaId)
+                extStream = extensionManager.resolveStream(addonTitle, addonArtist, addonDuration, mediaId, effectivePreloadQuality)
               }
 
               if (extStream != null) {
-                val flac = extStream.format.contains("flac", ignoreCase = true)
+                val flac = extStream.format.contains("flac", ignoreCase = true) || (extStream.codec?.contains("flac", ignoreCase = true) == true)
+                val is320 = extStream.quality.contains("320") || extStream.streamQuality.contains("320")
+                val isAac = extStream.format.contains("m4a", ignoreCase = true) || (extStream.codec?.contains("aac", ignoreCase = true) == true)
+                val resolvedBitrate = extStream.bitrate ?: if (flac) 0 else if (is320) 320000 else 160000
+                val resolvedMime = if (flac) "audio/flac; codecs=\"flac\"" else if (isAac) "audio/mp4; codecs=\"mp4a.40.2\"" else "audio/mpeg; codecs=\"mp3\""
                 val playback = PlaybackData(
                   audioConfig = null,
                   videoDetails = null,
@@ -5952,28 +6094,29 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                   format = PlayerResponse.StreamingData.Format(
                     itag = 0,
                     url = extStream.url,
-                    mimeType = if (flac) "audio/flac" else "audio/mpeg",
-                    bitrate = if (flac) 1411000 else 320000,
+                    mimeType = resolvedMime,
+                    bitrate = resolvedBitrate,
                     width = null,
                     height = null,
                     contentLength = null,
-                    quality = extStream.quality,
+                    quality = extStream.quality.ifBlank { if (flac) "lossless" else if (is320) "320kbps" else "medium" },
                     fps = null,
                     qualityLabel = null,
-                    averageBitrate = if (flac) 1411000 else 320000,
-                    audioQuality = "AUDIO_QUALITY_LOSSLESS",
+                    averageBitrate = resolvedBitrate,
+                    audioQuality = if (flac) "AUDIO_QUALITY_LOSSLESS" else if (is320) "AUDIO_QUALITY_HIGH" else "AUDIO_QUALITY_MEDIUM",
                     approxDurationMs = null,
-                    audioSampleRate = if (flac) 44100 else 48000,
+                    audioSampleRate = extStream.sampleRate,
                     audioChannels = 2,
                     loudnessDb = null,
                     lastModified = null,
                     signatureCipher = null,
                     cipher = null,
-                    audioTrack = null
+                    audioTrack = null,
+                    bitDepth = extStream.bitDepth
                   ),
                   streamUrl = extStream.url,
                   streamExpiresInSeconds = 3600,
-                  headers = mapOf()
+                  headers = mapOf("User-Agent" to "Echo/1.4.6 (Android)")
                 )
                 val stream = ResolvedStream.from(playback, isFromExtension = true)
                 songUrlCache["${mediaId}_${effectivePreloadQuality.name}"] = stream

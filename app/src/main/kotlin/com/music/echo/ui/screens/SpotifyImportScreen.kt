@@ -312,6 +312,7 @@ private fun SpotifyLoginSheet(
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   var webView by remember { mutableStateOf<WebView?>(null) }
   var captured by remember { mutableStateOf(false) }
+  var showManualCookieDialog by remember { mutableStateOf(false) }
 
   DisposableEffect(Unit) {
     onDispose {
@@ -334,16 +335,27 @@ private fun SpotifyLoginSheet(
         Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 20.dp).padding(bottom = 20.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      Text(
-        text = stringResource(R.string.spotify_login_title),
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.Bold,
-      )
-      Text(
-        text = stringResource(R.string.spotify_waiting_for_login),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Column(modifier = Modifier.weight(1f)) {
+          Text(
+            text = stringResource(R.string.spotify_login_title),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+          )
+          Text(
+            text = stringResource(R.string.spotify_waiting_for_login),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+        TextButton(onClick = { showManualCookieDialog = true }) {
+          Text("Input Cookie")
+        }
+      }
       AndroidView(
         modifier = Modifier.fillMaxWidth().weight(1f).clip(MaterialTheme.shapes.large),
         factory = { context ->
@@ -416,7 +428,6 @@ private fun SpotifyLoginSheet(
 
               webView = this
               mainWebView = this
-              cookieManager.removeAllCookies(null)
               cookieManager.flush()
               loadUrl(echo.music.iad1tya.spotify.SpotifyAuth.LOGIN_URL)
             }
@@ -432,6 +443,30 @@ private fun SpotifyLoginSheet(
         update = { view ->
           // Handled by onActiveWebViewChanged callback
         },
+      )
+    }
+
+    if (showManualCookieDialog) {
+      echo.music.iad1tya.ui.component.TextFieldDialog(
+        initialTextFieldValue = androidx.compose.ui.text.input.TextFieldValue(""),
+        title = { Text("Spotify Cookie") },
+        placeholder = { Text("Paste sp_dc cookie value") },
+        onDone = { text ->
+          showManualCookieDialog = false
+          val clean = text.trim()
+          val spDc = if (clean.contains("sp_dc=")) {
+            clean.substringAfter("sp_dc=").substringBefore(";")
+          } else {
+            clean
+          }
+          if (spDc.isNotBlank()) {
+            onCookiesCaptured(spDc, "")
+          }
+        },
+        onDismiss = { showManualCookieDialog = false },
+        singleLine = false,
+        maxLines = 4,
+        isInputValid = { it.trim().isNotBlank() }
       )
     }
   }
@@ -452,6 +487,7 @@ private fun WebView.configureSpotifyLoginWebView() {
   settings.apply {
     javaScriptEnabled = true
     domStorageEnabled = true
+    databaseEnabled = true
     javaScriptCanOpenWindowsAutomatically = true
     setSupportMultipleWindows(true)
     allowFileAccess = false
@@ -459,8 +495,10 @@ private fun WebView.configureSpotifyLoginWebView() {
     setSupportZoom(true)
     builtInZoomControls = true
     displayZoomControls = false
-    mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
-    userAgentString = SpotifyLoginUserAgent
+    mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+
+    val defaultUa = android.webkit.WebSettings.getDefaultUserAgent(context)
+    userAgentString = defaultUa.replace("; wv", "").replace(Regex("Version/\\d+\\.\\d+\\s*"), "")
   }
 }
 
