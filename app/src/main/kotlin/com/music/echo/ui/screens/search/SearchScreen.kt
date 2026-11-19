@@ -94,7 +94,6 @@ import echo.music.iad1tya.playback.queues.YouTubeQueue
 import echo.music.iad1tya.ui.component.reactiveTouchLoop
 import echo.music.iad1tya.ui.theme.LocalSonancePalette
 import echo.music.iad1tya.ui.theme.SonanceShapes
-import echo.music.iad1tya.ui.theme.ThematicBackgroundWatermark
 import echo.music.iad1tya.utils.rememberEnumPreference
 import echo.music.iad1tya.utils.rememberPreference
 import echo.music.iad1tya.viewmodels.HomeViewModel
@@ -338,22 +337,12 @@ fun SearchScreen(
 
   Scaffold(
     topBar = {
-      Box(
+      Column(
         modifier =
           Modifier.fillMaxWidth()
             .background(palette.background)
-      ) {
-        ThematicBackgroundWatermark(
-          modifier = Modifier
-            .align(Alignment.TopEnd)
-            .size(width = 280.dp, height = 220.dp)
             .windowInsetsPadding(WindowInsets.statusBars)
-        )
-        Column(
-          modifier =
-            Modifier.fillMaxWidth()
-              .windowInsetsPadding(WindowInsets.statusBars)
-        ) {
+      ) {
         // Header
         if (!searchActive) {
           Column(
@@ -385,7 +374,7 @@ fun SearchScreen(
           modifier =
             Modifier.fillMaxWidth()
               .padding(horizontal = 16.dp)
-              .padding(top = if (searchActive) 10.dp else 4.dp, bottom = 12.dp)
+              .padding(top = if (searchActive) 8.dp else 4.dp, bottom = 8.dp)
               .height(54.dp)
               .clip(SonanceShapes.Pill)
               .background(palette.elevated)
@@ -544,8 +533,7 @@ fun SearchScreen(
           }
         }
       }
-    }
-  },
+    },
     containerColor = palette.background,
   ) { paddingValues ->
     Box(
