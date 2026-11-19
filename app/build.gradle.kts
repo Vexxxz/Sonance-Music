@@ -154,7 +154,8 @@ android {
       isShrinkResources = true
       isCrunchPngs = false
       isDebuggable = false
-      signingConfig = signingConfigs.getByName("release")
+      val hasReleaseKeystore = rootProject.file("keystore.jks").exists() || file("keystore/release.keystore").exists()
+      signingConfig = signingConfigs.getByName(if (hasReleaseKeystore) "release" else "debug")
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       buildConfigField("String", "ARCHITECTURE", "\"release\"")
     }
