@@ -195,7 +195,7 @@ constructor(
 
     viewModelScope.launch(Dispatchers.IO) {
       try {
-        val playlistName = "Your ${data.yearLabel} Wrapped"
+        val playlistName = "Your ${data.yearLabel} Rewind"
         val playlistEntity =
           PlaylistEntity(
             name = playlistName,

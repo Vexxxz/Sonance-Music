@@ -819,16 +819,9 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     scope.launch {
       eqProfileRepository.activeProfile.collect { profile ->
         if (profile != null) {
-          val result = dspController.applyProfile(profile)
-          if (result.isSuccess && player.playbackState == Player.STATE_READY && player.isPlaying) {
-
-            player.seekTo(player.currentPosition)
-          }
+          dspController.applyProfile(profile)
         } else {
           dspController.disableEqualizer()
-          if (player.playbackState == Player.STATE_READY && player.isPlaying) {
-            player.seekTo(player.currentPosition)
-          }
         }
       }
     }
