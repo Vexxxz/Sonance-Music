@@ -41,6 +41,8 @@ ArchiveTune-main/
 PixelMusic-main/
 
 # Temporary & scratch files (never commit)
+*.apk
+*.zip
 search_wyw.json
 backups/
 michie_assets/
