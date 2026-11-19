@@ -5,8 +5,10 @@ import echo.music.iad1tya.db.entities.FormatEntity
 
 enum class QualityTier(val label: String) {
   LOSSLESS("Lossless"),
-  AURA("Aura"),
-  BITCHORD("BitChord")
+  HIGH("HQ"),
+  STANDARD("Standard"),
+  @Deprecated("Legacy") AURA("HQ"),
+  @Deprecated("Legacy") BITCHORD("Standard")
 }
 
 data class AudioQualityInfo(
@@ -52,17 +54,17 @@ object AudioQualityClassifier {
     val isLosslessCodec = codec in setOf("FLAC", "ALAC", "WAV", "PCM")
     val tier = when {
       isLosslessCodec -> QualityTier.LOSSLESS
-      isAddonSource && (addonName?.contains("Aura", ignoreCase = true) == true || addonName?.contains("Saavn", ignoreCase = true) == true) -> QualityTier.AURA
-      isAddonSource && bitrate >= 250000 -> QualityTier.AURA
-      bitrate >= 250000 && !isLosslessCodec && codec.isNotEmpty() -> QualityTier.AURA
-      else -> QualityTier.BITCHORD
+      isAddonSource && (addonName?.contains("Aura", ignoreCase = true) == true || addonName?.contains("Saavn", ignoreCase = true) == true) -> QualityTier.HIGH
+      isAddonSource && bitrate >= 250000 -> QualityTier.HIGH
+      bitrate >= 250000 && !isLosslessCodec && codec.isNotEmpty() -> QualityTier.HIGH
+      else -> QualityTier.STANDARD
     }
 
     // 6. Provider Label
     val provider = when {
       isLosslessCodec && isAddonSource -> addonName ?: "Lossless"
-      isAddonSource -> addonName ?: "Aura"
-      else -> "BitChord"
+      isAddonSource -> addonName ?: "HQ Stream"
+      else -> "YouTube"
     }
 
     // 7. Source Authenticity:
@@ -185,8 +187,7 @@ object AudioQualityClassifier {
   ): String {
     if (codec.isBlank() && bitrateBps <= 0) return ""
 
-    val tierLabel = tier.label
-    val codecLabel = codec.ifBlank { "AUDIO" }
+    val codecLabel = codec.ifBlank { "" }
     val bitrateKbps = if (bitrateBps > 0) "${bitrateBps / 1000} kbps" else ""
 
     return when (tier) {
@@ -203,15 +204,11 @@ object AudioQualityClassifier {
           bitrateKbps.isNotEmpty() -> bitrateKbps
           else -> ""
         }
-        listOf(tierLabel, codecLabel, extra).filter { it.isNotEmpty() }.joinToString(" • ")
+        listOf("Lossless", codecLabel, extra).filter { it.isNotEmpty() }.joinToString(" • ")
       }
 
-      QualityTier.AURA -> {
-        listOf(tierLabel, codecLabel, bitrateKbps).filter { it.isNotEmpty() }.joinToString(" • ")
-      }
-
-      QualityTier.BITCHORD -> {
-        listOf(tierLabel, codecLabel, bitrateKbps).filter { it.isNotEmpty() }.joinToString(" • ")
+      QualityTier.HIGH, QualityTier.AURA, QualityTier.STANDARD, QualityTier.BITCHORD -> {
+        listOf(codecLabel, bitrateKbps).filter { it.isNotEmpty() }.joinToString(" • ")
       }
     }
   }

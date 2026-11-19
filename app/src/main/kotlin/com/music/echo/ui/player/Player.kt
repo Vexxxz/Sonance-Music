@@ -210,7 +210,6 @@ import echo.music.iad1tya.echomusic.isBuds
 import echo.music.iad1tya.echomusic.isSpeaker
 import echo.music.iad1tya.playback.audio.bluetooth.BluetoothAudioTracker
 import echo.music.iad1tya.playback.audio.bluetooth.BluetoothTelemetry
-import com.music.echo.ui.component.BitPerfectBadge
 import echo.music.usbaudio.DacDeviceState
 import echo.music.iad1tya.echomusiccanvas.echomusicCanvasProvider
 import echo.music.iad1tya.extensions.SwipeGesture
@@ -2361,18 +2360,6 @@ fun BottomSheetPlayer(
 
           val shouldShowCodecBox =
             sleepTimerEnabled || isCrossfading || mixCountdownActive
-
-          if (dacDeviceState is DacDeviceState.Connected) {
-            val connectedDac = dacDeviceState as DacDeviceState.Connected
-            val caps = connectedDac.capabilities
-            val bestRate = caps.supportedSampleRates.maxOrNull() ?: 96000
-            val bestBits = caps.supportedFormats.maxOfOrNull { it.bitDepth } ?: 24
-            BitPerfectBadge(
-              sampleRate = bestRate,
-              bitDepth = bestBits,
-              uacVersion = caps.uacVersion,
-            )
-          }
 
           if (sleepTimerEnabled || shouldShowCodecBox) {
             Box(
