@@ -62,28 +62,48 @@ fun AboutScreen(
   val palette = LocalSonancePalette.current
 
   data class Contributor(val login: String, val avatarUrl: String, val htmlUrl: String)
-  var contributors by remember { mutableStateOf<List<Contributor>>(emptyList()) }
+  var contributors by remember {
+    mutableStateOf<List<Contributor>>(
+      listOf(
+        Contributor(
+          login = "Vexxxz",
+          avatarUrl = "https://github.com/Vexxxz.png",
+          htmlUrl = "https://github.com/Vexxxz"
+        )
+      )
+    )
+  }
 
   LaunchedEffect(Unit) {
     withContext(Dispatchers.IO) {
       try {
-        val url = java.net.URL("https://api.github.com/repos/EchoMusicApp/Echo-Music/contributors")
+        val url = java.net.URL("https://api.github.com/repos/Vexxxz/Sonance/contributors")
         val json = url.openStream().bufferedReader().use { it.readText() }
         val array = JSONArray(json)
         val list = mutableListOf<Contributor>()
+        list.add(
+          Contributor(
+            login = "Vexxxz",
+            avatarUrl = "https://github.com/Vexxxz.png",
+            htmlUrl = "https://github.com/Vexxxz"
+          )
+        )
         for (i in 0 until array.length()) {
           val obj = array.getJSONObject(i)
-          list.add(
-            Contributor(
-              obj.getString("login"),
-              obj.getString("avatar_url"),
-              obj.getString("html_url")
+          val login = obj.getString("login")
+          if (login != "Vexxxz") {
+            list.add(
+              Contributor(
+                login,
+                obj.getString("avatar_url"),
+                obj.getString("html_url")
+              )
             )
-          )
+          }
         }
         contributors = list
       } catch (e: Exception) {
-        e.printStackTrace()
+        // Fallback to static list if offline
       }
     }
   }
@@ -251,35 +271,21 @@ fun AboutScreen(
         }
       }
 
-      // 1. KOMUNITAS & KODE SUMBER
-      SonanceSectionHeader("Komunitas dan Kode Sumber", modifier = Modifier.fillMaxWidth())
+      // 1. KODE SUMBER & MASALAH
+      SonanceSectionHeader("Kode Sumber dan Masalah", modifier = Modifier.fillMaxWidth())
       SonanceCard {
         SonanceNavRow(
           icon = painterResource(R.drawable.github),
           title = "GitHub Repository",
-          subtitle = "github.com/EchoMusicApp/Echo-Music",
-          onClick = { uriHandler.openUri("https://github.com/EchoMusicApp/Echo-Music") }
-        )
-        SonanceDivider()
-        SonanceNavRow(
-          icon = painterResource(R.drawable.discord),
-          title = "Discord Community",
-          subtitle = "discord.gg/EcfV3AxH5c",
-          onClick = { uriHandler.openUri("https://discord.gg/EcfV3AxH5c") }
-        )
-        SonanceDivider()
-        SonanceNavRow(
-          icon = painterResource(R.drawable.telegram),
-          title = "Telegram Channel",
-          subtitle = "t.me/EchoMusicApp",
-          onClick = { uriHandler.openUri("https://t.me/EchoMusicApp") }
+          subtitle = "github.com/Vexxxz/Sonance",
+          onClick = { uriHandler.openUri("https://github.com/Vexxxz/Sonance") }
         )
         SonanceDivider()
         SonanceNavRow(
           icon = painterResource(R.drawable.bug_report),
           title = "Laporkan Bug atau Saran Fitur",
           subtitle = "Kirim isu ke pelacak masalah GitHub",
-          onClick = { uriHandler.openUri("https://github.com/EchoMusicApp/Echo-Music/issues") }
+          onClick = { uriHandler.openUri("https://github.com/Vexxxz/Sonance/issues") }
         )
       }
 
