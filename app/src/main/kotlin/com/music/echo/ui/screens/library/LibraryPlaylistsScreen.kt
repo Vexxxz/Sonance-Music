@@ -74,17 +74,24 @@ import echo.music.iad1tya.constants.ShowTopPlaylistKey
 import echo.music.iad1tya.constants.YtmSyncKey
 import echo.music.iad1tya.db.entities.Playlist
 import echo.music.iad1tya.db.entities.PlaylistEntity
+import echo.music.iad1tya.extensions.reversed
 import echo.music.iad1tya.ui.component.AutoPlaylistButton
 import echo.music.iad1tya.ui.component.LibraryHeroHub
 import echo.music.iad1tya.ui.component.LibraryPlaylistGridItem
 import echo.music.iad1tya.ui.component.LibraryPlaylistListItem
+import echo.music.iad1tya.ui.component.LibrarySpotifyPlaylistGridItem
+import echo.music.iad1tya.ui.component.LibrarySpotifyPlaylistListItem
 import echo.music.iad1tya.ui.component.LocalMenuState
 import echo.music.iad1tya.ui.component.SonanceCard
 import echo.music.iad1tya.ui.component.SortHeader
+import echo.music.iad1tya.ui.component.UnifiedPlaylistItem
 import echo.music.iad1tya.ui.theme.LocalSonancePalette
 import echo.music.iad1tya.utils.rememberEnumPreference
 import echo.music.iad1tya.utils.rememberPreference
 import echo.music.iad1tya.viewmodels.LibraryPlaylistsViewModel
+import java.text.Collator
+import java.time.LocalDateTime
+import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -99,6 +106,7 @@ fun LibraryPlaylistsScreen(
   navController: NavController,
   filterContent: @Composable () -> Unit,
   viewModel: LibraryPlaylistsViewModel = hiltViewModel(),
+  spotifyViewModel: LibrarySpotifyViewModel = hiltViewModel(),
   initialTextFieldValue: String? = null,
   allowSyncing: Boolean = true,
 ) {
@@ -115,6 +123,39 @@ fun LibraryPlaylistsScreen(
   val palette = LocalSonancePalette.current
 
   val playlists by viewModel.allPlaylists.collectAsState()
+  val spotifyUiState by spotifyViewModel.uiState.collectAsState()
+  val spotifyPlaylists = spotifyUiState.playlists
+
+  val collator = remember {
+    Collator.getInstance(Locale.getDefault()).apply { strength = Collator.PRIMARY }
+  }
+
+  val unifiedPlaylists = remember(playlists, spotifyPlaylists, sortType, sortDescending) {
+    val locals = playlists.map { UnifiedPlaylistItem.Local(it) }
+    val spotifies = spotifyPlaylists.map { UnifiedPlaylistItem.Spotify(it) }
+    val combined = locals + spotifies
+
+    val sorted = when (sortType) {
+      PlaylistSortType.NAME -> combined.sortedWith(compareBy(collator) { it.name })
+      PlaylistSortType.SONG_COUNT -> combined.sortedBy { it.songCount }
+      PlaylistSortType.CREATE_DATE -> combined.sortedBy { item ->
+        when (item) {
+          is UnifiedPlaylistItem.Local -> item.playlist.playlist.createdAt ?: LocalDateTime.MIN
+          is UnifiedPlaylistItem.Spotify -> LocalDateTime.MIN
+        }
+      }
+      PlaylistSortType.LAST_UPDATED -> combined.sortedBy { item ->
+        when (item) {
+          is UnifiedPlaylistItem.Local -> item.playlist.playlist.lastUpdateTime ?: LocalDateTime.MIN
+          is UnifiedPlaylistItem.Spotify -> LocalDateTime.MIN
+        }
+      }
+    }.reversed(sortDescending)
+
+    val pinned = sorted.filter { it.isPinned }
+    val unpinned = sorted.filterNot { it.isPinned }
+    pinned + unpinned
+  }
 
   val topSize by viewModel.topValue.collectAsState(initial = 50)
 
@@ -225,7 +266,7 @@ fun LibraryPlaylistsScreen(
         Spacer(Modifier.weight(1f))
 
         Text(
-          text = pluralStringResource(R.plurals.n_playlist, playlists.size, playlists.size),
+          text = pluralStringResource(R.plurals.n_playlist, unifiedPlaylists.size, unifiedPlaylists.size),
           style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
           color = palette.accent,
         )
@@ -319,24 +360,35 @@ fun LibraryPlaylistsScreen(
             headerContent()
           }
 
-          playlists.let { playlists ->
-            if (playlists.isEmpty()) {
+          unifiedPlaylists.let { items ->
+            if (items.isEmpty()) {
               item(key = "empty_placeholder") {
                 emptyPlaylistsContent()
               }
             } else {
               items(
-                items = playlists.distinctBy { it.id },
+                items = items.distinctBy { it.id },
                 key = { it.id },
                 contentType = { CONTENT_TYPE_PLAYLIST },
-              ) { playlist ->
-                LibraryPlaylistListItem(
-                  navController = navController,
-                  menuState = menuState,
-                  coroutineScope = coroutineScope,
-                  playlist = playlist,
-                  modifier = Modifier.animateItem()
-                )
+              ) { item ->
+                when (item) {
+                  is UnifiedPlaylistItem.Local -> {
+                    LibraryPlaylistListItem(
+                      navController = navController,
+                      menuState = menuState,
+                      coroutineScope = coroutineScope,
+                      playlist = item.playlist,
+                      modifier = Modifier.animateItem()
+                    )
+                  }
+                  is UnifiedPlaylistItem.Spotify -> {
+                    LibrarySpotifyPlaylistListItem(
+                      navController = navController,
+                      playlist = item.playlist,
+                      modifier = Modifier.animateItem()
+                    )
+                  }
+                }
               }
             }
           }
@@ -376,8 +428,8 @@ fun LibraryPlaylistsScreen(
             headerContent()
           }
 
-          playlists.let { playlists ->
-            if (playlists.isEmpty()) {
+          unifiedPlaylists.let { items ->
+            if (items.isEmpty()) {
               item(
                 key = "empty_placeholder",
                 span = { GridItemSpan(maxLineSpan) }
@@ -386,17 +438,28 @@ fun LibraryPlaylistsScreen(
               }
             } else {
               items(
-                items = playlists.distinctBy { it.id },
+                items = items.distinctBy { it.id },
                 key = { it.id },
                 contentType = { CONTENT_TYPE_PLAYLIST },
-              ) { playlist ->
-                LibraryPlaylistGridItem(
-                  navController = navController,
-                  menuState = menuState,
-                  coroutineScope = coroutineScope,
-                  playlist = playlist,
-                  modifier = Modifier.animateItem()
-                )
+              ) { item ->
+                when (item) {
+                  is UnifiedPlaylistItem.Local -> {
+                    LibraryPlaylistGridItem(
+                      navController = navController,
+                      menuState = menuState,
+                      coroutineScope = coroutineScope,
+                      playlist = item.playlist,
+                      modifier = Modifier.animateItem()
+                    )
+                  }
+                  is UnifiedPlaylistItem.Spotify -> {
+                    LibrarySpotifyPlaylistGridItem(
+                      navController = navController,
+                      playlist = item.playlist,
+                      modifier = Modifier.animateItem()
+                    )
+                  }
+                }
               }
             }
           }
