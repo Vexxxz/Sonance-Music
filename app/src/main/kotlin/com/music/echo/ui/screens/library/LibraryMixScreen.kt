@@ -1,7 +1,9 @@
 package echo.music.iad1tya.ui.screens.library
 
+import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,17 +31,21 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import coil3.compose.AsyncImage
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
@@ -75,6 +82,8 @@ import echo.music.iad1tya.db.entities.Artist
 import echo.music.iad1tya.db.entities.Playlist
 import echo.music.iad1tya.db.entities.PlaylistEntity
 import echo.music.iad1tya.extensions.reversed
+import echo.music.iad1tya.spotify.SpotifyMapper
+import echo.music.iad1tya.spotify.models.SpotifyPlaylist
 import echo.music.iad1tya.ui.component.AlbumGridItem
 import echo.music.iad1tya.ui.component.AlbumListItem
 import echo.music.iad1tya.ui.component.ArtistGridItem
@@ -87,6 +96,7 @@ import echo.music.iad1tya.ui.component.SortHeader
 import echo.music.iad1tya.ui.menu.AlbumMenu
 import echo.music.iad1tya.ui.menu.ArtistMenu
 import echo.music.iad1tya.ui.menu.PlaylistMenu
+import echo.music.iad1tya.ui.theme.LocalSonancePalette
 import echo.music.iad1tya.utils.rememberEnumPreference
 import echo.music.iad1tya.utils.rememberPreference
 import echo.music.iad1tya.viewmodels.LibraryMixViewModel
@@ -107,6 +117,7 @@ fun LibraryMixScreen(
   navController: NavController,
   filterContent: @Composable () -> Unit,
   viewModel: LibraryMixViewModel = hiltViewModel(),
+  spotifyViewModel: LibrarySpotifyViewModel = hiltViewModel(),
 ) {
   val menuState = LocalMenuState.current
   val haptic = LocalHapticFeedback.current
@@ -118,6 +129,10 @@ fun LibraryMixScreen(
   val (sortType, onSortTypeChange) = rememberEnumPreference(MixSortTypeKey, MixSortType.CREATE_DATE)
   val (sortDescending, onSortDescendingChange) = rememberPreference(MixSortDescendingKey, true)
   val gridItemSize by rememberEnumPreference(GridItemsSizeKey, GridItemSize.BIG)
+  val palette = LocalSonancePalette.current
+
+  val spotifyUiState by spotifyViewModel.uiState.collectAsState()
+  val spotifyPlaylists = spotifyUiState.playlists
 
   val (ytmSync) = rememberPreference(YtmSyncKey, true)
 
@@ -314,6 +329,7 @@ fun LibraryMixScreen(
           ) {
             LibraryPlaylistsPreviewSection(
               playlists = allPlaylists,
+              spotifyPlaylists = spotifyPlaylists,
               navController = navController,
             )
           }
@@ -487,6 +503,7 @@ fun LibraryMixScreen(
           ) {
             LibraryPlaylistsPreviewSection(
               playlists = allPlaylists,
+              spotifyPlaylists = spotifyPlaylists,
               navController = navController,
             )
           }
@@ -585,11 +602,13 @@ fun LibraryMixScreen(
 @Composable
 private fun LibraryPlaylistsPreviewSection(
   playlists: List<Playlist>,
+  spotifyPlaylists: List<SpotifyPlaylist> = emptyList(),
   navController: NavController,
 ) {
   val menuState = LocalMenuState.current
   val haptic = LocalHapticFeedback.current
   val coroutineScope = rememberCoroutineScope()
+  val palette = LocalSonancePalette.current
 
   Column(modifier = Modifier.fillMaxWidth()) {
     Text(
@@ -600,7 +619,7 @@ private fun LibraryPlaylistsPreviewSection(
       modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
     )
 
-    if (playlists.isEmpty()) {
+    if (playlists.isEmpty() && spotifyPlaylists.isEmpty()) {
       Text(
         text = stringResource(R.string.library_playlist_empty),
         style = MaterialTheme.typography.bodyMedium,
@@ -651,6 +670,66 @@ private fun LibraryPlaylistsPreviewSection(
               },
               shape = CircleShape,
             )
+          }
+        }
+
+        items(
+          items = spotifyPlaylists.distinctBy { it.id },
+          key = { "spotify_preview_${it.id}" },
+          contentType = { CONTENT_TYPE_PLAYLIST },
+        ) { spItem ->
+          val coverUrl = remember(spItem) { SpotifyMapper.getPlaylistThumbnail(spItem) }
+          Box(
+            modifier = Modifier
+              .size(96.dp)
+              .clip(CircleShape)
+              .background(palette.card)
+              .semantics { contentDescription = spItem.name }
+              .clickable {
+                val titleEnc = Uri.encode(spItem.name)
+                val coverEnc = Uri.encode(coverUrl.orEmpty())
+                navController.navigate("spotify_playlist/${spItem.id}?title=$titleEnc&cover=$coverEnc")
+              },
+          ) {
+            if (coverUrl != null) {
+              AsyncImage(
+                model = coverUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().clip(CircleShape)
+              )
+            } else {
+              Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+              ) {
+                Icon(
+                  painter = painterResource(R.drawable.queue_music),
+                  contentDescription = null,
+                  tint = palette.textMedium,
+                  modifier = Modifier.size(36.dp)
+                )
+              }
+            }
+
+            Surface(
+              shape = CircleShape,
+              color = Color(0xFF1DB954),
+              modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(4.dp)
+                .size(22.dp),
+              shadowElevation = 2.dp
+            ) {
+              Box(contentAlignment = Alignment.Center) {
+                Icon(
+                  painter = painterResource(R.drawable.ic_spotify),
+                  contentDescription = "Spotify",
+                  tint = Color.White,
+                  modifier = Modifier.size(12.dp)
+                )
+              }
+            }
           }
         }
       }

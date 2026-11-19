@@ -3,7 +3,9 @@ package echo.music.iad1tya.ui.screens
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -23,6 +25,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -170,18 +173,26 @@ private fun WelcomeAppCard() {
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-      AsyncImage(
-        model = R.mipmap.ic_launcher,
-        contentDescription = null,
-        modifier =
-          Modifier.size(100.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer),
-      )
+      Box(
+        modifier = Modifier
+          .size(80.dp)
+          .clip(RoundedCornerShape(20.dp))
+          .border(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+            RoundedCornerShape(20.dp)
+          ),
+        contentAlignment = Alignment.Center
+      ) {
+        Image(
+          painter = painterResource(R.drawable.ic_launcher_preview),
+          contentDescription = stringResource(R.string.app_name),
+          modifier = Modifier.fillMaxSize()
+        )
+      }
       Spacer(Modifier.height(4.dp))
       Text(
-        text = "Echo Music",
+        text = stringResource(R.string.app_name),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurface,
