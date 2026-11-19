@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -36,13 +35,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import echo.music.iad1tya.ui.theme.LocalSonancePalette
+import echo.music.iad1tya.ui.theme.SonancePalette
 import echo.music.dsp.core.models.SavedEQProfile
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
@@ -51,7 +51,6 @@ import echo.music.iad1tya.ui.component.SonanceCard
 import echo.music.iad1tya.ui.component.SonanceDivider
 import echo.music.iad1tya.ui.component.SonanceSectionHeader
 import echo.music.iad1tya.ui.component.SonanceSegmentedControl
-import echo.music.iad1tya.ui.theme.SonanceColors
 import java.util.Locale
 import kotlin.math.abs
 
@@ -182,6 +181,7 @@ fun AxionEqScreen(
   val customProfiles by viewModel.customProfiles.collectAsState()
   val isDirty by viewModel.isDirty.collectAsState()
   val activeProfileTitle by viewModel.activeProfileTitle.collectAsState()
+  val palette = LocalSonancePalette.current
 
   // 0 = Preset & AutoEQ (Tab Kiri - Scrollable Library)
   // 1 = Bar Equalizer (Tab Kanan - Zero Scroll Studio Console)
@@ -205,6 +205,7 @@ fun AxionEqScreen(
 
   if (showSaveDialog) {
     SavePresetDialog(
+      palette = palette,
       onDismiss = { showSaveDialog = false },
       onSave = { name ->
         viewModel.saveCustomProfile(name)
@@ -215,6 +216,7 @@ fun AxionEqScreen(
 
   if (showManageDialog) {
     ManagePresetsDialog(
+      palette = palette,
       customProfiles = customProfiles,
       onDismiss = { showManageDialog = false },
       onDeleteSelected = { ids ->
@@ -226,7 +228,7 @@ fun AxionEqScreen(
 
   Scaffold(
     modifier = Modifier.fillMaxSize(),
-    containerColor = SonanceColors.ObsidianBlack,
+    containerColor = palette.background,
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
     topBar = {
       TopAppBar(
@@ -235,9 +237,9 @@ fun AxionEqScreen(
             text = "Equalizer Studio",
             style = MaterialTheme.typography.titleLarge.copy(
               fontWeight = FontWeight.Bold,
-              letterSpacing = 0.5.sp
+              letterSpacing = 0.2.sp
             ),
-            color = MaterialTheme.colorScheme.onSurface
+            color = palette.textHigh
           )
         },
         navigationIcon = {
@@ -245,7 +247,7 @@ fun AxionEqScreen(
             Icon(
               painter = painterResource(R.drawable.arrow_back),
               contentDescription = "Kembali",
-              tint = MaterialTheme.colorScheme.onSurface
+              tint = palette.textHigh
             )
           }
         },
@@ -254,13 +256,13 @@ fun AxionEqScreen(
             Icon(
               imageVector = Icons.Rounded.Replay,
               contentDescription = "Reset Flat",
-              tint = Color(0xFF94A3B8)
+              tint = palette.textMedium
             )
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-          containerColor = SonanceColors.ObsidianBlack,
-          scrolledContainerColor = SonanceColors.ObsidianSurface
+          containerColor = palette.background,
+          scrolledContainerColor = palette.surface
         )
       )
     }
@@ -276,14 +278,14 @@ fun AxionEqScreen(
           bottom = 12.dp
         )
     ) {
-      // 1. MASTER DSP PROCESSING CARD
+      // 1. MASTER DSP PROCESSING CARD (Clean, calm header row)
       Surface(
         modifier = Modifier
           .fillMaxWidth()
           .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = Color(0xFF0E0E18),
-        border = BorderStroke(1.dp, Color(0xFF1E1E2C))
+        shape = RoundedCornerShape(14.dp),
+        color = palette.surface,
+        border = BorderStroke(1.dp, palette.border)
       ) {
         Row(
           modifier = Modifier
@@ -296,36 +298,36 @@ fun AxionEqScreen(
             Box(
               modifier = Modifier
                 .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(if (enabled) SonanceColors.AudioGreen.copy(alpha = 0.15f) else Color(0xFF161622))
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (enabled) palette.accent.copy(alpha = 0.12f) else palette.card)
                 .border(
-                  1.dp,
-                  if (enabled) SonanceColors.AudioGreen.copy(alpha = 0.35f) else Color(0xFF262638),
-                  RoundedCornerShape(10.dp)
+                  0.5.dp,
+                  if (enabled) palette.accent.copy(alpha = 0.35f) else palette.border,
+                  RoundedCornerShape(8.dp)
                 ),
               contentAlignment = Alignment.Center
             ) {
               Icon(
                 painter = painterResource(R.drawable.equalizer),
                 contentDescription = null,
-                tint = if (enabled) SonanceColors.AudioGreen else Color(0xFF64748B),
+                tint = if (enabled) palette.accent else palette.textLow,
                 modifier = Modifier.size(17.dp)
               )
             }
             Spacer(Modifier.width(12.dp))
             Column {
               Text(
-                text = "Pemrosesan Equalizer DSP",
+                text = "Pemrosesan Equalizer",
                 style = MaterialTheme.typography.titleMedium.copy(
                   fontWeight = FontWeight.Bold,
                   fontSize = 14.sp
                 ),
-                color = Color(0xFFF1F5F9)
+                color = palette.textHigh
               )
               Text(
-                text = if (enabled) "Filter Aktif • 32-Bit Float DSP" else "Bypass Murni (Suara Asli)",
+                text = if (enabled) "Aktif • Filter Parametrik" else "Bypass (Suara Asli)",
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                color = if (enabled) SonanceColors.AudioGreen else Color(0xFF8E8E9F)
+                color = if (enabled) palette.accent else palette.textLow
               )
             }
           }
@@ -334,11 +336,11 @@ fun AxionEqScreen(
             checked = enabled,
             onCheckedChange = { viewModel.setEnabled(it) },
             colors = SwitchDefaults.colors(
-              checkedThumbColor = Color.White,
-              checkedTrackColor = SonanceColors.AudioGreen,
-              uncheckedThumbColor = Color(0xFF94A3B8),
-              uncheckedTrackColor = Color(0xFF1E1E2C),
-              uncheckedBorderColor = Color(0xFF323246)
+              checkedThumbColor = palette.background,
+              checkedTrackColor = palette.accent,
+              uncheckedThumbColor = palette.textLow,
+              uncheckedTrackColor = palette.card,
+              uncheckedBorderColor = palette.border
             )
           )
         }
@@ -383,16 +385,16 @@ fun AxionEqScreen(
             Surface(
               modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .clickable { showAutoEqSheet = true },
-              shape = RoundedCornerShape(14.dp),
-              color = Color(0xFF12121E),
-              border = BorderStroke(1.dp, Color(0xFF242438))
+              shape = RoundedCornerShape(12.dp),
+              color = palette.surface,
+              border = BorderStroke(1.dp, palette.border)
             ) {
               Row(
                 modifier = Modifier
                   .fillMaxWidth()
-                  .padding(horizontal = 14.dp, vertical = 13.dp),
+                  .padding(horizontal = 14.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
               ) {
@@ -403,14 +405,14 @@ fun AxionEqScreen(
                   Icon(
                     painter = painterResource(R.drawable.search),
                     contentDescription = null,
-                    tint = SonanceColors.AudioGreen,
+                    tint = palette.textMedium,
                     modifier = Modifier.size(18.dp)
                   )
                   Spacer(Modifier.width(10.dp))
                   Text(
                     text = "Cari kalibrasi headphone (2.500+ AutoEq)...",
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                    color = Color(0xFF94A3B8),
+                    color = palette.textMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                   )
@@ -421,7 +423,7 @@ fun AxionEqScreen(
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.5.sp
                   ),
-                  color = SonanceColors.AudioGreen
+                  color = palette.accent
                 )
               }
             }
@@ -438,7 +440,7 @@ fun AxionEqScreen(
                   text = "Kelola Profil",
                   style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.SemiBold,
-                    color = SonanceColors.AudioGreen
+                    color = palette.accent
                   ),
                   modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
@@ -464,9 +466,9 @@ fun AxionEqScreen(
                   ) {
                     Box(
                       modifier = Modifier
-                        .size(10.dp)
+                        .size(9.dp)
                         .clip(CircleShape)
-                        .background(if (isSelected && enabled) SonanceColors.AudioGreen else Color(0xFF38384E))
+                        .background(if (isSelected && enabled) palette.accent else palette.borderHighlight)
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -476,12 +478,12 @@ fun AxionEqScreen(
                           fontWeight = FontWeight.SemiBold,
                           fontSize = 14.sp
                         ),
-                        color = if (isSelected && enabled) SonanceColors.AudioGreen else Color(0xFFF1F5F9)
+                        color = if (isSelected && enabled) palette.accent else palette.textHigh
                       )
                       Text(
                         text = "Profil kustom tersimpan pengguna",
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                        color = Color(0xFF8E8E9F)
+                        color = palette.textMedium
                       )
                     }
                   }
@@ -498,6 +500,7 @@ fun AxionEqScreen(
                   item = preset,
                   currentGains = bandGains,
                   enabled = enabled,
+                  palette = palette,
                   onSelect = {
                     viewModel.setEnabled(true)
                     viewModel.applyPresetOrProfile(preset.name, preset.gains)
@@ -515,6 +518,7 @@ fun AxionEqScreen(
                   item = preset,
                   currentGains = bandGains,
                   enabled = enabled,
+                  palette = palette,
                   onSelect = {
                     viewModel.setEnabled(true)
                     viewModel.applyPresetOrProfile(preset.name, preset.gains)
@@ -532,6 +536,7 @@ fun AxionEqScreen(
                   item = preset,
                   currentGains = bandGains,
                   enabled = enabled,
+                  palette = palette,
                   onSelect = {
                     viewModel.setEnabled(true)
                     viewModel.applyPresetOrProfile(preset.name, preset.gains)
@@ -551,12 +556,12 @@ fun AxionEqScreen(
               .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
           ) {
-            // A. RESPON FREKUENSI AKUSTIK CARD
+            // A. RESPON FREKUENSI AKUSTIK CARD (Clean, calm reference graph)
             Surface(
               modifier = Modifier.fillMaxWidth(),
-              shape = RoundedCornerShape(16.dp),
-              color = Color(0xFF090910),
-              border = BorderStroke(1.dp, Color(0xFF1E1E2C))
+              shape = RoundedCornerShape(14.dp),
+              color = palette.surface,
+              border = BorderStroke(1.dp, palette.border)
             ) {
               Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                 Row(
@@ -565,21 +570,21 @@ fun AxionEqScreen(
                   verticalAlignment = Alignment.CenterVertically
                 ) {
                   Text(
-                    text = "RESPON FREKUENSI AKUSTIK",
+                    text = "RESPON AKUSTIK",
                     style = MaterialTheme.typography.labelSmall.copy(
                       fontWeight = FontWeight.Bold,
                       letterSpacing = 1.sp,
                       fontSize = 10.sp
                     ),
-                    color = Color(0xFF8E8E9F)
+                    color = palette.textMedium
                   )
 
                   // Sub-selector: 5-Band vs 10-Band (crisp, compact, no wrapping!)
                   Row(
                     modifier = Modifier
                       .clip(RoundedCornerShape(8.dp))
-                      .background(Color(0xFF14141E))
-                      .border(0.5.dp, Color(0xFF26263A), RoundedCornerShape(8.dp))
+                      .background(palette.card)
+                      .border(0.5.dp, palette.border, RoundedCornerShape(8.dp))
                       .padding(2.dp),
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                   ) {
@@ -588,7 +593,7 @@ fun AxionEqScreen(
                       Box(
                         modifier = Modifier
                           .clip(RoundedCornerShape(6.dp))
-                          .background(if (isSelected) Color(0xFF26263C) else Color.Transparent)
+                          .background(if (isSelected) palette.elevated else Color.Transparent)
                           .clickable { bandMode = m }
                           .padding(horizontal = 8.dp, vertical = 3.dp),
                         contentAlignment = Alignment.Center
@@ -599,7 +604,7 @@ fun AxionEqScreen(
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             fontSize = 10.sp
                           ),
-                          color = if (isSelected) Color.White else Color(0xFF8E8E9F)
+                          color = if (isSelected) palette.textHigh else palette.textLow
                         )
                       }
                     }
@@ -611,6 +616,7 @@ fun AxionEqScreen(
                 InteractiveSonicCanvas(
                   bandGains = bandGains,
                   enabled = enabled,
+                  palette = palette,
                   onBandChange = { band, value -> viewModel.setBandGain(band, value) },
                   modifier = Modifier
                     .fillMaxWidth()
@@ -619,14 +625,14 @@ fun AxionEqScreen(
               }
             }
 
-            // B. FADER RACK (FILLS REMAINING SCREEN HEIGHT VIA WEIGHT)
+            // B. FADER RACK (Physical tactile studio fader console)
             Surface(
               modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-              shape = RoundedCornerShape(18.dp),
-              color = Color(0xFF0C0C14),
-              border = BorderStroke(1.dp, Color(0xFF1E1E2C))
+              shape = RoundedCornerShape(16.dp),
+              color = palette.surface,
+              border = BorderStroke(1.dp, palette.border)
             ) {
               if (bandMode == 0) {
                 // 5-Band Tactile Columns
@@ -643,6 +649,7 @@ fun AxionEqScreen(
                       freq = spec.subtitle,
                       gain = avgGain,
                       enabled = enabled,
+                      palette = palette,
                       onGainChange = { newGain ->
                         spec.indices.forEach { idx -> viewModel.setBandGain(idx, newGain) }
                       },
@@ -666,6 +673,7 @@ fun AxionEqScreen(
                       freqLabel = EQ_10_LABELS[band],
                       gain = bandGains[band],
                       enabled = enabled,
+                      palette = palette,
                       onGainChange = { newGain -> viewModel.setBandGain(band, newGain) },
                       onResetGain = { viewModel.setBandGain(band, 0f) },
                       modifier = Modifier.weight(1f)
@@ -678,9 +686,9 @@ fun AxionEqScreen(
             // C. BOTTOM TUNING STATUS & SMART SAVE ACTION
             Surface(
               modifier = Modifier.fillMaxWidth(),
-              shape = RoundedCornerShape(14.dp),
-              color = Color(0xFF10101A),
-              border = BorderStroke(1.dp, Color(0xFF1E1E2C))
+              shape = RoundedCornerShape(12.dp),
+              color = palette.surface,
+              border = BorderStroke(1.dp, palette.border)
             ) {
               Row(
                 modifier = Modifier
@@ -691,9 +699,9 @@ fun AxionEqScreen(
               ) {
                 Column {
                   Text(
-                    text = "Profil Suara Aktif",
+                    text = "Profil Suara",
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = Color(0xFF8E8E9F)
+                    color = palette.textLow
                   )
                   Text(
                     text = activeProfileTitle,
@@ -701,31 +709,31 @@ fun AxionEqScreen(
                       fontWeight = FontWeight.Bold,
                       fontSize = 13.5.sp
                     ),
-                    color = if (isDirty) SonanceColors.ElectricCyan else SonanceColors.AudioGreen
+                    color = if (isDirty) palette.accent else palette.textHigh
                   )
                 }
 
                 Button(
                   onClick = { showSaveDialog = true },
                   enabled = isDirty && enabled,
-                  shape = RoundedCornerShape(10.dp),
+                  shape = RoundedCornerShape(8.dp),
                   colors = ButtonDefaults.buttonColors(
-                    containerColor = SonanceColors.AudioGreen,
-                    contentColor = Color.Black,
-                    disabledContainerColor = Color(0xFF1E1E2C),
-                    disabledContentColor = Color(0xFF4B4B60)
+                    containerColor = palette.accent,
+                    contentColor = palette.background,
+                    disabledContainerColor = palette.elevated,
+                    disabledContentColor = palette.textLow
                   ),
                   contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                   Icon(
                     Icons.Rounded.Check,
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(15.dp)
                   )
                   Spacer(Modifier.width(6.dp))
                   Text(
                     text = if (isDirty) "Simpan Tuning" else "Tersimpan",
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp
                   )
                 }
@@ -743,6 +751,7 @@ private fun PresetDetailRow(
   item: PresetProfileItem,
   currentGains: FloatArray,
   enabled: Boolean,
+  palette: SonancePalette,
   onSelect: () -> Unit
 ) {
   val isSelected = currentGains.indices.all { i ->
@@ -758,9 +767,9 @@ private fun PresetDetailRow(
   ) {
     Box(
       modifier = Modifier
-        .size(10.dp)
+        .size(9.dp)
         .clip(CircleShape)
-        .background(if (isSelected && enabled) SonanceColors.AudioGreen else Color(0xFF38384E))
+        .background(if (isSelected && enabled) palette.accent else palette.borderHighlight)
     )
     Spacer(Modifier.width(14.dp))
     Column(modifier = Modifier.weight(1f)) {
@@ -771,20 +780,20 @@ private fun PresetDetailRow(
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp
           ),
-          color = if (isSelected && enabled) SonanceColors.AudioGreen else Color(0xFFF1F5F9)
+          color = if (isSelected && enabled) palette.accent else palette.textHigh
         )
         Spacer(Modifier.width(8.dp))
         Surface(
-          shape = RoundedCornerShape(6.dp),
-          color = Color(0xFF181824)
+          shape = RoundedCornerShape(4.dp),
+          color = palette.elevated
         ) {
           Text(
             text = item.category,
             style = MaterialTheme.typography.labelSmall.copy(
-              fontWeight = FontWeight.SemiBold,
+              fontWeight = FontWeight.Medium,
               fontSize = 9.5.sp
             ),
-            color = Color(0xFF94A3B8),
+            color = palette.textLow,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
           )
         }
@@ -793,7 +802,7 @@ private fun PresetDetailRow(
       Text(
         text = item.description,
         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
-        color = Color(0xFF8E8E9F)
+        color = palette.textMedium
       )
     }
   }
@@ -803,6 +812,7 @@ private fun PresetDetailRow(
 private fun InteractiveSonicCanvas(
   bandGains: FloatArray,
   enabled: Boolean,
+  palette: SonancePalette,
   onBandChange: (Int, Float) -> Unit,
   modifier: Modifier = Modifier
 ) {
@@ -810,9 +820,9 @@ private fun InteractiveSonicCanvas(
 
   BoxWithConstraints(
     modifier = modifier
-      .clip(RoundedCornerShape(12.dp))
-      .background(Color(0xFF06060B))
-      .border(0.5.dp, Color(0xFF1E1E2C), RoundedCornerShape(12.dp))
+      .clip(RoundedCornerShape(10.dp))
+      .background(palette.background)
+      .border(0.5.dp, palette.border, RoundedCornerShape(10.dp))
       .pointerInput(enabled) {
         if (!enabled) return@pointerInput
         detectDragGestures(
@@ -845,22 +855,24 @@ private fun InteractiveSonicCanvas(
       val h = size.height
       val centerY = h / 2f
 
+      // Subtle 0 dB center reference line
       drawLine(
-        color = Color(0xFF242436),
+        color = palette.border.copy(alpha = 0.8f),
         start = Offset(0f, centerY),
         end = Offset(w, centerY),
         strokeWidth = 1.dp.toPx()
       )
 
+      // Faint +6dB / -6dB reference guides
       val quarterY = h / 4f
       drawLine(
-        color = Color(0xFF141420),
+        color = palette.border.copy(alpha = 0.35f),
         start = Offset(0f, centerY - quarterY),
         end = Offset(w, centerY - quarterY),
         strokeWidth = 0.5.dp.toPx()
       )
       drawLine(
-        color = Color(0xFF141420),
+        color = palette.border.copy(alpha = 0.35f),
         start = Offset(0f, centerY + quarterY),
         end = Offset(w, centerY + quarterY),
         strokeWidth = 0.5.dp.toPx()
@@ -894,38 +906,27 @@ private fun InteractiveSonicCanvas(
         fillPath.lineTo(points.last().x, centerY)
         fillPath.close()
 
-        val glowColor = if (enabled) SonanceColors.AudioGreen else Color(0xFF64748B)
+        val curveColor = if (enabled) palette.accent else palette.textLow.copy(alpha = 0.6f)
 
+        // Flat, clean tonal area under curve (zero radioactive glow)
         drawPath(
           path = fillPath,
-          brush = Brush.verticalGradient(
-            colors = listOf(
-              glowColor.copy(alpha = if (enabled) 0.25f else 0.08f),
-              glowColor.copy(alpha = 0.03f)
-            ),
-            startY = 0f,
-            endY = h
-          )
+          color = curveColor.copy(alpha = if (enabled) 0.08f else 0.02f)
         )
 
+        // Clean precise curve stroke
         drawPath(
           path = strokePath,
-          color = glowColor,
-          style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+          color = curveColor,
+          style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
         )
 
+        // Minimalist solid control nodes
         points.forEachIndexed { i, pt ->
           val isDragging = i == activeDragIndex
-          if (isDragging) {
-            drawCircle(
-              color = SonanceColors.AudioGreen.copy(alpha = 0.35f),
-              radius = 8.dp.toPx(),
-              center = pt
-            )
-          }
           drawCircle(
-            color = if (isDragging) Color.White else (if (enabled) SonanceColors.AudioGreen else Color(0xFF94A3B8)),
-            radius = if (isDragging) 4.5.dp.toPx() else 3.dp.toPx(),
+            color = if (isDragging) palette.accent else (if (enabled) palette.accent.copy(alpha = 0.85f) else palette.textLow),
+            radius = if (isDragging) 4.5.dp.toPx() else 2.5.dp.toPx(),
             center = pt
           )
         }
@@ -940,6 +941,7 @@ private fun FiveBandTactileColumn(
   freq: String,
   gain: Float,
   enabled: Boolean,
+  palette: SonancePalette,
   onGainChange: (Float) -> Unit,
   onReset: () -> Unit,
   modifier: Modifier = Modifier
@@ -952,10 +954,10 @@ private fun FiveBandTactileColumn(
   }
 
   val textColor = when {
-    !enabled -> Color(0xFF475569)
-    dbValue > 0.1f -> SonanceColors.AudioGreen
-    dbValue < -0.1f -> SonanceColors.ElectricCyan
-    else -> Color(0xFF8E8E9F)
+    !enabled -> palette.textLow
+    abs(dbValue) < 0.1f -> palette.textLow
+    dbValue > 0.1f -> palette.accent
+    else -> palette.textMedium
   }
 
   Column(
@@ -970,15 +972,14 @@ private fun FiveBandTactileColumn(
         fontWeight = FontWeight.Bold,
         fontSize = 11.5.sp
       ),
-      color = Color(0xFFF1F5F9)
+      color = palette.textHigh
     )
 
     Text(
       text = formattedDb,
       style = MaterialTheme.typography.labelSmall.copy(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 10.sp,
-        fontFamily = FontFamily.Monospace
+        fontWeight = FontWeight.Medium,
+        fontSize = 10.sp
       ),
       color = textColor
     )
@@ -1029,33 +1030,24 @@ private fun FiveBandTactileColumn(
         val trackWidth = 5.dp.toPx()
         val trackRadius = 2.5.dp.toPx()
 
+        // Recessed matte groove (physical track)
         drawRoundRect(
-          color = Color(0xFF181824),
+          color = palette.background,
           topLeft = Offset(centerX - trackWidth / 2f, capHeightPx / 2f),
           size = Size(trackWidth, effectiveHeightPx),
           cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackRadius, trackRadius)
         )
 
+        // Center 0 dB calibration hash line
         drawLine(
-          color = Color(0xFF38384E),
-          start = Offset(centerX - 10.dp.toPx(), centerYPx),
-          end = Offset(centerX + 10.dp.toPx(), centerYPx),
+          color = palette.borderHighlight.copy(alpha = 0.8f),
+          start = Offset(centerX - 8.dp.toPx(), centerYPx),
+          end = Offset(centerX + 8.dp.toPx(), centerYPx),
           strokeWidth = 1.dp.toPx()
         )
-
-        if (enabled && abs(capCenterYPx - centerYPx) > 1f) {
-          val beamColor = if (gain > 0f) SonanceColors.AudioGreen else SonanceColors.ElectricCyan
-          val topY = minOf(capCenterYPx, centerYPx)
-          val beamHeight = abs(capCenterYPx - centerYPx)
-          drawRoundRect(
-            color = beamColor,
-            topLeft = Offset(centerX - trackWidth / 2f, topY),
-            size = Size(trackWidth, beamHeight),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackRadius, trackRadius)
-          )
-        }
       }
 
+      // Tactile physical mixing console fader knob
       val capOffsetDp = with(LocalDensity.current) { (capCenterYPx - capHeightPx / 2f).toDp() }
       Surface(
         modifier = Modifier
@@ -1063,26 +1055,22 @@ private fun FiveBandTactileColumn(
           .offset(y = capOffsetDp)
           .width(38.dp)
           .height(capHeightDp),
-        shape = RoundedCornerShape(8.dp),
-        color = Color(0xFF222232),
+        shape = RoundedCornerShape(6.dp),
+        color = palette.elevated,
         border = BorderStroke(
           1.dp,
-          if (enabled && abs(dbValue) > 0.1f) {
-            if (dbValue > 0f) SonanceColors.AudioGreen.copy(alpha = 0.7f) else SonanceColors.ElectricCyan.copy(alpha = 0.7f)
-          } else Color(0xFF38384E)
-        )
+          if (enabled && abs(dbValue) > 0.1f) palette.borderHighlight else palette.border
+        ),
+        shadowElevation = 2.dp
       ) {
         Box(contentAlignment = Alignment.Center) {
+          // Machined silver centerline indicator mark (authentic mixing console style)
           Box(
             modifier = Modifier
               .width(18.dp)
-              .height(3.dp)
-              .clip(RoundedCornerShape(1.5.dp))
-              .background(
-                if (enabled && abs(dbValue) > 0.1f) {
-                  if (dbValue > 0f) SonanceColors.AudioGreen else SonanceColors.ElectricCyan
-                } else Color(0xFF6E6E85)
-              )
+              .height(1.5.dp)
+              .clip(RoundedCornerShape(0.75.dp))
+              .background(if (enabled && abs(dbValue) > 0.1f) palette.accent else palette.textLow)
           )
         }
       }
@@ -1093,7 +1081,7 @@ private fun FiveBandTactileColumn(
     Text(
       text = freq,
       style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
-      color = Color(0xFF8E8E9F),
+      color = palette.textMedium,
       textAlign = TextAlign.Center
     )
   }
@@ -1104,6 +1092,7 @@ private fun TenBandPrecisionColumn(
   freqLabel: String,
   gain: Float,
   enabled: Boolean,
+  palette: SonancePalette,
   onGainChange: (Float) -> Unit,
   onResetGain: () -> Unit,
   modifier: Modifier = Modifier
@@ -1116,10 +1105,10 @@ private fun TenBandPrecisionColumn(
   }
 
   val textColor = when {
-    !enabled -> Color(0xFF475569)
-    dbValue > 0.1f -> SonanceColors.AudioGreen
-    dbValue < -0.1f -> SonanceColors.ElectricCyan
-    else -> Color(0xFF8E8E9F)
+    !enabled -> palette.textLow
+    abs(dbValue) < 0.1f -> palette.textLow
+    dbValue > 0.1f -> palette.accent
+    else -> palette.textMedium
   }
 
   Column(
@@ -1129,9 +1118,8 @@ private fun TenBandPrecisionColumn(
     Text(
       text = formattedDb,
       style = MaterialTheme.typography.labelSmall.copy(
-        fontWeight = FontWeight.Bold,
-        fontSize = 8.5.sp,
-        fontFamily = FontFamily.Monospace
+        fontWeight = FontWeight.Medium,
+        fontSize = 8.5.sp
       ),
       color = textColor,
       maxLines = 1,
@@ -1181,66 +1169,52 @@ private fun TenBandPrecisionColumn(
 
       Canvas(modifier = Modifier.fillMaxSize()) {
         val centerX = size.width / 2f
-        val trackWidth = 3.5.dp.toPx()
-        val trackRadius = 1.75.dp.toPx()
+        val trackWidth = 3.dp.toPx()
+        val trackRadius = 1.5.dp.toPx()
 
+        // Recessed matte groove (physical track)
         drawRoundRect(
-          color = Color(0xFF181824),
+          color = palette.background,
           topLeft = Offset(centerX - trackWidth / 2f, capHeightPx / 2f),
           size = Size(trackWidth, effectiveHeightPx),
           cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackRadius, trackRadius)
         )
 
+        // Center 0 dB calibration hash line
         drawLine(
-          color = Color(0xFF38384E),
-          start = Offset(centerX - 6.dp.toPx(), centerYPx),
-          end = Offset(centerX + 6.dp.toPx(), centerYPx),
+          color = palette.borderHighlight.copy(alpha = 0.7f),
+          start = Offset(centerX - 5.dp.toPx(), centerYPx),
+          end = Offset(centerX + 5.dp.toPx(), centerYPx),
           strokeWidth = 1.dp.toPx()
         )
-
-        if (enabled && abs(capCenterYPx - centerYPx) > 1f) {
-          val beamColor = if (gain > 0f) SonanceColors.AudioGreen else SonanceColors.ElectricCyan
-          val topY = minOf(capCenterYPx, centerYPx)
-          val beamHeight = abs(capCenterYPx - centerYPx)
-          drawRoundRect(
-            color = beamColor,
-            topLeft = Offset(centerX - trackWidth / 2f, topY),
-            size = Size(trackWidth, beamHeight),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackRadius, trackRadius)
-          )
-        }
       }
 
+      // Compact physical fader cap
       val capOffsetDp = with(LocalDensity.current) { (capCenterYPx - capHeightPx / 2f).toDp() }
-      Box(
+      Surface(
         modifier = Modifier
           .align(Alignment.TopCenter)
           .offset(y = capOffsetDp)
-          .width(24.dp)
-          .height(capHeightDp)
-          .clip(RoundedCornerShape(4.dp))
-          .background(Color(0xFF222232))
-          .border(
-            1.dp,
-            if (enabled && abs(dbValue) > 0.1f) {
-              if (dbValue > 0f) SonanceColors.AudioGreen.copy(alpha = 0.7f)
-              else SonanceColors.ElectricCyan.copy(alpha = 0.7f)
-            } else Color(0xFF38384E),
-            RoundedCornerShape(4.dp)
-          ),
-        contentAlignment = Alignment.Center
+          .width(22.dp)
+          .height(capHeightDp),
+        shape = RoundedCornerShape(4.dp),
+        color = palette.elevated,
+        border = BorderStroke(
+          1.dp,
+          if (enabled && abs(dbValue) > 0.1f) palette.borderHighlight else palette.border
+        ),
+        shadowElevation = 1.5.dp
       ) {
-        Box(
-          modifier = Modifier
-            .width(12.dp)
-            .height(2.dp)
-            .clip(RoundedCornerShape(1.dp))
-            .background(
-              if (enabled && abs(dbValue) > 0.1f) {
-                if (dbValue > 0f) SonanceColors.AudioGreen else SonanceColors.ElectricCyan
-              } else Color(0xFF6E6E85)
-            )
-        )
+        Box(contentAlignment = Alignment.Center) {
+          // Machined silver centerline indicator
+          Box(
+            modifier = Modifier
+              .width(12.dp)
+              .height(1.2.dp)
+              .clip(RoundedCornerShape(0.6.dp))
+              .background(if (enabled && abs(dbValue) > 0.1f) palette.accent else palette.textLow)
+          )
+        }
       }
     }
 
@@ -1249,10 +1223,10 @@ private fun TenBandPrecisionColumn(
     Text(
       text = freqLabel,
       style = MaterialTheme.typography.labelSmall.copy(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 9.5.sp
+        fontWeight = FontWeight.Medium,
+        fontSize = 9.sp
       ),
-      color = Color(0xFF94A3B8),
+      color = palette.textMedium,
       textAlign = TextAlign.Center
     )
   }
@@ -1261,6 +1235,7 @@ private fun TenBandPrecisionColumn(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SavePresetDialog(
+  palette: SonancePalette,
   onDismiss: () -> Unit,
   onSave: (String) -> Unit
 ) {
@@ -1271,9 +1246,9 @@ private fun SavePresetDialog(
       modifier = Modifier
         .padding(24.dp)
         .widthIn(max = 340.dp),
-      shape = RoundedCornerShape(20.dp),
-      color = Color(0xFF12121C),
-      border = BorderStroke(1.dp, Color(0xFF28283C))
+      shape = RoundedCornerShape(16.dp),
+      color = palette.surface,
+      border = BorderStroke(1.dp, palette.border)
     ) {
       Column(
         modifier = Modifier.padding(20.dp),
@@ -1282,7 +1257,7 @@ private fun SavePresetDialog(
         Text(
           text = "Simpan Preset Kustom",
           style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-          color = Color(0xFFF1F5F9)
+          color = palette.textHigh
         )
 
         OutlinedTextField(
@@ -1292,10 +1267,10 @@ private fun SavePresetDialog(
           singleLine = true,
           modifier = Modifier.fillMaxWidth(),
           colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = SonanceColors.AudioGreen,
-            unfocusedBorderColor = Color(0xFF38384E),
-            focusedTextColor = Color.White,
-            unfocusedTextColor = Color.White
+            focusedBorderColor = palette.accent,
+            unfocusedBorderColor = palette.border,
+            focusedTextColor = palette.textHigh,
+            unfocusedTextColor = palette.textHigh
           )
         )
 
@@ -1304,14 +1279,17 @@ private fun SavePresetDialog(
           horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
         ) {
           TextButton(onClick = onDismiss) {
-            Text("Batal", color = Color(0xFF94A3B8))
+            Text("Batal", color = palette.textMedium)
           }
           Button(
             onClick = { if (name.isNotBlank()) onSave(name.trim()) },
             enabled = name.isNotBlank(),
-            colors = ButtonDefaults.buttonColors(containerColor = SonanceColors.AudioGreen)
+            colors = ButtonDefaults.buttonColors(
+              containerColor = palette.accent,
+              contentColor = palette.background
+            )
           ) {
-            Text("Simpan", color = Color.Black, fontWeight = FontWeight.Bold)
+            Text("Simpan", fontWeight = FontWeight.Bold)
           }
         }
       }
@@ -1322,6 +1300,7 @@ private fun SavePresetDialog(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ManagePresetsDialog(
+  palette: SonancePalette,
   customProfiles: List<SavedEQProfile>,
   onDismiss: () -> Unit,
   onDeleteSelected: (List<String>) -> Unit
@@ -1333,9 +1312,9 @@ private fun ManagePresetsDialog(
       modifier = Modifier
         .padding(24.dp)
         .widthIn(max = 340.dp),
-      shape = RoundedCornerShape(20.dp),
-      color = Color(0xFF12121C),
-      border = BorderStroke(1.dp, Color(0xFF28283C))
+      shape = RoundedCornerShape(16.dp),
+      color = palette.surface,
+      border = BorderStroke(1.dp, palette.border)
     ) {
       Column(
         modifier = Modifier.padding(20.dp),
@@ -1344,14 +1323,14 @@ private fun ManagePresetsDialog(
         Text(
           text = "Kelola Preset Kustom",
           style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-          color = Color(0xFFF1F5F9)
+          color = palette.textHigh
         )
 
         if (customProfiles.isEmpty()) {
           Text(
             text = "Tidak ada preset kustom tersimpan",
             style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFF8E8E9F)
+            color = palette.textMedium
           )
         } else {
           LazyColumn(
@@ -1378,15 +1357,15 @@ private fun ManagePresetsDialog(
                     else selectedIds.remove(profile.id)
                   },
                   colors = CheckboxDefaults.colors(
-                    checkedColor = SonanceColors.AudioGreen,
-                    checkmarkColor = Color.Black
+                    checkedColor = palette.accent,
+                    checkmarkColor = palette.background
                   )
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                   text = profile.name,
                   style = MaterialTheme.typography.bodyMedium,
-                  color = Color(0xFFF1F5F9)
+                  color = palette.textHigh
                 )
               }
             }
@@ -1398,7 +1377,7 @@ private fun ManagePresetsDialog(
           horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
         ) {
           TextButton(onClick = onDismiss) {
-            Text("Tutup", color = Color(0xFF94A3B8))
+            Text("Tutup", color = palette.textMedium)
           }
           if (selectedIds.isNotEmpty()) {
             Button(
