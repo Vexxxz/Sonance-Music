@@ -43,8 +43,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.layout.ContentScale
-import coil3.compose.AsyncImage
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -107,7 +105,8 @@ data class SonanceChartCard(
   val title: String,
   val subtitle: String,
   val query: String,
-  val imageUrl: String,
+  val instrument: AcousticInstrument,
+  val palette: SonanceDiscoveryPalette,
 )
 
 private val SONANCE_CHARTS = listOf(
@@ -115,13 +114,15 @@ private val SONANCE_CHARTS = listOf(
     title = "Top 50 Indonesia",
     subtitle = "Hits terpopuler di tanah air",
     query = "Top 50 Indonesia",
-    imageUrl = "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=600&q=80&auto=format",
+    instrument = AcousticInstrument.INDONESIA_CREST,
+    palette = DiscoveryPalettes.ChartIndonesia,
   ),
   SonanceChartCard(
     title = "Top 50 Global",
     subtitle = "Paling banyak diputar dunia",
     query = "Top 50 Global",
-    imageUrl = "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&q=80&auto=format",
+    instrument = AcousticInstrument.GLOBAL_ORBIT,
+    palette = DiscoveryPalettes.ChartGlobal,
   ),
 )
 
@@ -129,7 +130,8 @@ data class SonanceGenreItem(
   val title: String,
   val subtitle: String,
   val query: String,
-  val imageUrl: String,
+  val instrument: AcousticInstrument,
+  val palette: SonanceDiscoveryPalette,
 )
 
 private val SONANCE_GENRES = listOf(
@@ -137,66 +139,77 @@ private val SONANCE_GENRES = listOf(
     title = "Jazz",
     subtitle = "Klasik & ritme santai",
     query = "Jazz",
-    imageUrl = "https://images.unsplash.com/photo-1511192336575-5a79af67a629?w=600&q=80&auto=format",
+    instrument = AcousticInstrument.SAXOPHONE,
+    palette = DiscoveryPalettes.Jazz,
   ),
   SonanceGenreItem(
     title = "Rock",
     subtitle = "Gitar distorsi & energi",
     query = "Rock",
-    imageUrl = "https://images.unsplash.com/photo-1498038432885-c6f3f1b912ee?w=600&q=80&auto=format",
+    instrument = AcousticInstrument.ELECTRIC_GUITAR,
+    palette = DiscoveryPalettes.Rock,
   ),
   SonanceGenreItem(
     title = "Pop",
     subtitle = "Melodi hits populer",
     query = "Pop",
-    imageUrl = "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=600&q=80&auto=format",
+    instrument = AcousticInstrument.VINTAGE_MIC,
+    palette = DiscoveryPalettes.Pop,
   ),
   SonanceGenreItem(
     title = "Indie & Akustik",
     subtitle = "Petikan hangat & lirik intim",
     query = "Indie Akustik",
-    imageUrl = "https://images.unsplash.com/photo-1510915361894-db8b60106cb1?w=600&q=80&auto=format",
+    instrument = AcousticInstrument.ACOUSTIC_GUITAR,
+    palette = DiscoveryPalettes.IndieAcoustic,
   ),
   SonanceGenreItem(
     title = "Elektronik",
     subtitle = "Synth & beat modern",
     query = "Electronic Music",
-    imageUrl = "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=600&q=80&auto=format",
+    instrument = AcousticInstrument.TURNTABLE_SYNTH,
+    palette = DiscoveryPalettes.Electronic,
   ),
   SonanceGenreItem(
     title = "R&B & Soul",
     subtitle = "Vokal halus & irama groove",
     query = "R&B Soul",
-    imageUrl = "https://images.unsplash.com/photo-1520523839898-50712825e617?w=600&q=80&auto=format",
+    instrument = AcousticInstrument.FLOWING_PIANO,
+    palette = DiscoveryPalettes.RnBSoul,
   ),
 )
 
 data class SonanceMoodItem(
   val title: String,
   val query: String,
-  val imageUrl: String,
+  val instrument: AcousticInstrument,
+  val palette: SonanceDiscoveryPalette,
 )
 
 private val SONANCE_MOODS = listOf(
   SonanceMoodItem(
     title = "Santai",
     query = "Chill Relaxing Music",
-    imageUrl = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=600&q=80&auto=format",
+    instrument = AcousticInstrument.VINYL_SPIN,
+    palette = DiscoveryPalettes.Relax,
   ),
   SonanceMoodItem(
     title = "Fokus Kerja",
     query = "Focus Concentration Music",
-    imageUrl = "https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=600&q=80&auto=format",
+    instrument = AcousticInstrument.HARMONIC_RIPPLE,
+    palette = DiscoveryPalettes.Focus,
   ),
   SonanceMoodItem(
     title = "Olahraga",
     query = "Workout Workout Music",
-    imageUrl = "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=600&q=80&auto=format",
+    instrument = AcousticInstrument.RHYTHM_PULSE,
+    palette = DiscoveryPalettes.Workout,
   ),
   SonanceMoodItem(
     title = "Tidur",
     query = "Sleep Deep Relax Music",
-    imageUrl = "https://images.unsplash.com/photo-1509773896068-7fd415d91e2e?w=600&q=80&auto=format",
+    instrument = AcousticInstrument.CRESCENT_LULLABY,
+    palette = DiscoveryPalettes.Sleep,
   ),
 )
 
@@ -793,15 +806,18 @@ fun SonanceChartsSection(
             .weight(1f)
             .height(112.dp)
             .clip(SonanceShapes.Card)
-            .background(palette.card)
-            .border(1.dp, palette.border, SonanceShapes.Card)
-            .reactiveTouchLoop(accentColor = palette.accent)
+            .background(
+              Brush.linearGradient(
+                colors = listOf(chart.palette.startColor, chart.palette.endColor),
+              )
+            )
+            .border(1.dp, chart.palette.lineTint.copy(alpha = 0.25f), SonanceShapes.Card)
+            .reactiveTouchLoop(accentColor = chart.palette.lineTint)
             .clickable { onChartClick(chart) }
         ) {
-          AsyncImage(
-            model = chart.imageUrl,
-            contentDescription = chart.title,
-            contentScale = ContentScale.Crop,
+          SonanceInstrumentVectorArt(
+            instrument = chart.instrument,
+            lineTint = chart.palette.lineTint,
             modifier = Modifier.fillMaxSize(),
           )
 
@@ -812,8 +828,8 @@ fun SonanceChartsSection(
                 Brush.verticalGradient(
                   colors = listOf(
                     Color.Transparent,
-                    Color(0x99000000),
-                    Color(0xEA000000),
+                    Color(0x33000000),
+                    Color(0xBA000000),
                   )
                 )
               )
@@ -841,7 +857,7 @@ fun SonanceChartsSection(
               style = MaterialTheme.typography.bodySmall.copy(
                 fontSize = 10.sp,
               ),
-              color = Color.White.copy(alpha = 0.82f),
+              color = Color.White.copy(alpha = 0.85f),
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
             )
@@ -886,15 +902,18 @@ fun SonanceGenresSection(
               .weight(1f)
               .height(102.dp)
               .clip(SonanceShapes.Card)
-              .background(palette.card)
-              .border(1.dp, palette.border, SonanceShapes.Card)
-              .reactiveTouchLoop(accentColor = palette.accent)
+              .background(
+                Brush.linearGradient(
+                  colors = listOf(genre.palette.startColor, genre.palette.endColor),
+                )
+              )
+              .border(1.dp, genre.palette.lineTint.copy(alpha = 0.22f), SonanceShapes.Card)
+              .reactiveTouchLoop(accentColor = genre.palette.lineTint)
               .clickable { onGenreClick(genre) }
           ) {
-            AsyncImage(
-              model = genre.imageUrl,
-              contentDescription = genre.title,
-              contentScale = ContentScale.Crop,
+            SonanceInstrumentVectorArt(
+              instrument = genre.instrument,
+              lineTint = genre.palette.lineTint,
               modifier = Modifier.fillMaxSize(),
             )
 
@@ -905,8 +924,8 @@ fun SonanceGenresSection(
                   Brush.verticalGradient(
                     colors = listOf(
                       Color.Transparent,
-                      Color(0x88000000),
-                      Color(0xEB000000),
+                      Color(0x33000000),
+                      Color(0xB8000000),
                     )
                   )
                 )
@@ -934,7 +953,7 @@ fun SonanceGenresSection(
                 style = MaterialTheme.typography.bodySmall.copy(
                   fontSize = 10.sp,
                 ),
-                color = Color.White.copy(alpha = 0.8f),
+                color = Color.White.copy(alpha = 0.85f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
               )
@@ -981,15 +1000,18 @@ fun SonanceMoodsSection(
             .width(134.dp)
             .height(76.dp)
             .clip(SonanceShapes.Card)
-            .background(palette.card)
-            .border(1.dp, palette.border, SonanceShapes.Card)
-            .reactiveTouchLoop(accentColor = palette.accent)
+            .background(
+              Brush.linearGradient(
+                colors = listOf(mood.palette.startColor, mood.palette.endColor),
+              )
+            )
+            .border(1.dp, mood.palette.lineTint.copy(alpha = 0.22f), SonanceShapes.Card)
+            .reactiveTouchLoop(accentColor = mood.palette.lineTint)
             .clickable { onMoodClick(mood) }
         ) {
-          AsyncImage(
-            model = mood.imageUrl,
-            contentDescription = mood.title,
-            contentScale = ContentScale.Crop,
+          SonanceInstrumentVectorArt(
+            instrument = mood.instrument,
+            lineTint = mood.palette.lineTint,
             modifier = Modifier.fillMaxSize(),
           )
 
@@ -1000,8 +1022,8 @@ fun SonanceMoodsSection(
                 Brush.verticalGradient(
                   colors = listOf(
                     Color.Transparent,
-                    Color(0x99000000),
-                    Color(0xE0000000),
+                    Color(0x22000000),
+                    Color(0x9E000000),
                   )
                 )
               )
