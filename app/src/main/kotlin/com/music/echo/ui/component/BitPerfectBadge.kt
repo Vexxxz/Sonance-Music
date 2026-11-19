@@ -30,7 +30,7 @@ fun BitPerfectBadge(
         }
         else -> "$sampleRate Hz"
     }
-    val badgeText = "Bit-Perfect • $bitDepth-bit / $rateText • UAC$uacVersion"
+    val badgeText = "Bit-Perfect • $bitDepth-bit / $rateText"
 
     Box(
         modifier = modifier

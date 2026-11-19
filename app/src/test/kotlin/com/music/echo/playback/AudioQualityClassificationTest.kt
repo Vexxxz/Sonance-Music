@@ -88,9 +88,9 @@ class AudioQualityClassificationTest {
 
     assertEquals("AAC", qualityInfo.codec)
     assertEquals("mp4", qualityInfo.container)
-    assertEquals(QualityTier.BITCHORD, qualityInfo.tier)
+    assertEquals(QualityTier.STANDARD, qualityInfo.tier)
     assertEquals(49832, qualityInfo.bitrateBps)
-    assertEquals("BitChord • AAC • 49 kbps", qualityInfo.formattedText)
+    assertEquals("AAC • 49 kbps", qualityInfo.formattedText)
   }
 
   @Test
@@ -111,9 +111,9 @@ class AudioQualityClassificationTest {
 
     assertEquals("OPUS", qualityInfo.codec)
     assertEquals("webm", qualityInfo.container)
-    assertEquals(QualityTier.BITCHORD, qualityInfo.tier)
+    assertEquals(QualityTier.STANDARD, qualityInfo.tier)
     assertEquals(50210, qualityInfo.bitrateBps)
-    assertEquals("BitChord • OPUS • 50 kbps", qualityInfo.formattedText)
+    assertEquals("OPUS • 50 kbps", qualityInfo.formattedText)
   }
 
   @Test
@@ -165,8 +165,8 @@ class AudioQualityClassificationTest {
     )
 
     assertEquals("Codec must remain empty when unknown", "", qualityInfo.codec)
-    assertEquals("BitChord", qualityInfo.tier.label)
-    assertEquals("BitChord • AUDIO • 128 kbps", qualityInfo.formattedText)
+    assertEquals("Standard", qualityInfo.tier.label)
+    assertEquals("128 kbps", qualityInfo.formattedText)
   }
 
   @Test
@@ -200,10 +200,10 @@ class AudioQualityClassificationTest {
 
     assertEquals("Live stream takes precedence: must be AAC", "AAC", qualityInfo.codec)
     assertEquals("mp4", qualityInfo.container)
-    assertEquals(QualityTier.BITCHORD, qualityInfo.tier)
+    assertEquals(QualityTier.STANDARD, qualityInfo.tier)
     assertEquals(49832, qualityInfo.bitrateBps)
     assertFalse("Must never display FLAC when playing live AAC stream", qualityInfo.formattedText.contains("FLAC"))
-    assertEquals("BitChord • AAC • 49 kbps", qualityInfo.formattedText)
+    assertEquals("AAC • 49 kbps", qualityInfo.formattedText)
   }
 
   @Test
@@ -236,8 +236,8 @@ class AudioQualityClassificationTest {
 
     assertEquals("OPUS", qualityInfo.codec)
     assertEquals("webm", qualityInfo.container)
-    assertEquals(QualityTier.BITCHORD, qualityInfo.tier)
-    assertEquals("BitChord • OPUS • 160 kbps", qualityInfo.formattedText)
+    assertEquals(QualityTier.STANDARD, qualityInfo.tier)
+    assertEquals("OPUS • 160 kbps", qualityInfo.formattedText)
   }
 
   @Test
@@ -256,11 +256,11 @@ class AudioQualityClassificationTest {
       addonName = "Aura"
     )
 
-    assertEquals(QualityTier.AURA, qualityInfo.tier)
+    assertEquals(QualityTier.HIGH, qualityInfo.tier)
     assertEquals("AAC", qualityInfo.codec)
     assertEquals("mp4", qualityInfo.container)
     assertEquals(320000, qualityInfo.bitrateBps)
-    assertEquals("Aura • AAC • 320 kbps", qualityInfo.formattedText)
+    assertEquals("AAC • 320 kbps", qualityInfo.formattedText)
   }
 
   @Test
