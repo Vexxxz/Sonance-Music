@@ -3,31 +3,63 @@ package echo.music.iad1tya.utils
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import echo.music.iad1tya.R
 import timber.log.Timber
 
-enum class AppIconType(val value: Int) {
-  DEFAULT(0),
-  MICHIE_1(20),
-  MICHIE_2(21),
-  MICHIE_3(22),
-  MICHIE_4(23),
-  MICHIE_5(24),
-  MICHIE_6(25),
-  MICHIE_7(26),
-  MICHIE_8(27)
+enum class AppIconType(
+  val value: Int,
+  @StringRes val titleRes: Int,
+  @StringRes val descRes: Int,
+  @DrawableRes val previewRes: Int
+) {
+  DEFAULT(
+    0,
+    R.string.app_icon_obsidian_sakura,
+    R.string.app_icon_obsidian_sakura_desc,
+    R.drawable.ic_launcher_preview
+  ),
+  CYBER_AURORA(
+    1,
+    R.string.app_icon_cyber_aurora,
+    R.string.app_icon_cyber_aurora_desc,
+    R.drawable.ic_matrix_aurora_preview
+  ),
+  VELVET_AMETHYST(
+    2,
+    R.string.app_icon_velvet_amethyst,
+    R.string.app_icon_velvet_amethyst_desc,
+    R.drawable.ic_matrix_amethyst_preview
+  ),
+  SUNSET_HORIZON(
+    3,
+    R.string.app_icon_sunset_horizon,
+    R.string.app_icon_sunset_horizon_desc,
+    R.drawable.ic_matrix_sunset_preview
+  ),
+  OCEANIC_PULSE(
+    4,
+    R.string.app_icon_oceanic_pulse,
+    R.string.app_icon_oceanic_pulse_desc,
+    R.drawable.ic_matrix_oceanic_preview
+  ),
+  STUDIO_CERAMIC(
+    5,
+    R.string.app_icon_studio_ceramic,
+    R.string.app_icon_studio_ceramic_desc,
+    R.drawable.ic_matrix_ceramic_preview
+  )
 }
 
 object IconUtils {
   val iconComponentMap: Map<AppIconType, String> = mapOf(
     AppIconType.DEFAULT to "echo.music.iad1tya.MainActivityAlias",
-    AppIconType.MICHIE_1 to "echo.music.iad1tya.MainActivityMichie1",
-    AppIconType.MICHIE_2 to "echo.music.iad1tya.MainActivityMichie2",
-    AppIconType.MICHIE_3 to "echo.music.iad1tya.MainActivityMichie3",
-    AppIconType.MICHIE_4 to "echo.music.iad1tya.MainActivityMichie4",
-    AppIconType.MICHIE_5 to "echo.music.iad1tya.MainActivityMichie5",
-    AppIconType.MICHIE_6 to "echo.music.iad1tya.MainActivityMichie6",
-    AppIconType.MICHIE_7 to "echo.music.iad1tya.MainActivityMichie7",
-    AppIconType.MICHIE_8 to "echo.music.iad1tya.MainActivityMichie8"
+    AppIconType.CYBER_AURORA to "echo.music.iad1tya.MainActivityMatrixAurora",
+    AppIconType.VELVET_AMETHYST to "echo.music.iad1tya.MainActivityMatrixAmethyst",
+    AppIconType.SUNSET_HORIZON to "echo.music.iad1tya.MainActivityMatrixSunset",
+    AppIconType.OCEANIC_PULSE to "echo.music.iad1tya.MainActivityMatrixOceanic",
+    AppIconType.STUDIO_CERAMIC to "echo.music.iad1tya.MainActivityMatrixCeramic"
   )
 
   fun setIcon(context: Context, iconType: AppIconType) {

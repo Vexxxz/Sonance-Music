@@ -224,12 +224,12 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityMichie1"
+            android:name=".MainActivityMatrixAurora"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_michie_1"
+            android:icon="@mipmap/ic_matrix_aurora"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_michie_1"
+            android:roundIcon="@mipmap/ic_matrix_aurora_round"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -238,12 +238,12 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityMichie2"
+            android:name=".MainActivityMatrixAmethyst"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_michie_2"
+            android:icon="@mipmap/ic_matrix_amethyst"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_michie_2"
+            android:roundIcon="@mipmap/ic_matrix_amethyst_round"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -252,12 +252,12 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityMichie3"
+            android:name=".MainActivityMatrixSunset"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_michie_3"
+            android:icon="@mipmap/ic_matrix_sunset"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_michie_3"
+            android:roundIcon="@mipmap/ic_matrix_sunset_round"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -266,12 +266,12 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityMichie4"
+            android:name=".MainActivityMatrixOceanic"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_michie_4"
+            android:icon="@mipmap/ic_matrix_oceanic"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_michie_4"
+            android:roundIcon="@mipmap/ic_matrix_oceanic_round"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -280,54 +280,12 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityMichie5"
+            android:name=".MainActivityMatrixCeramic"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_michie_5"
+            android:icon="@mipmap/ic_matrix_ceramic"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_michie_5"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-
-        <activity-alias
-            android:name=".MainActivityMichie6"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_michie_6"
-            android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_michie_6"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-
-        <activity-alias
-            android:name=".MainActivityMichie7"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_michie_7"
-            android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_michie_7"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-
-        <activity-alias
-            android:name=".MainActivityMichie8"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_michie_8"
-            android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_michie_8"
+            android:roundIcon="@mipmap/ic_matrix_ceramic_round"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
