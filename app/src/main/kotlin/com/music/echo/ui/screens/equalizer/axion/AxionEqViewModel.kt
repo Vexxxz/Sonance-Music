@@ -44,6 +44,10 @@ constructor(
   private val _isDirty = MutableStateFlow(false)
   val isDirty = _isDirty.asStateFlow()
 
+  private val _activeProfileTitle =
+    MutableStateFlow(prefs.getString("active_profile_title", "Flat") ?: "Flat")
+  val activeProfileTitle = _activeProfileTitle.asStateFlow()
+
   val customProfiles =
     eqProfileRepository.profiles
       .map { profiles -> profiles.filter { it.isCustom && it.id != "echo_tuning" } }
@@ -78,6 +82,7 @@ constructor(
     _bandGains.value = newGains
     prefs.edit().putFloat("band_$index", gain).apply()
     _isDirty.value = true
+    _activeProfileTitle.value = "Tuning Kustom"
     if (_enabled.value) {
       applyToService()
     }
@@ -89,6 +94,22 @@ constructor(
     gains.forEachIndexed { index, f -> editor.putFloat("band_$index", f) }
     editor.apply()
     _isDirty.value = fromUser
+    if (fromUser) {
+      _activeProfileTitle.value = "Tuning Kustom"
+    }
+    if (_enabled.value) {
+      applyToService()
+    }
+  }
+
+  fun applyPresetOrProfile(name: String, gains: FloatArray) {
+    _bandGains.value = gains
+    val editor = prefs.edit()
+    gains.forEachIndexed { index, f -> editor.putFloat("band_$index", f) }
+    editor.putString("active_profile_title", name)
+    editor.apply()
+    _activeProfileTitle.value = name
+    _isDirty.value = false
     if (_enabled.value) {
       applyToService()
     }
@@ -96,7 +117,7 @@ constructor(
 
   fun reset() {
     val flat = FloatArray(10) { 0f }
-    setBandsGains(flat)
+    applyPresetOrProfile("Flat", flat)
   }
 
   fun saveCustomProfile(name: String) {
@@ -126,6 +147,8 @@ constructor(
 
       eqProfileRepository.saveProfile(profile)
       eqProfileRepository.setActiveProfile(profile.id)
+      _activeProfileTitle.value = name
+      prefs.edit().putString("active_profile_title", name).apply()
       _isDirty.value = false
     }
   }

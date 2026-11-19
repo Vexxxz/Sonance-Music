@@ -261,10 +261,10 @@ fun DrawScope.drawThemeArt(
                 val (sx, sy) = pos
                 val starPath = Path().apply {
                     moveTo(sx, sy - r)
-                    quadTo(sx, sy, sx + r, sy)
-                    quadTo(sx, sy, sx, sy + r)
-                    quadTo(sx, sy, sx - r, sy)
-                    quadTo(sx, sy, sx, sy - r)
+                    quadraticTo(sx, sy, sx + r, sy)
+                    quadraticTo(sx, sy, sx, sy + r)
+                    quadraticTo(sx, sy, sx - r, sy)
+                    quadraticTo(sx, sy, sx, sy - r)
                     close()
                 }
                 drawPath(starPath, strokeColor, style = strokeStyle)

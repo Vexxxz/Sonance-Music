@@ -331,7 +331,7 @@ fun WrappedScreen(
             }
           }
 
-          // Top Header: Echo Music Logo + Wordmark + Year Selector + Controls
+          // Top Header: Sonance Logo + Wordmark + Year Selector + Controls
           Row(
             modifier =
               Modifier.fillMaxWidth()
@@ -346,12 +346,12 @@ fun WrappedScreen(
             ) {
               Image(
                 painter = painterResource(R.drawable.ic_launcher_nobg),
-                contentDescription = "Echo Music Logo",
+                contentDescription = "Sonance Logo",
                 colorFilter = ColorFilter.tint(currentTheme.logoTint),
                 modifier = Modifier.size(24.dp)
               )
               Text(
-                "Echo Music",
+                "Sonance",
                 style = MaterialTheme.typography.titleMedium.copy(
                   fontWeight = FontWeight.Black,
                   letterSpacing = (-0.5).sp,
@@ -502,7 +502,7 @@ fun WrappedScreen(
                       viewModel.createWrappedPlaylist(data) { success ->
                         Toast.makeText(
                           context,
-                          if (success) "Saved 'Your ${data.yearLabel} Wrapped' to library!"
+                          if (success) "Saved 'Your ${data.yearLabel} Rewind' to library!"
                           else "Failed to create playlist",
                           Toast.LENGTH_SHORT
                         ).show()
@@ -543,7 +543,7 @@ private fun IntroSlideSpotify(
   ) {
     Column {
       Text(
-        text = "YOUR ${data.yearLabel.uppercase()} WRAPPED",
+        text = "YOUR ${data.yearLabel.uppercase()} REWIND",
         style = MaterialTheme.typography.labelMedium.copy(
           fontWeight = FontWeight.Black,
           letterSpacing = 2.sp,
@@ -615,7 +615,7 @@ private fun IntroSlideSpotify(
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
       Text(
-        text = "Every beat, replay, and late-night obsession that soundtracked your life on Echo Music.",
+        text = "Every beat, replay, and late-night obsession that soundtracked your life on Sonance.",
         style = MaterialTheme.typography.bodyLarge.copy(
           fontSize = 16.sp,
           fontWeight = FontWeight.Medium,
@@ -998,7 +998,7 @@ private fun TopSongSlideSpotify(
             isPlaying = isPlaybackPlaying
           )
           Text(
-            "SOUNDTRACKING WRAPPED",
+            "SOUNDTRACKING REWIND",
             style = MaterialTheme.typography.labelSmall.copy(
               fontWeight = FontWeight.Black,
               letterSpacing = 1.sp,
@@ -1859,7 +1859,7 @@ private fun RecapSlideSpotify(
         Text(
           if (isSaving) "Saving Playlist…"
           else if (isSaved) "Saved to Library"
-          else "Save Wrapped Playlist",
+          else "Save Rewind Playlist",
           style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
           color = Color.White
         )
@@ -2026,7 +2026,7 @@ private fun InsufficientDataView(
     ) {
       Image(
         painter = painterResource(R.drawable.ic_launcher_nobg),
-        contentDescription = "Echo Music",
+        contentDescription = "Sonance",
         colorFilter = ColorFilter.tint(Color(0xFF00F5D4)),
         modifier = Modifier.size(64.dp)
       )
@@ -2057,7 +2057,7 @@ private fun InsufficientDataView(
       Spacer(modifier = Modifier.height(12.dp))
 
       Text(
-        text = "You've played ${state.songsPlayed} songs so far. Listen to at least ${state.minSongsRequired} tracks to unlock your personalized Echo Wrapped story.",
+        text = "You've played ${state.songsPlayed} songs so far. Listen to at least ${state.minSongsRequired} tracks to unlock your personalized Sonance Rewind story.",
         style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
         color = Color.White.copy(alpha = 0.7f),
         textAlign = TextAlign.Center
