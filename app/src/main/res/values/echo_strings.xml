@@ -1094,7 +1094,7 @@
     <string name="app_icon_active_badge">Active</string>
     <string name="app_icon_applied_message">App icon changed to %s. It may take a few seconds to update on your launcher.</string>
     <string name="app_icon_obsidian_sakura">Obsidian Sakura</string>
-    <string name="app_icon_obsidian_sakura_desc">Classic deep obsidian with rose crimson accent</string>
+    <string name="app_icon_obsidian_sakura_desc">Deep obsidian black with soft sakura pink accent</string>
     <string name="app_icon_cyber_aurora">Cyber Aurora</string>
     <string name="app_icon_cyber_aurora_desc">Neon spectrum audio gradient on dark background</string>
     <string name="app_icon_velvet_amethyst">Velvet Amethyst</string>
@@ -1104,5 +1104,5 @@
     <string name="app_icon_oceanic_pulse">Oceanic Pulse</string>
     <string name="app_icon_oceanic_pulse_desc">Deep navy to electric cyan aqua gradient</string>
     <string name="app_icon_studio_ceramic">Studio Ceramic</string>
-    <string name="app_icon_studio_ceramic_desc">Minimalist white ceramic with slate bars</string>
+    <string name="app_icon_studio_ceramic_desc">Minimalist white ceramic with dark slate accent</string>
 </resources>

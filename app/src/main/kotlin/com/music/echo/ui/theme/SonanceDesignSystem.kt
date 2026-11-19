@@ -52,14 +52,14 @@ object SonanceShapes {
 }
 
 enum class SonanceThemeId(val displayName: String, val tagline: String) {
-    OBSIDIAN("Obsidian Sanctuary", "Hitam pekat AMOLED dengan aksen emas"),
-    MIDNIGHT_ABYSS("Midnight Abyss", "Biru navy gelap dengan aksen biru muda"),
-    COSMIC_AMETHYST("Cosmic Amethyst", "Ungu malam dengan aksen lavender"),
-    ROAST_TIMBER("Roast Timber", "Cokelat hangat dengan aksen amber"),
-    ALPINE_GLADE("Alpine Glade", "Putih bersih dengan aksen biru"),
-    MATCHA_MIST("Matcha Mist", "Hijau matcha lembut dengan aksen sage"),
-    TERRACOTTA_DAWN("Terracotta Dawn", "Krem hangat dengan aksen terracotta"),
-    SAKURA_PETAL("Sakura Petal", "Merah muda lembut dengan aksen rose");
+    OBSIDIAN("Obsidian", "Hitam pekat AMOLED dengan aksen emas elegan"),
+    MIDNIGHT_ABYSS("Midnight Abyss", "Biru navy gelap dengan aksen biru laut yang tenang"),
+    COSMIC_AMETHYST("Cosmic Amethyst", "Nuansa ungu malam dengan aksen lavender lembut"),
+    ROAST_TIMBER("Roast Timber", "Cokelat kayu hangat dengan aksen tembaga"),
+    ALPINE_GLADE("Alpine Glade", "Putih bersih minimalis dengan aksen biru es"),
+    MATCHA_MIST("Matcha Mist", "Hijau matcha menenangkan dengan aksen daun sage"),
+    TERRACOTTA_DAWN("Terracotta Dawn", "Krem hangat berpadu aksen jingga terakota"),
+    SAKURA_PETAL("Sakura Petal", "Merah muda lembut dengan aksen bunga sakura");
 
     companion object {
         fun fromString(value: String?): SonanceThemeId = when (value) {
