@@ -142,8 +142,7 @@ fun FloatingNavigationToolbar(
         androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)
       )
 
-  val hasOverflowMenu =
-    onMusicFlowClick != null || (onShuffleClick != null && shuffleIconRes != null) || onMusicRecognitionClick != null || onWrappedClick != null
+  val hasOverflowMenu = false
   val hasFabAction = onFabClick != null && fabIconRes != null
 
   Box(
