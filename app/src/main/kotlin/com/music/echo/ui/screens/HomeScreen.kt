@@ -131,6 +131,33 @@ private fun NavController.navigateToPlaylistItem(playlist: PlaylistItem) {
 }
 
 /**
+ * Strips rogue emojis from YouTube Music section titles and mood chips
+ * ensuring an anti-slop, clean typographic appearance.
+ */
+private fun String.cleanSectionTitle(): String {
+  val sb = StringBuilder()
+  var i = 0
+  while (i < this.length) {
+    val codePoint = this.codePointAt(i)
+    val isEmoji = (codePoint in 0x1F600..0x1F64F) ||
+                  (codePoint in 0x1F300..0x1F5FF) ||
+                  (codePoint in 0x1F680..0x1F6FF) ||
+                  (codePoint in 0x1F1E6..0x1F1FF) ||
+                  (codePoint in 0x2600..0x26FF)   ||
+                  (codePoint in 0x2700..0x27BF)   ||
+                  (codePoint in 0xFE00..0xFE0F)   ||
+                  (codePoint in 0x1F900..0x1F9FF) ||
+                  (codePoint in 0x1FA70..0x1FAFF) ||
+                  (codePoint == 0x200D)
+    if (!isEmoji) {
+      sb.appendCodePoint(codePoint)
+    }
+    i += Character.charCount(codePoint)
+  }
+  return sb.toString().trim()
+}
+
+/**
  * Sonance Home Screen
  * Rebuilt from the ground up: clean, tactile, interactive, and anti-slop.
  *
@@ -361,55 +388,39 @@ fun HomeScreen(
           Column {
             Text(
               text = greeting,
-              style = MaterialTheme.typography.titleLarge.copy(
+              style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.5.sp,
+                fontSize = 13.sp
+              ),
+              color = palette.textMedium
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+              text = "Sonance",
+              style = MaterialTheme.typography.headlineSmall.copy(
                 fontWeight = FontWeight.Bold,
-                fontSize = 24.sp,
+                fontSize = 26.sp,
                 letterSpacing = (-0.5).sp
               ),
               color = palette.textHigh
             )
-            Text(
-              text = "Sonance",
-              style = MaterialTheme.typography.labelMedium.copy(
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 0.5.sp
-              ),
-              color = palette.textMedium
-            )
           }
 
-          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IconButton(
-              onClick = { navController.navigate("history") },
-              modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(palette.card)
-                .border(1.dp, palette.border, CircleShape)
-            ) {
-              Icon(
-                painter = painterResource(R.drawable.music_history),
-                contentDescription = "Riwayat",
-                tint = palette.textHigh,
-                modifier = Modifier.size(20.dp)
-              )
-            }
-
-            IconButton(
-              onClick = { navController.navigate("settings") },
-              modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(palette.card)
-                .border(1.dp, palette.border, CircleShape)
-            ) {
-              Icon(
-                painter = painterResource(R.drawable.settings),
-                contentDescription = "Pengaturan",
-                tint = palette.textHigh,
-                modifier = Modifier.size(20.dp)
-              )
-            }
+          IconButton(
+            onClick = { navController.navigate("settings") },
+            modifier = Modifier
+              .size(40.dp)
+              .clip(CircleShape)
+              .background(palette.card)
+              .border(1.dp, palette.border, CircleShape)
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.settings),
+              contentDescription = "Pengaturan",
+              tint = palette.textHigh,
+              modifier = Modifier.size(20.dp)
+            )
           }
         }
       }
@@ -608,7 +619,7 @@ fun HomeScreen(
         val items = section.items.distinctBy { it.id }
         if (items.isNotEmpty()) {
           item(key = "innertube_section_title_$index") {
-            NavigationTitle(title = section.title, modifier = Modifier.animateItem())
+            NavigationTitle(title = section.title.cleanSectionTitle(), modifier = Modifier.animateItem())
           }
           item(key = "innertube_section_row_$index") {
             LazyRow(
@@ -715,7 +726,7 @@ private fun MoodPillsRow(
           contentAlignment = Alignment.Center
         ) {
           Text(
-            text = chip.title,
+            text = chip.title.cleanSectionTitle(),
             style = MaterialTheme.typography.labelMedium.copy(
               fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
               fontSize = 12.sp
