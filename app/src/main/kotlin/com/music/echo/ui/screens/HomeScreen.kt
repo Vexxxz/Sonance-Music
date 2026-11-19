@@ -80,6 +80,7 @@ import com.music.innertube.models.PlaylistItem
 import com.music.innertube.models.SongItem
 import com.music.innertube.models.WatchEndpoint
 import com.music.innertube.models.YTItem
+import com.music.innertube.pages.HomePage
 import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
@@ -114,7 +115,6 @@ import echo.music.iad1tya.ui.menu.YouTubePlaylistMenu
 import echo.music.iad1tya.ui.menu.YouTubeSongMenu
 import echo.music.iad1tya.ui.theme.LocalSonancePalette
 import echo.music.iad1tya.ui.theme.SonanceShapes
-import echo.music.iad1tya.ui.theme.ThematicBackgroundWatermark
 import echo.music.iad1tya.ui.utils.resize
 import echo.music.iad1tya.viewmodels.DailyDiscoverItem
 import echo.music.iad1tya.viewmodels.HomeViewModel
@@ -131,15 +131,16 @@ private fun NavController.navigateToPlaylistItem(playlist: PlaylistItem) {
 }
 
 /**
- * Sonance Acoustic Home Screen
- * Design Authority: DESIGN.md & Phase 4 Corrective Directive
+ * Sonance Home Screen
+ * Rebuilt from the ground up: clean, tactile, interactive, and anti-slop.
  *
  * Implements:
- * 1. Sanctuary Atmospheric Header with live audio engine telemetry.
- * 2. Living Soundstage Hero (focused discovery anchor with instant playback).
- * 3. Structured acoustic shelves (Recent, Discoveries, Quick Picks, Archives, InnerTube).
- * 4. 100% Sonance Continuum architectural palette integration.
- * 5. Full preservation of all playback and navigation capabilities.
+ * 1. Clean Atmospheric Header with natural time greeting and quick action buttons.
+ * 2. Interactive Mood Filter Pills.
+ * 3. 2x3 Speed Dial Grid for 1-tap playback of frequently accessed music.
+ * 4. Editorial Spotlight Card for daily featured recommendation.
+ * 5. Curated horizontal shelves (Keep Listening, Quick Picks, Discoveries, Community Mixes).
+ * 6. Completely purged wireframe watermark and pseudo-audiophile telemetry badges.
  */
 @OptIn(
   ExperimentalFoundationApi::class,
@@ -161,12 +162,14 @@ fun HomeScreen(
   val isPlaying by playerConnection.isEffectivelyPlaying.collectAsState()
   val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
 
+  val speedDialItems by viewModel.speedDialItems.collectAsState()
   val quickPicks by viewModel.quickPicks.collectAsState()
   val heroSongs by viewModel.heroSongs.collectAsState()
   val dailyDiscover by viewModel.dailyDiscover.collectAsState()
   val keepListening by viewModel.keepListening.collectAsState()
   val forgottenFavorites by viewModel.forgottenFavorites.collectAsState()
   val homePage by viewModel.homePage.collectAsState()
+  val selectedChip by viewModel.selectedChip.collectAsState()
 
   val isLoading by viewModel.isLoading.collectAsState()
   val isRefreshing by viewModel.isRefreshing.collectAsState()
@@ -196,10 +199,10 @@ fun HomeScreen(
 
   val currentHour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
   val greeting = when (currentHour) {
-    in 4..10 -> "Sesi Pagi"
-    in 11..14 -> "Sesi Siang"
-    in 15..18 -> "Sesi Sore"
-    else -> "Sesi Malam"
+    in 4..10 -> "Selamat Pagi"
+    in 11..14 -> "Selamat Siang"
+    in 15..18 -> "Selamat Sore"
+    else -> "Selamat Malam"
   }
 
   val localGridItem: @Composable (LocalItem) -> Unit = {
@@ -338,62 +341,41 @@ fun HomeScreen(
     state = pullRefreshState,
     modifier = Modifier.fillMaxSize().background(palette.background)
   ) {
-    ThematicBackgroundWatermark(
-      modifier = Modifier
-        .align(Alignment.TopEnd)
-        .size(width = 280.dp, height = 240.dp)
-        .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
-    )
-
     LazyColumn(
       state = listState,
       modifier = Modifier
         .fillMaxSize()
         .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top)),
       contentPadding = PaddingValues(bottom = MiniPlayerHeight + MiniPlayerBottomSpacing + NavigationBarHeight + 32.dp),
-      verticalArrangement = Arrangement.spacedBy(20.dp)
+      verticalArrangement = Arrangement.spacedBy(22.dp)
     ) {
-      // 1. Sanctuary Header
-      item(key = "sanctuary_header") {
+      // 1. Natural Atmospheric Header
+      item(key = "home_header") {
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.SpaceBetween
         ) {
           Column {
             Text(
               text = greeting,
-              style = MaterialTheme.typography.labelSmall,
-              color = palette.textMedium
-            )
-            Text(
-              text = "Ruang Akustik",
               style = MaterialTheme.typography.titleLarge.copy(
                 fontWeight = FontWeight.Bold,
-                fontSize = 24.sp
+                fontSize = 24.sp,
+                letterSpacing = (-0.5).sp
               ),
               color = palette.textHigh
             )
-            Spacer(modifier = Modifier.height(2.dp))
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-              Box(
-                modifier = Modifier
-                  .size(7.dp)
-                  .clip(CircleShape)
-                  .background(palette.accent)
-              )
-              Text(
-                text = "Sonance Bit-Perfect DSP • Lossless",
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.accent,
-                fontWeight = FontWeight.SemiBold
-              )
-            }
+            Text(
+              text = "Sonance",
+              style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.5.sp
+              ),
+              color = palette.textMedium
+            )
           }
 
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -401,13 +383,13 @@ fun HomeScreen(
               onClick = { navController.navigate("history") },
               modifier = Modifier
                 .size(40.dp)
-                .clip(SonanceShapes.Pill)
+                .clip(CircleShape)
                 .background(palette.card)
-                .border(1.dp, palette.border, SonanceShapes.Pill)
+                .border(1.dp, palette.border, CircleShape)
             ) {
               Icon(
                 painter = painterResource(R.drawable.music_history),
-                contentDescription = "History",
+                contentDescription = "Riwayat",
                 tint = palette.textHigh,
                 modifier = Modifier.size(20.dp)
               )
@@ -417,13 +399,13 @@ fun HomeScreen(
               onClick = { navController.navigate("settings") },
               modifier = Modifier
                 .size(40.dp)
-                .clip(SonanceShapes.Pill)
+                .clip(CircleShape)
                 .background(palette.card)
-                .border(1.dp, palette.border, SonanceShapes.Pill)
+                .border(1.dp, palette.border, CircleShape)
             ) {
               Icon(
                 painter = painterResource(R.drawable.settings),
-                contentDescription = "Settings",
+                contentDescription = "Pengaturan",
                 tint = palette.textHigh,
                 modifier = Modifier.size(20.dp)
               )
@@ -432,155 +414,112 @@ fun HomeScreen(
         }
       }
 
-      // 2. Living Soundstage Hero Card (Featured Discovery)
+      // 2. Interactive Mood Pills
+      item(key = "home_mood_pills") {
+        MoodPillsRow(
+          availableChips = homePage?.chips,
+          selectedChip = selectedChip,
+          onChipClick = { chip -> viewModel.toggleChip(chip) }
+        )
+      }
+
+      // 3. Speed Dial (2x3 Grid)
+      val speedDialList = speedDialItems.take(6)
+      if (speedDialList.isNotEmpty()) {
+        item(key = "home_speed_dial") {
+          SpeedDialSection(
+            items = speedDialList,
+            isPlaying = isPlaying,
+            currentMediaId = mediaMetadata?.id,
+            onItemClick = { item ->
+              when (item) {
+                is SongItem -> {
+                  if (item.id == mediaMetadata?.id) {
+                    playerConnection.togglePlayPause()
+                  } else {
+                    playerConnection.playQueue(
+                      YouTubeQueue(
+                        item.endpoint ?: WatchEndpoint(videoId = item.id),
+                        item.toMediaMetadata()
+                      )
+                    )
+                  }
+                }
+                is AlbumItem -> navController.navigate("album/${item.id}")
+                is ArtistItem -> navController.navigate("artist/${item.id}")
+                is PlaylistItem -> navController.navigateToPlaylistItem(item)
+              }
+            },
+            onItemLongClick = { item ->
+              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+              menuState.show {
+                when (item) {
+                  is SongItem ->
+                    YouTubeSongMenu(
+                      song = item,
+                      navController = navController,
+                      onDismiss = menuState::dismiss
+                    )
+                  is AlbumItem ->
+                    YouTubeAlbumMenu(
+                      albumItem = item,
+                      navController = navController,
+                      onDismiss = menuState::dismiss
+                    )
+                  is ArtistItem -> YouTubeArtistMenu(artist = item, onDismiss = menuState::dismiss)
+                  is PlaylistItem ->
+                    YouTubePlaylistMenu(
+                      playlist = item,
+                      coroutineScope = scope,
+                      onDismiss = menuState::dismiss
+                    )
+                }
+              }
+            }
+          )
+        }
+      }
+
+      // 4. Editorial Spotlight Hero Card
       val featuredSong: SongItem? = dailyDiscover?.firstOrNull()?.recommendation as? SongItem
         ?: heroSongs.firstOrNull()
 
       if (featuredSong != null) {
-        item(key = "living_soundstage_hero") {
-          Card(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = 16.dp)
-              .clip(SonanceShapes.Card)
-              .border(1.dp, palette.border, SonanceShapes.Card)
-              .reactiveTouchLoop(accentColor = palette.accent)
-              .clickable {
+        item(key = "editorial_spotlight_hero") {
+          EditorialSpotlightCard(
+            song = featuredSong,
+            isPlaying = isPlaying,
+            isCurrentTrack = mediaMetadata?.id == featuredSong.id,
+            onPlayClick = {
+              if (featuredSong.id == mediaMetadata?.id) {
+                playerConnection.togglePlayPause()
+              } else {
                 playerConnection.playQueue(
                   YouTubeQueue(
                     featuredSong.endpoint ?: WatchEndpoint(videoId = featuredSong.id),
                     featuredSong.toMediaMetadata()
                   )
                 )
-              },
-            shape = SonanceShapes.Card,
-            colors = CardDefaults.cardColors(containerColor = palette.card),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-          ) {
-            Box(
-              modifier = Modifier
-                .fillMaxWidth()
-                .height(230.dp)
-            ) {
-              AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                  .data(featuredSong.thumbnail?.resize(1200, 1200))
-                  .crossfade(true)
-                  .build(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-              )
-
-              Box(
-                modifier = Modifier
-                  .fillMaxSize()
-                  .background(
-                    Brush.verticalGradient(
-                      colors = listOf(
-                        Color.Black.copy(alpha = 0.35f),
-                        Color.Transparent,
-                        Color.Black.copy(alpha = 0.75f),
-                        palette.background.copy(alpha = 0.95f)
-                      )
-                    )
-                  )
-              )
-
-              Column(
-                modifier = Modifier
-                  .fillMaxSize()
-                  .padding(18.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-              ) {
-                // Top Tag
-                Row(
-                  modifier = Modifier.fillMaxWidth(),
-                  horizontalArrangement = Arrangement.SpaceBetween,
-                  verticalAlignment = Alignment.CenterVertically
-                ) {
-                  Box(
-                    modifier = Modifier
-                      .clip(SonanceShapes.Tag)
-                      .background(palette.accent.copy(alpha = 0.25f))
-                      .border(1.dp, palette.accent, SonanceShapes.Tag)
-                      .padding(horizontal = 8.dp, vertical = 3.dp)
-                  ) {
-                    Text(
-                      text = "FOKUS AKUSTIK HARI INI",
-                      fontSize = 10.sp,
-                      fontWeight = FontWeight.Bold,
-                      color = palette.accent
-                    )
-                  }
-
-                  Box(
-                    modifier = Modifier
-                      .clip(SonanceShapes.Tag)
-                      .background(Color.Black.copy(alpha = 0.6f))
-                      .padding(horizontal = 8.dp, vertical = 3.dp)
-                  ) {
-                    Text(
-                      text = "FLAC 24/96",
-                      fontSize = 10.sp,
-                      fontWeight = FontWeight.Bold,
-                      color = Color.White
-                    )
-                  }
-                }
-
-                // Bottom Metadata & Play Trigger
-                Row(
-                  modifier = Modifier.fillMaxWidth(),
-                  verticalAlignment = Alignment.Bottom,
-                  horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                  Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(
-                      text = featuredSong.title,
-                      style = MaterialTheme.typography.titleMedium,
-                      fontWeight = FontWeight.Bold,
-                      color = Color.White,
-                      maxLines = 1,
-                      overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                      text = featuredSong.artists.joinToString(", ") { it.name },
-                      style = MaterialTheme.typography.bodyMedium,
-                      color = Color.White.copy(alpha = 0.8f),
-                      maxLines = 1,
-                      overflow = TextOverflow.Ellipsis
-                    )
-                  }
-
-                  Box(
-                    modifier = Modifier
-                      .size(48.dp)
-                      .clip(CircleShape)
-                      .background(palette.accent),
-                    contentAlignment = Alignment.Center
-                  ) {
-                    Icon(
-                      painter = painterResource(
-                        if (isPlaying && mediaMetadata?.id == featuredSong.id) R.drawable.pause else R.drawable.play
-                      ),
-                      contentDescription = "Play",
-                      tint = Color.Black,
-                      modifier = Modifier.size(24.dp)
-                    )
-                  }
-                }
+              }
+            },
+            onLongClick = {
+              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+              menuState.show {
+                YouTubeSongMenu(
+                  song = featuredSong,
+                  navController = navController,
+                  onDismiss = menuState::dismiss
+                )
               }
             }
-          }
+          )
         }
       }
 
-      // 3. Keep Listening (Perjalanan Terkini)
+      // 5. Lanjut Dengar (Keep Listening)
       if (keepListening?.isNotEmpty() == true) {
         item(key = "keep_listening_title") {
-          NavigationTitle(title = "Perjalanan Terkini", modifier = Modifier.animateItem())
+          NavigationTitle(title = "Lanjut Dengar", modifier = Modifier.animateItem())
         }
         item(key = "keep_listening_row") {
           LazyRow(
@@ -595,7 +534,7 @@ fun HomeScreen(
         }
       }
 
-      // 4. Daily Discover Vault
+      // 6. Temuan Harian (Daily Discover)
       if (dailyDiscover?.isNotEmpty() == true) {
         item(key = "daily_discover_title") {
           NavigationTitle(title = "Temuan Harian", modifier = Modifier.animateItem())
@@ -628,10 +567,10 @@ fun HomeScreen(
         }
       }
 
-      // 5. Quick Picks
+      // 7. Pilihan Cepat (Quick Picks)
       if (quickPicks?.isNotEmpty() == true) {
         item(key = "quick_picks_title") {
-          NavigationTitle(title = "Pilihan Akustik Cepat", modifier = Modifier.animateItem())
+          NavigationTitle(title = "Pilihan Cepat", modifier = Modifier.animateItem())
         }
         item(key = "quick_picks_row") {
           LazyRow(
@@ -646,10 +585,10 @@ fun HomeScreen(
         }
       }
 
-      // 6. Forgotten Favorites
+      // 8. Favorit & Arsip (Forgotten Favorites)
       if (forgottenFavorites?.isNotEmpty() == true) {
         item(key = "forgotten_favorites_title") {
-          NavigationTitle(title = "Arsip & Favorit Abadi", modifier = Modifier.animateItem())
+          NavigationTitle(title = "Favorit & Arsip", modifier = Modifier.animateItem())
         }
         item(key = "forgotten_favorites_row") {
           LazyRow(
@@ -664,7 +603,7 @@ fun HomeScreen(
         }
       }
 
-      // 7. Curated InnerTube Sections
+      // 9. Curated InnerTube Sections
       homePage?.sections?.forEachIndexed { index, section ->
         val items = section.items.distinctBy { it.id }
         if (items.isNotEmpty()) {
@@ -685,7 +624,7 @@ fun HomeScreen(
         }
       }
 
-      // 8. Shimmer Loading State
+      // 10. Shimmer Loading State
       if (isLoading && homePage?.sections.isNullOrEmpty()) {
         item(key = "home_shimmer") {
           ShimmerHost(modifier = Modifier.animateItem()) {
@@ -703,6 +642,309 @@ fun HomeScreen(
                 )
               }
             }
+          }
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Interactive Mood Pills row.
+ * Filters YouTube Music home feed dynamically with tactile feedback.
+ */
+@Composable
+private fun MoodPillsRow(
+  availableChips: List<HomePage.Chip>?,
+  selectedChip: HomePage.Chip?,
+  onChipClick: (HomePage.Chip?) -> Unit,
+  modifier: Modifier = Modifier
+) {
+  val palette = LocalSonancePalette.current
+
+  LazyRow(
+    modifier = modifier.fillMaxWidth(),
+    contentPadding = PaddingValues(horizontal = 16.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp)
+  ) {
+    // "Semua" pill (reset / main feed)
+    item(key = "mood_chip_all") {
+      val isSelected = selectedChip == null
+      Box(
+        modifier = Modifier
+          .clip(CircleShape)
+          .background(if (isSelected) palette.accent else palette.card)
+          .border(
+            1.dp,
+            if (isSelected) palette.accent else palette.border,
+            CircleShape
+          )
+          .clickable {
+            onChipClick(null)
+          }
+          .padding(horizontal = 16.dp, vertical = 7.dp),
+        contentAlignment = Alignment.Center
+      ) {
+        Text(
+          text = "Semua",
+          style = MaterialTheme.typography.labelMedium.copy(
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            fontSize = 12.sp
+          ),
+          color = if (isSelected) Color.Black else palette.textHigh
+        )
+      }
+    }
+
+    if (!availableChips.isNullOrEmpty()) {
+      items(availableChips, key = { it.title }) { chip ->
+        val isSelected = chip == selectedChip
+        Box(
+          modifier = Modifier
+            .clip(CircleShape)
+            .background(if (isSelected) palette.accent else palette.card)
+            .border(
+              1.dp,
+              if (isSelected) palette.accent else palette.border,
+              CircleShape
+            )
+            .clickable {
+              onChipClick(chip)
+            }
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+          contentAlignment = Alignment.Center
+        ) {
+          Text(
+            text = chip.title,
+            style = MaterialTheme.typography.labelMedium.copy(
+              fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+              fontSize = 12.sp
+            ),
+            color = if (isSelected) Color.Black else palette.textHigh
+          )
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Speed Dial Grid (2 columns x 3 rows).
+ * Provides fast 1-tap playback for frequently accessed items.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SpeedDialSection(
+  items: List<YTItem>,
+  isPlaying: Boolean,
+  currentMediaId: String?,
+  onItemClick: (YTItem) -> Unit,
+  onItemLongClick: (YTItem) -> Unit,
+  modifier: Modifier = Modifier
+) {
+  val palette = LocalSonancePalette.current
+
+  Column(
+    modifier = modifier
+      .fillMaxWidth()
+      .padding(horizontal = 16.dp),
+    verticalArrangement = Arrangement.spacedBy(8.dp)
+  ) {
+    items.chunked(2).forEach { rowItems ->
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+      ) {
+        rowItems.forEach { item ->
+          val isThisActive = item.id == currentMediaId
+          Box(
+            modifier = Modifier
+              .weight(1f)
+              .height(56.dp)
+              .clip(RoundedCornerShape(8.dp))
+              .background(if (isThisActive) palette.surface else palette.card)
+              .border(
+                1.dp,
+                if (isThisActive) palette.accent.copy(alpha = 0.5f) else palette.border,
+                RoundedCornerShape(8.dp)
+              )
+              .reactiveTouchLoop(accentColor = palette.accent)
+              .combinedClickable(
+                onClick = { onItemClick(item) },
+                onLongClick = { onItemLongClick(item) }
+              )
+          ) {
+            Row(
+              modifier = Modifier.fillMaxSize(),
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                  .data(item.thumbnail?.resize(200, 200))
+                  .crossfade(true)
+                  .build(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                  .size(56.dp)
+                  .clip(RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp))
+              )
+              Spacer(modifier = Modifier.width(10.dp))
+              Text(
+                text = item.title,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                  fontWeight = if (isThisActive) FontWeight.Bold else FontWeight.Medium,
+                  fontSize = 12.sp,
+                  lineHeight = 15.sp
+                ),
+                color = if (isThisActive) palette.accent else palette.textHigh,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                  .weight(1f)
+                  .padding(end = 8.dp)
+              )
+              if (isThisActive) {
+                Box(
+                  modifier = Modifier
+                    .padding(end = 8.dp)
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(palette.accent)
+                )
+              }
+            }
+          }
+        }
+        if (rowItems.size == 1) {
+          Spacer(modifier = Modifier.weight(1f))
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Editorial Spotlight Hero Card.
+ * Clean, tactile featured track recommendation without buzzword telemetry.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun EditorialSpotlightCard(
+  song: SongItem,
+  isPlaying: Boolean,
+  isCurrentTrack: Boolean,
+  onPlayClick: () -> Unit,
+  onLongClick: () -> Unit,
+  modifier: Modifier = Modifier
+) {
+  val palette = LocalSonancePalette.current
+
+  Card(
+    modifier = modifier
+      .fillMaxWidth()
+      .padding(horizontal = 16.dp)
+      .clip(SonanceShapes.Card)
+      .border(1.dp, palette.border, SonanceShapes.Card)
+      .reactiveTouchLoop(accentColor = palette.accent)
+      .combinedClickable(
+        onClick = onPlayClick,
+        onLongClick = onLongClick
+      ),
+    shape = SonanceShapes.Card,
+    colors = CardDefaults.cardColors(containerColor = palette.card),
+    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+  ) {
+    Box(
+      modifier = Modifier
+        .fillMaxWidth()
+        .height(190.dp)
+    ) {
+      AsyncImage(
+        model = ImageRequest.Builder(LocalContext.current)
+          .data(song.thumbnail?.resize(1200, 1200))
+          .crossfade(true)
+          .build(),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxSize()
+      )
+
+      Box(
+        modifier = Modifier
+          .fillMaxSize()
+          .background(
+            Brush.verticalGradient(
+              colors = listOf(
+                Color.Black.copy(alpha = 0.25f),
+                Color.Black.copy(alpha = 0.5f),
+                palette.background.copy(alpha = 0.94f)
+              )
+            )
+          )
+      )
+
+      Column(
+        modifier = Modifier
+          .fillMaxSize()
+          .padding(16.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+      ) {
+        Box(
+          modifier = Modifier
+            .clip(SonanceShapes.Tag)
+            .background(Color.Black.copy(alpha = 0.55f))
+            .border(1.dp, Color.White.copy(alpha = 0.2f), SonanceShapes.Tag)
+            .padding(horizontal = 9.dp, vertical = 4.dp)
+        ) {
+          Text(
+            text = "REKOMENDASI HARI INI",
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White.copy(alpha = 0.9f),
+            letterSpacing = 0.5.sp
+          )
+        }
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.Bottom,
+          horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+          Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(
+              text = song.title,
+              style = MaterialTheme.typography.titleMedium,
+              fontWeight = FontWeight.Bold,
+              color = Color.White,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+              text = song.artists.joinToString(", ") { it.name },
+              style = MaterialTheme.typography.bodyMedium,
+              color = Color.White.copy(alpha = 0.8f),
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
+            )
+          }
+
+          Box(
+            modifier = Modifier
+              .size(46.dp)
+              .clip(CircleShape)
+              .background(palette.accent),
+            contentAlignment = Alignment.Center
+          ) {
+            Icon(
+              painter = painterResource(
+                if (isPlaying && isCurrentTrack) R.drawable.pause else R.drawable.play
+              ),
+              contentDescription = "Putar",
+              tint = Color.Black,
+              modifier = Modifier.size(22.dp)
+            )
           }
         }
       }
