@@ -211,7 +211,7 @@ fun SonancePlayerMenuSheet(
     // Section 1: Equalizer & DSP Studio Feature Card (with animated visualizer)
     SonanceDspFeatureCard(
       onClick = {
-        navController.navigate("settings/audio") { launchSingleTop = true }
+        navController.navigate("settings/equalizer") { launchSingleTop = true }
         playerBottomSheetState.collapseSoft()
         onDismiss()
       }
@@ -302,7 +302,7 @@ fun SonancePlayerMenuSheet(
           if (onShowSleepTimer != null) {
             onShowSleepTimer()
           } else {
-            navController.navigate("settings/audio") { launchSingleTop = true }
+            navController.navigate("settings/player") { launchSingleTop = true }
           }
           onDismiss()
         }

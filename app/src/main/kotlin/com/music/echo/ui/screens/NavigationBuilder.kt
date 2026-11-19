@@ -537,6 +537,7 @@ fun NavGraphBuilder.navigationBuilder(
   }
 
   composable("settings/equalizer") { AxionEqScreen(onBackClick = { navController.navigateUp() }) }
+  composable("settings/audio") { AxionEqScreen(onBackClick = { navController.navigateUp() }) }
 
   composable(
     route = "settings/privacy?highlightKey={highlightKey}",
