@@ -193,15 +193,15 @@ private fun SonanceThemeCard(
     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
   ) {
     Box(modifier = Modifier.fillMaxWidth()) {
-      // Subtle thematic line art watermark on the right side
+      // Rich thematic line art watermark spreading gracefully across the card background
       ThematicBackgroundWatermark(
         themeId = themeId,
         strokeColor = palette.accent,
         alpha = if (palette.isDark) 0.22f else 0.16f,
-        strokeWidth = 1.8.dp,
+        strokeWidth = 1.6.dp,
         modifier = Modifier
           .align(Alignment.CenterEnd)
-          .size(width = 160.dp, height = 120.dp)
+          .size(width = 210.dp, height = 135.dp)
       )
 
       Column(
