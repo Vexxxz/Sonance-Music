@@ -45,8 +45,10 @@ search_wyw.json
 backups/
 michie_assets/
 .superpowers/
+.codegraph/
 .codegraph-server.lock
 *.lock
 *_AUDIT.md
+screen_*.png
 SONANCE_MEMORIES.md
 

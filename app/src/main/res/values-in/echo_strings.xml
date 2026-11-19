@@ -626,4 +626,22 @@
     <string name="enable">Aktifkan</string>
     <string name="prevent_duplicate_tracks_in_queue">Cegah lagu yang sama di antrean</string>
     <string name="prevent_duplicate_tracks_in_queue_desc">Saat menambahkan lagu ke antrean, hapus kemunculannya sebelumnya jika lagu tersebut sudah ada dalam antrean</string>
+
+    <!-- App Icon Settings Strings -->
+    <string name="app_icon_settings_title">Ikon Aplikasi</string>
+    <string name="app_icon_settings_subtitle">Pilih tampilan ikon Sonance untuk layar utama HP kamu</string>
+    <string name="app_icon_active_badge">Aktif</string>
+    <string name="app_icon_applied_message">Ikon aplikasi diubah ke %s. Perubahan mungkin butuh beberapa detik di peluncur HP kamu.</string>
+    <string name="app_icon_obsidian_sakura">Obsidian Sakura</string>
+    <string name="app_icon_obsidian_sakura_desc">Hitam pekat klasik dengan aksen rose crimson</string>
+    <string name="app_icon_cyber_aurora">Cyber Aurora</string>
+    <string name="app_icon_cyber_aurora_desc">Gradasi spektrum neon cerah berlatar gelap</string>
+    <string name="app_icon_velvet_amethyst">Velvet Amethyst</string>
+    <string name="app_icon_velvet_amethyst_desc">Gradasi violet elektrik ke neon magenta</string>
+    <string name="app_icon_sunset_horizon">Sunset Horizon</string>
+    <string name="app_icon_sunset_horizon_desc">Gradasi penuh merah temaram senja yang kontras</string>
+    <string name="app_icon_oceanic_pulse">Oceanic Pulse</string>
+    <string name="app_icon_oceanic_pulse_desc">Gradasi navy ke cyan elektrik yang segar</string>
+    <string name="app_icon_studio_ceramic">Studio Ceramic</string>
+    <string name="app_icon_studio_ceramic_desc">Putih keramik minimalis dengan bar arang</string>
 </resources>
