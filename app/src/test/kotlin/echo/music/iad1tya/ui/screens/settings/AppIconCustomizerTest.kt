@@ -3,12 +3,10 @@ package echo.music.iad1tya.ui.screens.settings
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
-import android.graphics.BitmapFactory
 import echo.music.iad1tya.utils.AppIconType
 import echo.music.iad1tya.utils.IconUtils
 import java.io.File
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,14 +20,21 @@ import org.robolectric.annotation.Config
 class AppIconCustomizerTest {
 
   @Test
-  fun testManifestDeclaresAllMichieActivityAliases() {
+  fun testManifestDeclaresAllMatrixActivityAliases() {
     val manifestFile = File("src/main/AndroidManifest.xml")
     assertTrue("AndroidManifest.xml must exist", manifestFile.exists())
     val content = manifestFile.readText()
 
-    for (i in 1..8) {
-      val aliasName = ".MainActivityMichie$i"
-      val iconRes = "@mipmap/ic_michie_$i"
+    val aliases = listOf(
+      ".MainActivityAlias" to "@mipmap/ic_launcher",
+      ".MainActivityMatrixAurora" to "@mipmap/ic_matrix_aurora",
+      ".MainActivityMatrixAmethyst" to "@mipmap/ic_matrix_amethyst",
+      ".MainActivityMatrixSunset" to "@mipmap/ic_matrix_sunset",
+      ".MainActivityMatrixOceanic" to "@mipmap/ic_matrix_oceanic",
+      ".MainActivityMatrixCeramic" to "@mipmap/ic_matrix_ceramic"
+    )
+
+    for ((aliasName, iconRes) in aliases) {
       assertTrue("Manifest must declare $aliasName", content.contains("android:name=\"$aliasName\""))
       assertTrue("Alias $aliasName must use icon $iconRes", content.contains("android:icon=\"$iconRes\""))
       assertTrue("Alias $aliasName must target .MainActivity", content.contains("android:targetActivity=\".MainActivity\""))
@@ -37,7 +42,7 @@ class AppIconCustomizerTest {
   }
 
   @Test
-  fun testDefaultAliasEnabledAndMichieAliasesDisabledByDefault() {
+  fun testDefaultAliasEnabledAndMatrixAliasesDisabledByDefault() {
     val manifestFile = File("src/main/AndroidManifest.xml")
     val content = manifestFile.readText().replace("\r\n", "\n")
 
@@ -45,11 +50,18 @@ class AppIconCustomizerTest {
       .substringBefore("</activity-alias>")
     assertTrue("Default alias must be enabled in manifest", defaultBlock.contains("android:enabled=\"true\""))
 
-    // Michie aliases must be disabled by default so only one icon is initially active
-    for (i in 1..8) {
-      val aliasBlock = content.substringAfter("android:name=\".MainActivityMichie$i\"")
+    val matrixAliases = listOf(
+      ".MainActivityMatrixAurora",
+      ".MainActivityMatrixAmethyst",
+      ".MainActivityMatrixSunset",
+      ".MainActivityMatrixOceanic",
+      ".MainActivityMatrixCeramic"
+    )
+
+    for (aliasName in matrixAliases) {
+      val aliasBlock = content.substringAfter("android:name=\"$aliasName\"")
         .substringBefore("</activity-alias>")
-      assertTrue("Michie $i must be disabled by default in manifest", aliasBlock.contains("android:enabled=\"false\""))
+      assertTrue("$aliasName must be disabled by default in manifest", aliasBlock.contains("android:enabled=\"false\""))
     }
   }
 
@@ -66,13 +78,26 @@ class AppIconCustomizerTest {
       "echo.music.iad1tya.MainActivityAlias",
       IconUtils.iconComponentMap[AppIconType.DEFAULT]
     )
-    for (i in 1..8) {
-      val michieType = AppIconType.valueOf("MICHIE_$i")
-      assertEquals(
-        "echo.music.iad1tya.MainActivityMichie$i",
-        IconUtils.iconComponentMap[michieType]
-      )
-    }
+    assertEquals(
+      "echo.music.iad1tya.MainActivityMatrixAurora",
+      IconUtils.iconComponentMap[AppIconType.CYBER_AURORA]
+    )
+    assertEquals(
+      "echo.music.iad1tya.MainActivityMatrixAmethyst",
+      IconUtils.iconComponentMap[AppIconType.VELVET_AMETHYST]
+    )
+    assertEquals(
+      "echo.music.iad1tya.MainActivityMatrixSunset",
+      IconUtils.iconComponentMap[AppIconType.SUNSET_HORIZON]
+    )
+    assertEquals(
+      "echo.music.iad1tya.MainActivityMatrixOceanic",
+      IconUtils.iconComponentMap[AppIconType.OCEANIC_PULSE]
+    )
+    assertEquals(
+      "echo.music.iad1tya.MainActivityMatrixCeramic",
+      IconUtils.iconComponentMap[AppIconType.STUDIO_CERAMIC]
+    )
   }
 
   @Test
@@ -80,14 +105,14 @@ class AppIconCustomizerTest {
     val context: Context = RuntimeEnvironment.getApplication()
     val pm = context.packageManager
 
-    // Test 1: Set to MICHIE_1
-    IconUtils.setIcon(context, AppIconType.MICHIE_1)
-    val michie1Comp = ComponentName(context, "echo.music.iad1tya.MainActivityMichie1")
+    // Test 1: Set to CYBER_AURORA
+    IconUtils.setIcon(context, AppIconType.CYBER_AURORA)
+    val auroraComp = ComponentName(context, "echo.music.iad1tya.MainActivityMatrixAurora")
     val defaultComp = ComponentName(context, "echo.music.iad1tya.MainActivityAlias")
 
     assertEquals(
       PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-      pm.getComponentEnabledSetting(michie1Comp)
+      pm.getComponentEnabledSetting(auroraComp)
     )
     assertEquals(
       PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
@@ -102,24 +127,7 @@ class AppIconCustomizerTest {
     )
     assertEquals(
       PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-      pm.getComponentEnabledSetting(michie1Comp)
+      pm.getComponentEnabledSetting(auroraComp)
     )
-  }
-
-  @Test
-  fun testMichieAssetsAreValid512x512Images() {
-    for (i in 1..8) {
-      val drawableFile = File("src/main/res/drawable/ic_michie_$i.png")
-      val mipmapFile = File("src/main/res/mipmap-xxxhdpi/ic_michie_$i.png")
-
-      // Deduplication verification: canonical launcher assets live in mipmap-xxxhdpi, duplicate drawable copies removed
-      assertFalse("Drawable ic_michie_$i.png should be deduplicated", drawableFile.exists())
-      assertTrue("Mipmap ic_michie_$i.png must exist", mipmapFile.exists())
-
-      val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-      BitmapFactory.decodeFile(mipmapFile.absolutePath, options)
-      assertEquals("Width of ic_michie_$i must be 512", 512, options.outWidth)
-      assertEquals("Height of ic_michie_$i must be 512", 512, options.outHeight)
-    }
   }
 }

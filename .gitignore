@@ -45,7 +45,6 @@ PixelMusic-main/
 *.zip
 search_wyw.json
 backups/
-michie_assets/
 .superpowers/
 .codegraph/
 .codegraph-server.lock

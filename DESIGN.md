@@ -298,7 +298,7 @@ In Phase 4, Sonance adopts the **Unified Floating Navigation Dock** (`SonanceDoc
 ```
 
 ### Preserved Settings Domains (Identical to Existing Codebase):
-1. **Appearance & Theme**: Dark Mode, Pure Black, Theme Palette, Accent Color, Custom Fonts, App Icons (including all 8 Michie presets).
+1. **Appearance & Theme**: Dark Mode, Pure Black, Theme Palette, Accent Color, Custom Fonts, App Icons (including all Frequency Matrix presets).
 2. **Audio & Playback**: Audio Quality preferences, Loudness normalization, Equalizer / DSP hooks, Bit-perfect playback options, Skip silence, Audio focus behavior.
 3. **Player & UI Customization**: Thumbnail corner radius, Hide player slider, Seek buttons toggle, Lyrics preferences, Swipe lyrics toggle, Mini Player background style.
 4. **Downloads & Storage**: Download cache limits, Storage location, Auto-download over Wi-Fi, Clear cache utility.
@@ -381,7 +381,7 @@ Android 10+ devices use system predictive back gestures (horizontal inward swipe
 - [x] **Firebase & Google Services**: Configurations remain untouched.
 - [x] **Audio Engine**: Media3 ExoPlayer, custom audio sinks, and DSP remain unaltered.
 - [x] **Database Integrity**: Room Database (v49) schema and migrations are preserved.
-- [x] **Custom Icons**: All 8 Michie activity aliases in `AndroidManifest.xml` are preserved.
+- [x] **Custom Icons**: Frequency Matrix activity aliases in `AndroidManifest.xml` are active.
 - [x] **Settings**: 100% preserved in contents, categories, options, and logic.
 - [x] **Execution Bounds**: Zero APK build tasks run; zero source code modified during Phase 2.
 
