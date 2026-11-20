@@ -275,14 +275,21 @@ class DiscordRPC(
     val button1Label =
       context.dataStore[DiscordActivityButton1LabelKey] ?: "Listen on YouTube Music"
     val button1Enabled = context.dataStore[DiscordActivityButton1EnabledKey] ?: true
-    val button2Label = context.dataStore[DiscordActivityButton2LabelKey] ?: "Go to Echo Music"
+    val rawButton2Label = context.dataStore[DiscordActivityButton2LabelKey] ?: "Go to Sonance"
+    val button2Label = if (rawButton2Label == "Go to Echo Music") "Go to Sonance" else rawButton2Label
     val button2Enabled = context.dataStore[DiscordActivityButton2EnabledKey] ?: true
     val button1UrlSource = context.dataStore[DiscordActivityButton1UrlSourceKey] ?: "songurl"
     val button1CustomUrl = context.dataStore[DiscordActivityButton1CustomUrlKey] ?: ""
     val button2UrlSource = context.dataStore[DiscordActivityButton2UrlSourceKey] ?: "custom"
-    val button2CustomUrl =
+    val rawButton2Url =
       context.dataStore[DiscordActivityButton2CustomUrlKey]
-        ?: "https://github.com/EchoMusicApp/Echo-Music"
+        ?: "https://github.com/Vexxxz/Sonance"
+    val button2CustomUrl =
+      if (rawButton2Url.contains("EchoMusicApp", ignoreCase = true) || rawButton2Url.contains("echomusic.fun", ignoreCase = true)) {
+        "https://github.com/Vexxxz/Sonance"
+      } else {
+        rawButton2Url
+      }
 
     return buildList {
         if (button1Enabled) {

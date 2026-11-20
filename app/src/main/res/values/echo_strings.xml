@@ -900,9 +900,12 @@
     <string name="discord_rpc_preview">Rich Presence Preview</string>
     <string name="discord_presence">Presence</string>
     <string name="discord_connect_description">Sign in with Discord to share what you\'re listening to</string>
-    <string name="discord_playing_echomusic">Playing echomusic</string>
-    <string name="discord_watching_echomusic">Watching echomusic</string>
-    <string name="discord_competing_echomusic">Competing in echomusic</string>
+    <string name="discord_playing_echomusic">Playing Sonance</string>
+    <string name="discord_watching_echomusic">Watching Sonance</string>
+    <string name="discord_competing_echomusic">Competing in Sonance</string>
+    <string name="discord_playing_Sonance">Playing Sonance</string>
+    <string name="discord_watching_Sonance">Watching Sonance</string>
+    <string name="discord_competing_Sonance">Competing in Sonance</string>
     <string name="discord_activity_name">Activity name</string>
     <string name="discord_activity_name_description">Custom name for the activity (leave empty for default)</string>
     <string name="discord_advanced_mode">Advanced mode</string>
