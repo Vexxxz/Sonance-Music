@@ -303,7 +303,7 @@ fun UpdateSettings(
               color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-              text = "Versi ${BuildConfig.VERSION_NAME} (${if (BuildConfig.DEBUG) "Debug" else BuildConfig.ARCHITECTURE.uppercase()})",
+              text = "Versi ${BuildConfig.VERSION_NAME} Beta (${if (BuildConfig.DEBUG) "Debug" else BuildConfig.ARCHITECTURE.uppercase()})",
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

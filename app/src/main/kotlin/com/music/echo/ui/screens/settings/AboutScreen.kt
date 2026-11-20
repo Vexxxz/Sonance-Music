@@ -241,7 +241,7 @@ fun AboutScreen(
             border = BorderStroke(0.5.dp, palette.accent.copy(alpha = 0.35f))
           ) {
             Text(
-              text = "v${BuildConfig.VERSION_NAME}",
+              text = "v${BuildConfig.VERSION_NAME} Beta",
               style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = FontFamily.Monospace,

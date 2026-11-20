@@ -396,15 +396,38 @@ fun HomeScreen(
               color = palette.textMedium
             )
             Spacer(modifier = Modifier.height(2.dp))
-            Text(
-              text = "Sonance",
-              style = MaterialTheme.typography.headlineSmall.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 26.sp,
-                letterSpacing = (-0.5).sp
-              ),
-              color = palette.textHigh
-            )
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              Text(
+                text = "Sonance",
+                style = MaterialTheme.typography.headlineSmall.copy(
+                  fontWeight = FontWeight.Bold,
+                  fontSize = 26.sp,
+                  letterSpacing = (-0.5).sp
+                ),
+                color = palette.textHigh
+              )
+
+              Box(
+                modifier = Modifier
+                  .clip(RoundedCornerShape(6.dp))
+                  .background(palette.accent.copy(alpha = 0.12f))
+                  .border(0.75.dp, palette.accent.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                  .padding(horizontal = 6.dp, vertical = 2.5.dp)
+              ) {
+                Text(
+                  text = "BETA",
+                  style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 9.5.sp,
+                    letterSpacing = 1.2.sp
+                  ),
+                  color = palette.accent
+                )
+              }
+            }
           }
 
           IconButton(
