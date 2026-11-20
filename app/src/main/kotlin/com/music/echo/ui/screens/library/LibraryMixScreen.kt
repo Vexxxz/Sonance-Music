@@ -25,7 +25,11 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -48,10 +52,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
@@ -61,6 +67,7 @@ import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.AlbumViewTypeKey
+import echo.music.iad1tya.constants.ThumbnailCornerRadius
 import echo.music.iad1tya.constants.CONTENT_TYPE_HEADER
 import echo.music.iad1tya.constants.CONTENT_TYPE_PLAYLIST
 import echo.music.iad1tya.constants.GridItemSize
@@ -636,39 +643,59 @@ private fun LibraryPlaylistsPreviewSection(
           key = { "playlist_preview_${it.id}" },
           contentType = { CONTENT_TYPE_PLAYLIST },
         ) { item ->
-          Box(
-            modifier =
-              Modifier
-                .size(96.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-                .semantics { contentDescription = item.playlist.name }
-                .combinedClickable(
-                  onClick = { navController.navigate("local_playlist/${item.id}") },
-                  onLongClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    menuState.show {
-                      PlaylistMenu(
-                        playlist = item,
-                        coroutineScope = coroutineScope,
-                        onDismiss = menuState::dismiss,
-                      )
-                    }
-                  },
-                ),
+          Column(
+            modifier = Modifier
+              .width(112.dp)
+              .combinedClickable(
+                onClick = { navController.navigate("local_playlist/${item.id}") },
+                onLongClick = {
+                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                  menuState.show {
+                    PlaylistMenu(
+                      playlist = item,
+                      coroutineScope = coroutineScope,
+                      onDismiss = menuState::dismiss,
+                    )
+                  }
+                },
+              )
+              .semantics { contentDescription = item.playlist.name }
           ) {
-            PlaylistThumbnail(
-              thumbnails = item.thumbnails,
-              size = 96.dp,
-              placeHolder = {
-                Icon(
-                  painter = painterResource(R.drawable.ic_launcher_nobg),
-                  contentDescription = null,
-                  tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                  modifier = Modifier.size(44.dp),
-                )
-              },
-              shape = CircleShape,
+            Box(
+              modifier = Modifier
+                .size(112.dp)
+                .clip(RoundedCornerShape(ThumbnailCornerRadius))
+                .background(MaterialTheme.colorScheme.surfaceContainer),
+            ) {
+              PlaylistThumbnail(
+                thumbnails = item.thumbnails,
+                size = 112.dp,
+                placeHolder = {
+                  Icon(
+                    painter = painterResource(R.drawable.ic_launcher_nobg),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    modifier = Modifier.size(44.dp),
+                  )
+                },
+                shape = RoundedCornerShape(ThumbnailCornerRadius),
+              )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+              text = item.playlist.name,
+              style = MaterialTheme.typography.bodyMedium,
+              fontWeight = FontWeight.SemiBold,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+              text = pluralStringResource(R.plurals.n_song, item.songCount, item.songCount),
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
             )
           }
         }
@@ -679,57 +706,81 @@ private fun LibraryPlaylistsPreviewSection(
           contentType = { CONTENT_TYPE_PLAYLIST },
         ) { spItem ->
           val coverUrl = remember(spItem) { SpotifyMapper.getPlaylistThumbnail(spItem) }
-          Box(
+          val songCount = spItem.tracks?.total ?: 0
+          Column(
             modifier = Modifier
-              .size(96.dp)
-              .clip(CircleShape)
-              .background(palette.card)
-              .semantics { contentDescription = spItem.name }
+              .width(112.dp)
               .clickable {
                 val titleEnc = Uri.encode(spItem.name)
                 val coverEnc = Uri.encode(coverUrl.orEmpty())
                 navController.navigate("spotify_playlist/${spItem.id}?title=$titleEnc&cover=$coverEnc")
-              },
+              }
+              .semantics { contentDescription = spItem.name }
           ) {
-            if (coverUrl != null) {
-              AsyncImage(
-                model = coverUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().clip(CircleShape)
-              )
-            } else {
-              Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-              ) {
-                Icon(
-                  painter = painterResource(R.drawable.queue_music),
-                  contentDescription = null,
-                  tint = palette.textMedium,
-                  modifier = Modifier.size(36.dp)
-                )
-              }
-            }
-
-            Surface(
-              shape = CircleShape,
-              color = Color(0xFF1DB954),
+            Box(
               modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(4.dp)
-                .size(22.dp),
-              shadowElevation = 2.dp
+                .size(112.dp)
+                .clip(RoundedCornerShape(ThumbnailCornerRadius))
+                .background(palette.card),
             ) {
-              Box(contentAlignment = Alignment.Center) {
-                Icon(
-                  painter = painterResource(R.drawable.ic_spotify),
-                  contentDescription = "Spotify",
-                  tint = Color.White,
-                  modifier = Modifier.size(12.dp)
+              if (coverUrl != null) {
+                AsyncImage(
+                  model = coverUrl,
+                  contentDescription = null,
+                  contentScale = ContentScale.Crop,
+                  modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(ThumbnailCornerRadius))
                 )
+              } else {
+                Box(
+                  modifier = Modifier.fillMaxSize(),
+                  contentAlignment = Alignment.Center
+                ) {
+                  Icon(
+                    painter = painterResource(R.drawable.queue_music),
+                    contentDescription = null,
+                    tint = palette.textMedium,
+                    modifier = Modifier.size(36.dp)
+                  )
+                }
+              }
+
+              Surface(
+                shape = CircleShape,
+                color = Color(0xFF1DB954),
+                modifier = Modifier
+                  .align(Alignment.BottomEnd)
+                  .padding(6.dp)
+                  .size(20.dp),
+                shadowElevation = 2.dp
+              ) {
+                Box(contentAlignment = Alignment.Center) {
+                  Icon(
+                    painter = painterResource(R.drawable.ic_spotify),
+                    contentDescription = "Spotify",
+                    tint = Color.White,
+                    modifier = Modifier.size(12.dp)
+                  )
+                }
               }
             }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+              text = spItem.name,
+              style = MaterialTheme.typography.bodyMedium,
+              fontWeight = FontWeight.SemiBold,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+              text = pluralStringResource(R.plurals.n_song, songCount, songCount),
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
           }
         }
       }
