@@ -204,9 +204,8 @@ fun SettingsScreen(
       if (searchQuery.isNotBlank()) {
         val subSettings = getAllSearchableSettings()
         val matched = subSettings.filter {
-          !it.route.startsWith("settings/update") &&
-            (it.title.lowercase().contains(searchLower) ||
-              (it.description?.lowercase()?.contains(searchLower) == true))
+          it.title.lowercase().contains(searchLower) ||
+            (it.description?.lowercase()?.contains(searchLower) == true)
         }
 
         if (matched.isEmpty()) {
@@ -445,6 +444,13 @@ fun SettingsScreen(
         // 5. Sistem & Info
         SonanceSectionHeader(title = "Sistem & Info")
         SonanceCard {
+          SonanceNavRow(
+            icon = painterResource(R.drawable.update),
+            title = stringResource(R.string.system_update),
+            subtitle = stringResource(R.string.setting_desc_update),
+            onClick = { navController.navigate("settings/update") }
+          )
+          SonanceDivider()
           SonanceNavRow(
             icon = painterResource(R.drawable.security),
             title = stringResource(R.string.privacy),

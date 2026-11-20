@@ -238,7 +238,10 @@ fun AboutScreen(
           Surface(
             shape = RoundedCornerShape(8.dp),
             color = palette.accent.copy(alpha = 0.12f),
-            border = BorderStroke(0.5.dp, palette.accent.copy(alpha = 0.35f))
+            border = BorderStroke(0.5.dp, palette.accent.copy(alpha = 0.35f)),
+            modifier = Modifier
+              .clip(RoundedCornerShape(8.dp))
+              .clickable { navController.navigate("settings/update") }
           ) {
             Text(
               text = "v${BuildConfig.VERSION_NAME} Beta",

@@ -1942,6 +1942,13 @@ class MainActivity : ComponentActivity() {
   }
 
   private fun handleDeepLinkIntent(intent: Intent, navController: NavHostController) {
+    val targetRoute = intent.getStringExtra("navigate_to")
+    if (targetRoute == "settings/update") {
+      intent.removeExtra("navigate_to")
+      navController.navigate("settings/update")
+      return
+    }
+
     var uri = intent.data
     if (uri == null) {
       val extraText = intent.extras?.getString(Intent.EXTRA_TEXT)
@@ -1965,6 +1972,11 @@ class MainActivity : ComponentActivity() {
     intent.data = null
     intent.removeExtra(Intent.EXTRA_TEXT)
     val coroutineScope = lifecycle.coroutineScope
+
+    if (scheme == "echomusic" && (uri.host?.equals("update", ignoreCase = true) == true || uri.pathSegments.any { it.equals("update", ignoreCase = true) })) {
+      navController.navigate("settings/update")
+      return
+    }
 
     val listenCode =
       uri.getQueryParameter("code")
