@@ -657,6 +657,166 @@ fun isNewerVersion(latestVersion: String, currentVersion: String): Boolean {
   return false
 }
 
+private data class ReleaseCandidate(
+  val tagName: String,
+  val changelogList: List<ChangelogSection>,
+  val apkSizeInMB: String,
+  val formattedReleaseDate: String,
+  val description: String?,
+  val imageUrl: String?,
+  val apkDownloadUrl: String
+)
+
+private fun isDifferentVersion(target: String, current: String): Boolean {
+  val targetClean = target.removePrefix("b").removePrefix("v").trim()
+  val currentClean = current.removePrefix("b").removePrefix("v").trim()
+  return targetClean.isNotEmpty() && targetClean != currentClean
+}
+
+private fun fetchWebReleaseCandidate(context: Context): ReleaseCandidate? {
+  return try {
+    val conn = (URL("https://sonance-web.vercel.app/latest.json").openConnection() as java.net.HttpURLConnection).apply {
+      connectTimeout = 6000
+      readTimeout = 6000
+      setRequestProperty("User-Agent", "Sonance-Android/${BuildConfig.VERSION_NAME}")
+    }
+    if (conn.responseCode != 200) return null
+    val json = conn.inputStream.bufferedReader().use { it.readText() }
+    val obj = JSONObject(json)
+    val tagName = obj.optString("tag_name", obj.optString("version", ""))
+    val apkUrl = obj.optString("download_url", obj.optString("apk_url", ""))
+    if (tagName.isBlank() || apkUrl.isBlank()) return null
+
+    val apkSize = obj.optString("apk_size", "76.4 MB")
+    val pubDate = obj.optString("published_at", "")
+    val formattedDate = if (pubDate.isNotEmpty()) formatGitHubDate(pubDate) else ""
+    val description = obj.optString("description").takeIf { it.isNotEmpty() }
+    val imageUrl = obj.optString("image_url").takeIf { it.isNotEmpty() }
+
+    val changelogList = mutableListOf<ChangelogSection>()
+    val changelogArray = obj.optJSONArray("changelog")
+    if (changelogArray != null) {
+      for (i in 0 until changelogArray.length()) {
+        val sec = changelogArray.getJSONObject(i)
+        val title = sec.getString("title")
+        val itemsArray = sec.getJSONArray("items")
+        val items = mutableListOf<String>()
+        for (j in 0 until itemsArray.length()) {
+          items.add(itemsArray.getString(j))
+        }
+        changelogList.add(ChangelogSection(title, items))
+      }
+    } else {
+      val body = obj.optString("body", "")
+      if (body.isNotEmpty()) {
+        val (desc, sections) = parseMarkdownToSections(body)
+        changelogList.addAll(sections)
+      }
+    }
+
+    ReleaseCandidate(
+      tagName = tagName,
+      changelogList = changelogList,
+      apkSizeInMB = apkSize,
+      formattedReleaseDate = formattedDate,
+      description = description,
+      imageUrl = imageUrl,
+      apkDownloadUrl = apkUrl
+    )
+  } catch (e: Exception) {
+    Log.w("UpdateCheck", "Web release manifest fetch failed: ${e.message}")
+    null
+  }
+}
+
+private fun fetchGitHubReleaseCandidate(context: Context): ReleaseCandidate? {
+  return try {
+    val conn = (URL("https://api.github.com/repos/Vexxxz/Sonance/releases/latest").openConnection() as java.net.HttpURLConnection).apply {
+      connectTimeout = 7000
+      readTimeout = 7000
+      setRequestProperty("User-Agent", "Sonance-Android/${BuildConfig.VERSION_NAME}")
+      setRequestProperty("Accept", "application/vnd.github.v3+json")
+    }
+    if (conn.responseCode != 200) return null
+    val json = conn.inputStream.bufferedReader().use { it.readText() }
+    val targetRelease = JSONObject(json)
+    val tagWithPrefix = targetRelease.getString("tag_name")
+
+    val changelogList = mutableListOf<ChangelogSection>()
+    var description: String? = null
+    var imageUrl: String? = null
+
+    try {
+      val changelogConn = (URL("https://github.com/Vexxxz/Sonance/releases/download/$tagWithPrefix/changelog.json").openConnection() as java.net.HttpURLConnection).apply {
+        connectTimeout = 5000
+        readTimeout = 5000
+      }
+      if (changelogConn.responseCode == 200) {
+        val changelogJson = changelogConn.inputStream.bufferedReader().use { it.readText() }
+        val changelogData = JSONObject(changelogJson)
+        description = changelogData.optString("description").takeIf { it.isNotEmpty() }
+        imageUrl = changelogData.optString("image").takeIf { it.isNotEmpty() }
+        val changelogArray = changelogData.getJSONArray("changelog")
+        for (j in 0 until changelogArray.length()) {
+          val sectionObj = changelogArray.getJSONObject(j)
+          val title = sectionObj.getString("title")
+          val itemsArray = sectionObj.getJSONArray("items")
+          val itemsList = mutableListOf<String>()
+          for (k in 0 until itemsArray.length()) {
+            itemsList.add(itemsArray.getString(k))
+          }
+          changelogList.add(ChangelogSection(title, itemsList))
+        }
+      } else {
+        throw Exception("changelog.json not found on GitHub release")
+      }
+    } catch (_: Exception) {
+      var body = targetRelease.optString("body", context.getString(R.string.no_changelog_available))
+      val imageRegex = Regex("!\\[(.*?)\\]\\((.*?)\\)")
+      val match = imageRegex.find(body)
+      if (match != null) {
+        imageUrl = match.groupValues[2]
+        body = body.replace(match.value, "").trim()
+      }
+      val (parsedDesc, parsedSections) = parseMarkdownToSections(body)
+      description = parsedDesc ?: body.takeIf { parsedSections.isEmpty() }
+      changelogList.addAll(parsedSections)
+    }
+
+    val publishedAt = targetRelease.optString("published_at", "")
+    val formattedReleaseDate = if (publishedAt.isNotEmpty()) formatGitHubDate(publishedAt) else ""
+    val assets = targetRelease.optJSONArray("assets") ?: JSONArray()
+
+    var apkSizeInMB = ""
+    var apkDownloadUrl = ""
+    for (j in 0 until assets.length()) {
+      val asset = assets.getJSONObject(j)
+      val assetName = asset.getString("name")
+      if (assetName.endsWith(".apk", ignoreCase = true) && !assetName.lowercase().contains("debug")) {
+        val apkSizeInBytes = asset.getLong("size")
+        apkSizeInMB = String.format("%.1f", apkSizeInBytes / (1024.0 * 1024.0))
+        apkDownloadUrl = asset.getString("browser_download_url")
+        break
+      }
+    }
+
+    if (apkDownloadUrl.isEmpty()) return null
+
+    ReleaseCandidate(
+      tagName = tagWithPrefix,
+      changelogList = changelogList,
+      apkSizeInMB = apkSizeInMB,
+      formattedReleaseDate = formattedReleaseDate,
+      description = description,
+      imageUrl = imageUrl,
+      apkDownloadUrl = apkDownloadUrl
+    )
+  } catch (e: Exception) {
+    Log.w("UpdateCheck", "GitHub release fetch failed: ${e.message}")
+    null
+  }
+}
+
 suspend fun checkForUpdate(
   context: Context,
   onSuccess:
@@ -674,99 +834,46 @@ suspend fun checkForUpdate(
 ) {
   withContext(Dispatchers.IO) {
     try {
-      val url = URL("https://api.github.com/repos/Vexxxz/Sonance/releases/latest")
-      val json = url.openStream().bufferedReader().use { it.readText() }
-      val targetRelease = JSONObject(json)
-
       val currentVersion = BuildConfig.VERSION_NAME
-      val targetTagName = targetRelease.getString("tag_name")
-      val currentClean = currentVersion.removePrefix("b").removePrefix("v").trim()
-      val targetClean = targetTagName.removePrefix("b").removePrefix("v").trim()
-      val shouldShow = currentClean != targetClean
 
-      if (shouldShow) {
-        val tagWithPrefix = targetRelease.getString("tag_name")
-        val displayTag = tagWithPrefix
+      // 1. Ambil rilis dari Web Manifest (Vercel CDN)
+      val webCandidate = fetchWebReleaseCandidate(context)
 
-        val changelogList = mutableListOf<ChangelogSection>()
-        var description: String? = null
-        var imageUrl: String? = null
-        try {
-          val changelogUrl =
-            URL(
-              "https://github.com/Vexxxz/Sonance/releases/download/$tagWithPrefix/changelog.json"
-            )
-          val changelogJson = changelogUrl.openStream().bufferedReader().use { it.readText() }
-          val changelogData = JSONObject(changelogJson)
+      // 2. Ambil rilis dari GitHub Releases API
+      val ghCandidate = fetchGitHubReleaseCandidate(context)
 
-          description = changelogData.optString("description").takeIf { it.isNotEmpty() }
-          imageUrl = changelogData.optString("image").takeIf { it.isNotEmpty() }
-
-          val changelogArray = changelogData.getJSONArray("changelog")
-          for (j in 0 until changelogArray.length()) {
-            val sectionObj = changelogArray.getJSONObject(j)
-            val title = sectionObj.getString("title")
-            val itemsArray = sectionObj.getJSONArray("items")
-            val itemsList = mutableListOf<String>()
-            for (k in 0 until itemsArray.length()) {
-              itemsList.add(itemsArray.getString(k))
-            }
-            changelogList.add(ChangelogSection(title, itemsList))
-          }
-        } catch (e: Exception) {
-          var body =
-            targetRelease.optString("body", context.getString(R.string.no_changelog_available))
-
-          val imageRegex = Regex("!\\[(.*?)\\]\\((.*?)\\)")
-          val match = imageRegex.find(body)
-          if (match != null) {
-            imageUrl = match.groupValues[2]
-            body = body.replace(match.value, "").trim()
-          }
-          val (parsedDesc, parsedSections) = parseMarkdownToSections(body)
-          description = parsedDesc ?: body.takeIf { parsedSections.isEmpty() }
-          changelogList.addAll(parsedSections)
-        }
-
-        val publishedAt = targetRelease.getString("published_at")
-        val formattedReleaseDate = formatGitHubDate(publishedAt)
-        val assets = targetRelease.getJSONArray("assets")
-
-        var apkSizeInMB = ""
-        var apkDownloadUrl = ""
-        for (j in 0 until assets.length()) {
-          val asset = assets.getJSONObject(j)
-          val assetName = asset.getString("name")
-          if (
-            assetName.endsWith(".apk", ignoreCase = true) &&
-              !assetName.lowercase().contains("debug")
-          ) {
-            val apkSizeInBytes = asset.getLong("size")
-            apkSizeInMB = String.format("%.1f", apkSizeInBytes / (1024.0 * 1024.0))
-            apkDownloadUrl = asset.getString("browser_download_url")
-            break
-          }
-        }
-
-        if (apkDownloadUrl.isNotEmpty()) {
-          withContext(Dispatchers.Main) {
-            onSuccess(
-              displayTag,
-              true,
-              changelogList,
-              apkSizeInMB,
-              formattedReleaseDate,
-              description,
-              imageUrl,
-              apkDownloadUrl
-            )
-          }
-          return@withContext
-        }
+      // 3. Tentukan kandidat rilis: prioritaskan versi yang berbeda dari versi saat ini
+      val chosenCandidate = when {
+        webCandidate != null && isDifferentVersion(webCandidate.tagName, currentVersion) -> webCandidate
+        ghCandidate != null && isDifferentVersion(ghCandidate.tagName, currentVersion) -> ghCandidate
+        webCandidate != null -> webCandidate
+        ghCandidate != null -> ghCandidate
+        else -> null
       }
 
-      withContext(Dispatchers.Main) {
-        onSuccess(currentVersion, false, emptyList(), "", "", null, null, null)
+      if (chosenCandidate == null) {
+        withContext(Dispatchers.Main) { onError() }
+        return@withContext
+      }
+
+      val shouldShow = isDifferentVersion(chosenCandidate.tagName, currentVersion)
+      if (shouldShow) {
+        withContext(Dispatchers.Main) {
+          onSuccess(
+            chosenCandidate.tagName,
+            true,
+            chosenCandidate.changelogList,
+            chosenCandidate.apkSizeInMB,
+            chosenCandidate.formattedReleaseDate,
+            chosenCandidate.description,
+            chosenCandidate.imageUrl,
+            chosenCandidate.apkDownloadUrl
+          )
+        }
+      } else {
+        withContext(Dispatchers.Main) {
+          onSuccess(currentVersion, false, emptyList(), "", "", null, null, null)
+        }
       }
     } catch (e: Exception) {
       Log.e("UpdateCheck", "Error checking for updates: ${e.message}", e)
