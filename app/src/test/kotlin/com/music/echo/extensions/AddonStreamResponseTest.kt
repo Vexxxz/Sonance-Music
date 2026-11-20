@@ -152,4 +152,110 @@ class AddonStreamResponseTest {
     assertFalse(ExtensionManager.isStreamMatchingQuality(saavnStream, AudioQuality.MEDIUM))
     assertFalse(ExtensionManager.isStreamMatchingQuality(saavnStream, AudioQuality.LOW))
   }
+
+  @Test
+  fun testDurationGateDisqualifiesTracksExceeding12s() {
+    val candidates = listOf(
+      AddonTrack(id = "trk_diff_30s", title = "Style", artist = "Taylor Swift", duration = 240),
+      AddonTrack(id = "trk_exact", title = "Style", artist = "Taylor Swift", duration = 211)
+    )
+
+    // Requested duration is 210s (210_000 ms)
+    val match = ExtensionManager.selectBestMatch(
+      tracks = listOf(candidates[0]),
+      title = "Style",
+      artist = "Taylor Swift",
+      durationMs = 210_000L
+    )
+    assertNull("Track differing by 30s must be rejected by duration gate", match)
+
+    val validMatch = ExtensionManager.selectBestMatch(
+      tracks = candidates,
+      title = "Style",
+      artist = "Taylor Swift",
+      durationMs = 210_000L
+    )
+    assertEquals("trk_exact", validMatch?.id)
+  }
+
+  @Test
+  fun testDisqualifyingQualifiersRejectedWhenNotRequested() {
+    val candidates = listOf(
+      AddonTrack(id = "trk_karaoke", title = "Satu Bulan (Karaoke Version)", artist = "Bernadya", duration = 205),
+      AddonTrack(id = "trk_live", title = "Satu Bulan (Live)", artist = "Bernadya", duration = 205),
+      AddonTrack(id = "trk_remix", title = "Satu Bulan (Remix)", artist = "Bernadya", duration = 205),
+      AddonTrack(id = "trk_acoustic", title = "Satu Bulan (Acoustic)", artist = "Bernadya", duration = 205)
+    )
+
+    val match = ExtensionManager.selectBestMatch(
+      tracks = candidates,
+      title = "Satu Bulan",
+      artist = "Bernadya",
+      durationMs = 205_000L
+    )
+    assertNull("Remix, live, acoustic, karaoke must be rejected when user asked for studio version", match)
+
+    val candidatesWithOriginal = candidates + AddonTrack(id = "trk_original", title = "Satu Bulan", artist = "Bernadya", duration = 205)
+    val matchOriginal = ExtensionManager.selectBestMatch(
+      tracks = candidatesWithOriginal,
+      title = "Satu Bulan",
+      artist = "Bernadya",
+      durationMs = 205_000L
+    )
+    assertEquals("trk_original", matchOriginal?.id)
+  }
+
+  @Test
+  fun testSingleWordTitleRejectsUnrelatedLongerTitles() {
+    val candidates = listOf(
+      AddonTrack(id = "trk_wrong", title = "Dan Bintang Terang Malam Ini", artist = "Sheila On 7", duration = 280),
+      AddonTrack(id = "trk_correct", title = "Dan", artist = "Sheila On 7", duration = 280)
+    )
+
+    val matchWrongOnly = ExtensionManager.selectBestMatch(
+      tracks = listOf(candidates[0]),
+      title = "Dan",
+      artist = "Sheila On 7",
+      durationMs = 280_000L
+    )
+    assertNull("Single-word title 'Dan' must not match 'Dan Bintang Terang Malam Ini'", matchWrongOnly)
+
+    val matchCorrect = ExtensionManager.selectBestMatch(
+      tracks = candidates,
+      title = "Dan",
+      artist = "Sheila On 7",
+      durationMs = 280_000L
+    )
+    assertEquals("trk_correct", matchCorrect?.id)
+  }
+
+  @Test
+  fun testArtistDashTitleYouTubeFormatMatchesCorrectly() {
+    val candidates = listOf(
+      AddonTrack(id = "trk_clean", title = "Satu Bulan", artist = "Bernadya", duration = 205)
+    )
+
+    val match = ExtensionManager.selectBestMatch(
+      tracks = candidates,
+      title = "Bernadya - Satu Bulan (Official Music Video)",
+      artist = "Musica Studio's",
+      durationMs = 205_000L
+    )
+    assertEquals("trk_clean", match?.id)
+  }
+
+  @Test
+  fun testMismatchedArtistIsDisqualified() {
+    val candidates = listOf(
+      AddonTrack(id = "trk_other_artist", title = "Satu Bulan", artist = "Random Cover Singer", duration = 205)
+    )
+
+    val match = ExtensionManager.selectBestMatch(
+      tracks = candidates,
+      title = "Satu Bulan",
+      artist = "Bernadya",
+      durationMs = 205_000L
+    )
+    assertNull("Track with completely different artist must be rejected", match)
+  }
 }
