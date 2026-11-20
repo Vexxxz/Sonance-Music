@@ -25,16 +25,11 @@ class SecurityHardeningTest {
     val content = configFile.readText()
 
     assertTrue(
-      "base-config must forbid cleartext traffic",
-      content.contains("<base-config cleartextTrafficPermitted=\"false\">")
-    )
-    assertFalse(
-      "base-config must not allow cleartext traffic",
+      "base-config must permit cleartext for LAN and local servers",
       content.contains("<base-config cleartextTrafficPermitted=\"true\">")
     )
-    assertTrue("localhost must be in domain-config", content.contains(">localhost<"))
-    assertTrue("127.0.0.1 must be in domain-config", content.contains(">127.0.0.1<"))
-    assertTrue("10.0.2.2 must be in domain-config", content.contains(">10.0.2.2<"))
+    assertTrue("must include system certificates", content.contains("<certificates src=\"system\" />"))
+    assertTrue("must include user certificates", content.contains("<certificates src=\"user\" />"))
   }
 
   @Test

@@ -14,7 +14,7 @@ class SpotifyPlaybackResolver @Inject constructor() {
     private val trackCache = object : LinkedHashMap<String, SongItem>(1000, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, SongItem>?): Boolean = size > 1000
     }
-    private val resolutionSemaphore = Semaphore(3)
+    private val resolutionSemaphore = Semaphore(8)
 
     suspend fun resolveTrack(
         track: SpotifyTrack,

@@ -87,7 +87,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import com.music.innertube.models.WatchEndpoint
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.ui.text.font.FontFamily
@@ -102,7 +101,6 @@ import echo.music.iad1tya.constants.AppBarHeight
 import echo.music.iad1tya.constants.ListThumbnailSize
 import echo.music.iad1tya.constants.ThumbnailCornerRadius
 import echo.music.iad1tya.models.toMediaMetadata
-import echo.music.iad1tya.playback.queues.YouTubeQueue
 import echo.music.iad1tya.spotify.SpotifyMapper
 import echo.music.iad1tya.spotify.models.SpotifyTrack
 import echo.music.iad1tya.ui.component.EmptyPlaceholder
@@ -228,39 +226,11 @@ fun SpotifyPlaylistDetailScreen(
                 if (isPlaylistCurrent) {
                   playerConnection?.togglePlayPause()
                 } else {
-                  uiState.tracks.firstOrNull()?.let { firstTrack ->
-                    viewModel.playTrack(
-                      track = firstTrack,
-                      onSuccess = { songItem ->
-                        playerConnection?.playQueue(
-                          YouTubeQueue(
-                            endpoint = WatchEndpoint(videoId = songItem.id),
-                            preloadItem = songItem.toMediaMetadata(),
-                          )
-                        )
-                      },
-                      onError = {
-                        coroutineScope.launch {
-                          snackbarHostState.showSnackbar("Unable to match stream on YouTube/Addon")
-                        }
-                      }
-                    )
-                  }
-                }
-              },
-              onShuffle = {
-                val shuffled = uiState.tracks.shuffled()
-                shuffled.firstOrNull()?.let { firstTrack ->
-                  viewModel.playTrack(
-                    track = firstTrack,
-                    onSuccess = { songItem ->
-                      playerConnection?.playQueue(
-                        YouTubeQueue(
-                          endpoint = WatchEndpoint(videoId = songItem.id),
-                          preloadItem = songItem.toMediaMetadata(),
-                        )
-                      )
-                    },
+                  viewModel.playPlaylist(
+                    tracks = uiState.tracks,
+                    startIndex = 0,
+                    title = effectiveTitle,
+                    playerConnection = playerConnection,
                     onError = {
                       coroutineScope.launch {
                         snackbarHostState.showSnackbar("Unable to match stream on YouTube/Addon")
@@ -268,6 +238,19 @@ fun SpotifyPlaylistDetailScreen(
                     }
                   )
                 }
+              },
+              onShuffle = {
+                viewModel.playPlaylist(
+                  tracks = uiState.tracks.shuffled(),
+                  startIndex = 0,
+                  title = "$effectiveTitle (Mix)",
+                  playerConnection = playerConnection,
+                  onError = {
+                    coroutineScope.launch {
+                      snackbarHostState.showSnackbar("Unable to match stream on YouTube/Addon")
+                    }
+                  }
+                )
               },
               onShare = {
                 val shareUrl = if (playlistId == "liked") {
@@ -402,16 +385,11 @@ fun SpotifyPlaylistDetailScreen(
                 if (isCurrentSong) {
                   playerConnection?.togglePlayPause()
                 } else {
-                  viewModel.playTrack(
-                    track = track,
-                    onSuccess = { songItem ->
-                      playerConnection?.playQueue(
-                        YouTubeQueue(
-                          endpoint = WatchEndpoint(videoId = songItem.id),
-                          preloadItem = songItem.toMediaMetadata(),
-                        )
-                      )
-                    },
+                  viewModel.playPlaylist(
+                    tracks = displayedTracks,
+                    startIndex = index,
+                    title = effectiveTitle,
+                    playerConnection = playerConnection,
                     onError = {
                       coroutineScope.launch {
                         snackbarHostState.showSnackbar("Could not match \"${track.name}\" to a playable stream")
