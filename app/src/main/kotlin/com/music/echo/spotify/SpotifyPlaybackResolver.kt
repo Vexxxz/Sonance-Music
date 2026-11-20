@@ -1,6 +1,7 @@
 package com.music.echo.spotify
 
 import com.music.innertube.YouTube
+import echo.music.iad1tya.spotify.SpotifyMapper
 import echo.music.iad1tya.spotify.models.SpotifyTrack
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Semaphore
@@ -26,16 +27,27 @@ class SpotifyPlaybackResolver @Inject constructor() {
                 return@withPermit cachedSong
             }
 
-            val query = "${track.name} ${track.artists.firstOrNull()?.name.orEmpty()}"
-            val searchResult = YouTube.search(query, com.music.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()
-            val firstSong = searchResult?.items?.filterIsInstance<SongItem>()?.firstOrNull {
-                !hideExplicit || !it.explicit
-            }
+            val query = SpotifyMapper.buildSearchQuery(track)
+            val searchResult = YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull()
+            val candidates = searchResult?.items?.filterIsInstance<SongItem>().orEmpty()
+                .filter { !hideExplicit || !it.explicit }
 
-            if (firstSong != null) {
-                synchronized(trackCache) { trackCache[track.id] = firstSong }
+            val spotifyArtist = track.artists.joinToString(" ") { it.name }
+            val bestSong = candidates.maxByOrNull { candidate ->
+                SpotifyMapper.matchScore(
+                    spotifyTitle = track.name,
+                    spotifyArtist = spotifyArtist,
+                    spotifyDurationMs = track.durationMs,
+                    candidateTitle = candidate.title,
+                    candidateArtist = candidate.artists.joinToString(" ") { it.name },
+                    candidateDurationSec = candidate.duration,
+                )
+            } ?: candidates.firstOrNull()
+
+            if (bestSong != null) {
+                synchronized(trackCache) { trackCache[track.id] = bestSong }
             }
-            firstSong
+            bestSong
         }
     } catch (e: Exception) {
         null
@@ -51,25 +63,7 @@ class SpotifyPlaybackResolver @Inject constructor() {
             .filter { !hideExplicit || !it.explicit }
             .map { track ->
                 async {
-                    try {
-                        resolutionSemaphore.withPermit {
-                            val cachedSong = synchronized(trackCache) { trackCache[track.id] }
-                            if (cachedSong != null) {
-                                return@withPermit cachedSong
-                            }
-
-                            val query = "${track.name} ${track.artists.firstOrNull()?.name.orEmpty()}"
-                            val searchResult = YouTube.search(query, com.music.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()
-                            val firstSong = searchResult?.items?.filterIsInstance<SongItem>()?.firstOrNull {
-                                !hideExplicit || !it.explicit
-                            }
-
-                            if (firstSong != null) {
-                                synchronized(trackCache) { trackCache[track.id] = firstSong }
-                            }
-                            firstSong
-                        }
-                    } catch (e: Exception) { null }
+                    resolveTrack(track, hideExplicit)
                 }
             }.awaitAll().filterNotNull()
     }
