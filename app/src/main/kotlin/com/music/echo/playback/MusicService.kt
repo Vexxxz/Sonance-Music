@@ -896,21 +896,27 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
           Timber.tag("MusicService").i("QUALITY CHANGED: $oldQuality -> $newQuality")
 
-          Timber.tag("MusicService")
-            .i(
-              "QUALITY CHANGED: $oldQuality -> $newQuality. Will take effect starting from the next song."
-            )
-
-          // Clear cache for upcoming songs so they fetch the new quality, keeping the currently
-          // playing track's URL cache entry intact.
-          val currentMediaId = player.currentMediaItem?.mediaId
-          val currentCachedEntry =
-            currentMediaId?.let { mediaId ->
-              songUrlCache.filter { it.key.startsWith("${mediaId}_") }
-            }
+          // Clear entire cache for all songs so upcoming and current items resolve at new quality
           songUrlCache.clear()
-          if (currentCachedEntry != null) {
-            songUrlCache.putAll(currentCachedEntry)
+
+          val mediaId = player.currentMediaItem?.mediaId
+          val currentIndex = player.currentMediaItemIndex
+          val currentPosition = player.currentPosition
+          val wasPlaying = player.isPlaying
+
+          if (mediaId != null && !mediaId.isLocalMediaId() && currentIndex >= 0) {
+            bypassCacheForQualityChange.add(mediaId)
+            runCatching { playerCache.removeResource(mediaId) }
+
+            Timber.tag("MusicService")
+              .i("Dynamic quality switch applied to playing track $mediaId ($oldQuality -> $newQuality) at pos $currentPosition ms")
+
+            player.stop()
+            player.seekTo(currentIndex, currentPosition)
+            player.prepare()
+            if (wasPlaying) {
+              player.play()
+            }
           }
 
           // Re-trigger prefetch to fetch the next songs in the new quality
