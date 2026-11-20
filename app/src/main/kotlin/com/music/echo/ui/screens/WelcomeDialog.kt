@@ -196,7 +196,7 @@ private fun WelcomeHeader() {
       color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
     ) {
       Text(
-        text = "v${BuildConfig.VERSION_NAME}",
+        text = "v${BuildConfig.VERSION_NAME} Beta",
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.primary,
         fontWeight = FontWeight.SemiBold,
