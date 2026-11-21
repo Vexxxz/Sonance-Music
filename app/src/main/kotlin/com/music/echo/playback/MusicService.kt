@@ -4916,6 +4916,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     player.release()
     discordUpdateJob?.cancel()
     scope.cancel()
+    dismissAppActiveNotification(this)
     super.onDestroy()
   }
 
@@ -4923,32 +4924,31 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
   override fun onTaskRemoved(rootIntent: Intent?) {
     super.onTaskRemoved(rootIntent)
-    if (!::player.isInitialized) return
+    Timber.tag(TAG).d("onTaskRemoved: App task cleared from recents. Terminating completely.")
 
-    if (dataStore.get(PersistentQueueKey, true)) {
-      saveQueueToDisk()
+    try {
+      if (::player.isInitialized) {
+        if (dataStore.get(PersistentQueueKey, true)) {
+          saveQueueToDisk()
+        }
+        crossfadeTriggerJob?.cancel()
+        crossfadeJob?.cancel()
+        releasePrebuffered()
+        fadingPlayer?.pause()
+        secondaryPlayer?.pause()
+        player.playWhenReady = false
+        player.stop()
+      }
+
+      stopForeground(STOP_FOREGROUND_REMOVE)
+      getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
+      dismissAppActiveNotification(this)
+
+      releaseMediaSessionSafely()
+      stopSelf()
+    } catch (e: Exception) {
+      Timber.tag(TAG).e(e, "Error during onTaskRemoved clean exit")
     }
-    if (!shouldStopPlaybackOnTaskRemoval(
-        dataStore.get(echo.music.iad1tya.constants.StopMusicOnTaskClearKey, false),
-        player.playWhenReady,
-        player.playbackState,
-      )) return
-
-    Timber.tag(TAG).d("App task removed while playback is inactive; stopping service")
-
-    crossfadeTriggerJob?.cancel()
-    crossfadeJob?.cancel()
-    releasePrebuffered()
-    fadingPlayer?.pause()
-    secondaryPlayer?.pause()
-    player.playWhenReady = false
-    player.stop()
-
-    stopForeground(STOP_FOREGROUND_REMOVE)
-    getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
-
-    releaseMediaSessionSafely()
-    stopSelf()
   }
 
   override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) =
@@ -5993,6 +5993,60 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
     const val CHANNEL_ID = "music_channel_01"
     const val NOTIFICATION_ID = 888
+    const val APP_ACTIVE_CHANNEL_ID = "sonance_active_channel"
+    const val APP_ACTIVE_NOTIFICATION_ID = 777
+
+    fun showAppActiveNotification(context: Context) {
+      try {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+          val channel = NotificationChannel(
+            APP_ACTIVE_CHANNEL_ID,
+            "Sonance Active",
+            NotificationManager.IMPORTANCE_LOW
+          ).apply {
+            description = "Notification displayed while Sonance is active"
+            setShowBadge(false)
+          }
+          nm.createNotificationChannel(channel)
+        }
+
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val pendingIntent = if (launchIntent != null) {
+          PendingIntent.getActivity(
+            context,
+            0,
+            launchIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+          )
+        } else null
+
+        val notification = NotificationCompat.Builder(context, APP_ACTIVE_CHANNEL_ID)
+          .setSmallIcon(R.drawable.ic_launcher_nobg)
+          .setContentTitle("Sonance")
+          .setContentText("Aplikasi sedang berjalan")
+          .setPriority(NotificationCompat.PRIORITY_LOW)
+          .setOngoing(true)
+          .setAutoCancel(false)
+          .apply {
+            if (pendingIntent != null) setContentIntent(pendingIntent)
+          }
+          .build()
+
+        nm.notify(APP_ACTIVE_NOTIFICATION_ID, notification)
+      } catch (e: Exception) {
+        Timber.tag("MusicService").e(e, "Failed to show active app notification")
+      }
+    }
+
+    fun dismissAppActiveNotification(context: Context) {
+      try {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        nm.cancel(APP_ACTIVE_NOTIFICATION_ID)
+      } catch (e: Exception) {
+        Timber.tag("MusicService").e(e, "Failed to dismiss active app notification")
+      }
+    }
     const val ERROR_CODE_NO_STREAM = 1000001
     const val CHUNK_LENGTH = 512 * 1024L
     const val PERSISTENT_QUEUE_FILE = "persistent_queue.data"

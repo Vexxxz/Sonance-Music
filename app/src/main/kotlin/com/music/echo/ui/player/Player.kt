@@ -745,19 +745,34 @@ fun BottomSheetPlayer(
       return@LaunchedEffect
     }
     val item = mediaMetadata ?: return@LaunchedEffect
+    val requestedTitle = item.title
+    val requestedArtist = item.artists.joinToString { it.name }
+    val requestedAlbum = item.album?.title ?: ""
 
     CanvasArtworkPlaybackCache.get(item.id)?.let { cached ->
-      canvasArtwork = cached
-      return@LaunchedEffect
+      if (isCanvasArtistMatch(requestedArtist, cached.artist) &&
+        isCanvasTitleOrAlbumMatch(requestedTitle, requestedAlbum, cached.name, cached.albumName)
+      ) {
+        canvasArtwork = cached
+        return@LaunchedEffect
+      } else {
+        CanvasArtworkPlaybackCache.remove(item.id)
+      }
     }
 
     try {
       val file = File(context.filesDir, "canvas_${item.id}.json")
       if (file.exists()) {
         val cached = Json.decodeFromString<echo.music.iad1tya.canvas.CanvasArtwork>(file.readText())
-        CanvasArtworkPlaybackCache.put(item.id, cached)
-        canvasArtwork = cached
-        return@LaunchedEffect
+        if (isCanvasArtistMatch(requestedArtist, cached.artist) &&
+          isCanvasTitleOrAlbumMatch(requestedTitle, requestedAlbum, cached.name, cached.albumName)
+        ) {
+          CanvasArtworkPlaybackCache.put(item.id, cached)
+          canvasArtwork = cached
+          return@LaunchedEffect
+        } else {
+          file.delete()
+        }
       }
     } catch (e: Exception) {
       e.printStackTrace()
@@ -776,9 +791,6 @@ fun BottomSheetPlayer(
     withContext(Dispatchers.IO) {
       val storefront =
         Locale.getDefault().country.lowercase(Locale.ROOT).takeIf { it.length == 2 } ?: "us"
-      val requestedTitle = item.title
-      val requestedArtist = item.artists.joinToString { it.name }
-      val requestedAlbum = item.album?.title ?: ""
 
       val s = normalizeCanvasSongTitle(requestedTitle)
       val a = normalizeCanvasArtistName(requestedArtist)
@@ -801,21 +813,14 @@ fun BottomSheetPlayer(
           )
 
       val validated =
-        if (fetched?.clipStartMs != null) {
-          fetched
-        } else {
-          fetched?.let { artwork ->
-            val localArtists = splitAndNormalizeArtists(requestedArtist)
-            val returnedArtists = splitAndNormalizeArtists(artwork.artist ?: "")
-            val artistMatches =
-              localArtists.isNotEmpty() &&
-                returnedArtists.isNotEmpty() &&
-                (localArtists.any { local ->
-                  returnedArtists.any { it.equals(local, ignoreCase = true) }
-                })
-
-            if (artistMatches) artwork else null
-          }
+        fetched?.takeIf { artwork ->
+          isCanvasArtistMatch(requestedArtist, artwork.artist) &&
+            isCanvasTitleOrAlbumMatch(
+              requestedTitle = requestedTitle,
+              requestedAlbum = requestedAlbum,
+              canvasTitle = artwork.name,
+              canvasAlbum = artwork.albumName
+            )
         }
 
       withContext(Dispatchers.Main) {

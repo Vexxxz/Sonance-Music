@@ -349,6 +349,12 @@ class MainActivity : ComponentActivity() {
     }
 
     bindService(Intent(this, MusicService::class.java), serviceConnection, BIND_AUTO_CREATE)
+    com.music.echo.playback.MusicService.showAppActiveNotification(this)
+  }
+
+  override fun onResume() {
+    super.onResume()
+    com.music.echo.playback.MusicService.showAppActiveNotification(this)
   }
 
   override fun onStop() {
@@ -1431,6 +1437,9 @@ class MainActivity : ComponentActivity() {
               }
             },
             bottomBar = {
+              var lastBottomNavScreen by remember { mutableStateOf<Screens?>(null) }
+              var lastBottomNavClickTime by remember { mutableStateOf(0L) }
+
               val onNavItemClick: (Screens, Boolean) -> Unit =
                 remember(
                   navController,
@@ -1443,10 +1452,37 @@ class MainActivity : ComponentActivity() {
                       playerBottomSheetState.collapseSoft()
                     }
 
-                    if (isSelected) {
-                      navController.currentBackStackEntry
-                        ?.savedStateHandle
-                        ?.set("scrollToTop", true)
+                    val now = System.currentTimeMillis()
+                    val isDoubleTap = (lastBottomNavScreen == screen) && (now - lastBottomNavClickTime < 500L)
+                    lastBottomNavScreen = screen
+                    lastBottomNavClickTime = now
+
+                    val activeRoute = navController.currentBackStackEntry?.destination?.route
+                    val screenActive = isSelected || isDoubleTap || echo.music.iad1tya.ui.component.isScreenActive(screen, activeRoute)
+
+                    if (screenActive) {
+                      val isAtRoot = when (screen) {
+                        Screens.Search -> activeRoute == Screens.Search.route || activeRoute == "search"
+                        Screens.Home -> activeRoute == Screens.Home.route
+                        Screens.Library -> activeRoute == Screens.Library.route
+                        Screens.ListenTogether -> activeRoute == Screens.ListenTogether.route
+                        Screens.Generate -> activeRoute == Screens.Generate.route
+                      }
+
+                      if (!isAtRoot) {
+                        val rootRoute = screen.route
+                        val popped = navController.popBackStack(rootRoute, inclusive = false)
+                        if (!popped) {
+                          navController.navigate(rootRoute) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                          }
+                        }
+                      }
+
+                      navController.currentBackStackEntry?.savedStateHandle?.set("resetToInitial", true)
+                      navController.currentBackStackEntry?.savedStateHandle?.set("scrollToTop", true)
                       coroutineScope.launch { topAppBarScrollBehavior.state.resetHeightOffset() }
                     } else {
                       navController.navigate(screen.route) {
@@ -1655,6 +1691,9 @@ class MainActivity : ComponentActivity() {
                 )
           ) {
             Row(Modifier.fillMaxSize()) {
+              var lastRailNavScreen by remember { mutableStateOf<Screens?>(null) }
+              var lastRailNavClickTime by remember { mutableStateOf(0L) }
+
               val onRailItemClick: (Screens, Boolean) -> Unit =
                 remember(
                   navController,
@@ -1667,10 +1706,37 @@ class MainActivity : ComponentActivity() {
                       playerBottomSheetState.collapseSoft()
                     }
 
-                    if (isSelected) {
-                      navController.currentBackStackEntry
-                        ?.savedStateHandle
-                        ?.set("scrollToTop", true)
+                    val now = System.currentTimeMillis()
+                    val isDoubleTap = (lastRailNavScreen == screen) && (now - lastRailNavClickTime < 500L)
+                    lastRailNavScreen = screen
+                    lastRailNavClickTime = now
+
+                    val activeRoute = navController.currentBackStackEntry?.destination?.route
+                    val screenActive = isSelected || isDoubleTap || echo.music.iad1tya.ui.component.isScreenActive(screen, activeRoute)
+
+                    if (screenActive) {
+                      val isAtRoot = when (screen) {
+                        Screens.Search -> activeRoute == Screens.Search.route || activeRoute == "search"
+                        Screens.Home -> activeRoute == Screens.Home.route
+                        Screens.Library -> activeRoute == Screens.Library.route
+                        Screens.ListenTogether -> activeRoute == Screens.ListenTogether.route
+                        Screens.Generate -> activeRoute == Screens.Generate.route
+                      }
+
+                      if (!isAtRoot) {
+                        val rootRoute = screen.route
+                        val popped = navController.popBackStack(rootRoute, inclusive = false)
+                        if (!popped) {
+                          navController.navigate(rootRoute) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                          }
+                        }
+                      }
+
+                      navController.currentBackStackEntry?.savedStateHandle?.set("resetToInitial", true)
+                      navController.currentBackStackEntry?.savedStateHandle?.set("scrollToTop", true)
                       coroutineScope.launch { topAppBarScrollBehavior.state.resetHeightOffset() }
                     } else {
                       navController.navigate(screen.route) {

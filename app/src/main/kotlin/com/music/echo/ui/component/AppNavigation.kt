@@ -48,14 +48,32 @@ import kotlinx.coroutines.flow.collectLatest
 @Immutable private data class NavItemState(val isSelected: Boolean, val iconRes: Int)
 
 @Stable
+fun isScreenActive(screen: Screens, currentRoute: String?): Boolean {
+  if (currentRoute == null) return false
+  if (currentRoute == screen.route) return true
+  if (currentRoute.startsWith("${screen.route}/")) return true
+  return when (screen) {
+    Screens.Search -> currentRoute == "search" || currentRoute.startsWith("search/")
+    Screens.Home -> currentRoute == "home" || currentRoute.startsWith("home/")
+    Screens.Library -> currentRoute == "library" || currentRoute.startsWith("library_")
+    Screens.ListenTogether -> currentRoute == "listen_together" || currentRoute.startsWith("listen_together/")
+    Screens.Generate -> currentRoute == "generate" || currentRoute.startsWith("generate/")
+  }
+}
+
+@Stable
 fun isRouteSelected(
   currentRoute: String?,
   screenRoute: String,
   navigationItems: List<Screens>
 ): Boolean {
+  val targetScreen = navigationItems.firstOrNull { it.route == screenRoute }
+  if (targetScreen != null) {
+    return isScreenActive(targetScreen, currentRoute)
+  }
   if (currentRoute == null) return false
   if (currentRoute == screenRoute) return true
-  return navigationItems.any { it.route == screenRoute } && currentRoute.startsWith("$screenRoute/")
+  return currentRoute.startsWith("$screenRoute/")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
