@@ -73,6 +73,7 @@ import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import java.util.Locale
 import echo.music.iad1tya.LocalListenTogetherManager
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
@@ -782,4 +783,82 @@ internal fun splitAndNormalizeArtists(raw: String): List<String> {
     )
     .map { it.replace(Regex("\\s+"), " ").trim() }
     .filter { it.isNotEmpty() }
+}
+
+internal fun normalizeForComparison(text: String): String {
+  return text.lowercase(Locale.ROOT)
+    .replace(Regex("[^a-z0-9\\s]"), " ")
+    .replace(Regex("\\s+"), " ")
+    .trim()
+}
+
+internal fun isCanvasArtistMatch(
+  requestedArtist: String,
+  canvasArtist: String?
+): Boolean {
+  if (canvasArtist.isNullOrBlank() || requestedArtist.isBlank()) return false
+  val localArtists = splitAndNormalizeArtists(requestedArtist)
+  val returnedArtists = splitAndNormalizeArtists(canvasArtist)
+  if (localArtists.isEmpty() || returnedArtists.isEmpty()) return false
+
+  return localArtists.any { local ->
+    val normLocal = normalizeForComparison(local)
+    returnedArtists.any { ret ->
+      val normRet = normalizeForComparison(ret)
+      if (normLocal.isEmpty() || normRet.isEmpty()) return@any false
+      if (normLocal == normRet) return@any true
+
+      val localWords = normLocal.split(' ').filter { it.isNotBlank() }
+      val retWords = normRet.split(' ').filter { it.isNotBlank() }
+      if (localWords.isEmpty() || retWords.isEmpty()) return@any false
+      if (localWords == retWords) return@any true
+
+      val (shorter, longer) = if (localWords.size <= retWords.size) localWords to retWords else retWords to localWords
+      longer.containsAll(shorter) && (shorter.size.toDouble() / longer.size.toDouble() >= 0.5)
+    }
+  }
+}
+
+internal fun isCanvasTitleOrAlbumMatch(
+  requestedTitle: String,
+  requestedAlbum: String?,
+  canvasTitle: String?,
+  canvasAlbum: String?
+): Boolean {
+  val normReqTitle = normalizeForComparison(normalizeCanvasSongTitle(requestedTitle))
+  val normReqAlbum = requestedAlbum?.takeIf { it.isNotBlank() }?.let { normalizeForComparison(normalizeCanvasSongTitle(it)) }
+
+  val normCanvasTitle = canvasTitle?.takeIf { it.isNotBlank() }?.let { normalizeForComparison(normalizeCanvasSongTitle(it)) }
+  val normCanvasAlbum = canvasAlbum?.takeIf { it.isNotBlank() }?.let { normalizeForComparison(normalizeCanvasSongTitle(it)) }
+
+  fun matches(req: String?, target: String?): Boolean {
+    if (req.isNullOrBlank() || target.isNullOrBlank()) return false
+    if (req == target) return true
+
+    val reqWords = req.split(' ').filter { it.isNotBlank() }
+    val targetWords = target.split(' ').filter { it.isNotBlank() }
+    if (reqWords.isEmpty() || targetWords.isEmpty()) return false
+
+    if (reqWords == targetWords) return true
+
+    val (shorter, longer) = if (reqWords.size <= targetWords.size) reqWords to targetWords else targetWords to reqWords
+    if (shorter.isNotEmpty() && longer.containsAll(shorter)) {
+      val ratio = shorter.size.toDouble() / longer.size.toDouble()
+      if (ratio >= 0.6 || (shorter.size >= 2 && ratio >= 0.5)) {
+        return true
+      }
+    }
+    return false
+  }
+
+  // 1. Direct song title match against canvasTitle
+  if (matches(normReqTitle, normCanvasTitle)) return true
+
+  // 2. Album match against canvasAlbum or canvasTitle (for album-level motion covers)
+  if (!normReqAlbum.isNullOrBlank()) {
+    if (matches(normReqAlbum, normCanvasAlbum)) return true
+    if (matches(normReqAlbum, normCanvasTitle)) return true
+  }
+
+  return false
 }

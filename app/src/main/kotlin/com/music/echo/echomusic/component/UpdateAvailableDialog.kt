@@ -1,211 +1,303 @@
 package echo.music.iad1tya.echomusic.component
 
 import android.content.Intent
-import androidx.compose.foundation.layout.*
+import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import echo.music.iad1tya.BuildConfig
 import echo.music.iad1tya.R
 import echo.music.iad1tya.echomusic.updater.ChangelogSection
+import echo.music.iad1tya.ui.theme.LocalSonancePalette
 import echo.music.iad1tya.ui.utils.parseMarkdownToSections
 import echo.music.iad1tya.ui.utils.parseSimpleMarkdown
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 /**
- * Displays a dialog informing the user that a newer version of the application is available.
- *
- * @param version The latest version tag or display string.
- * @param changelog Pre-parsed structured changelog sections, if available.
- * @param description Raw release description or fallback Markdown text.
- * @param onDismiss Invoked when the user dismisses the dialog.
+ * Clean, typography-first update dialog for Sonance.
+ * Free from AI-slop gradients, decorative glow orbs, emoji badges, or nested containers.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UpdateAvailableDialog(
   version: String,
   changelog: List<ChangelogSection>,
   description: String?,
-  onDismiss: () -> Unit
+  onDismiss: () -> Unit,
+  onUpdate: (() -> Unit)? = null,
 ) {
   val context = LocalContext.current
-  val cardShape =
-    AbsoluteSmoothCornerShape(
-      cornerRadiusTL = 30.dp,
-      cornerRadiusTR = 30.dp,
-      cornerRadiusBL = 30.dp,
-      cornerRadiusBR = 30.dp,
-      smoothnessAsPercentTL = 60,
-      smoothnessAsPercentTR = 60,
-      smoothnessAsPercentBL = 60,
-      smoothnessAsPercentBR = 60,
-    )
-  val blockShape = AbsoluteSmoothCornerShape(22.dp, 60)
-  val actionShape = AbsoluteSmoothCornerShape(18.dp, 60)
+  val palette = LocalSonancePalette.current
+  val scrollState = rememberScrollState()
 
-  BasicAlertDialog(onDismissRequest = onDismiss) {
+  val cleanVersion = remember(version) {
+    version.removePrefix("v").removePrefix("V").trim().ifBlank { version }
+  }
+
+  val (effectiveDescription, effectiveSections) =
+    remember(changelog, description) {
+      if (changelog.isNotEmpty()) {
+        Pair(description?.takeIf { it.isNotBlank() }, changelog)
+      } else if (!description.isNullOrBlank()) {
+        parseMarkdownToSections(description)
+      } else {
+        Pair(null, emptyList())
+      }
+    }
+
+  Dialog(
+    onDismissRequest = onDismiss,
+    properties = DialogProperties(usePlatformDefaultWidth = false)
+  ) {
     Surface(
-      modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-      shape = cardShape,
-      color = MaterialTheme.colorScheme.surfaceContainerHigh,
-      tonalElevation = 8.dp,
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 24.dp)
+        .widthIn(max = 400.dp),
+      shape = RoundedCornerShape(24.dp),
+      color = palette.card,
+      border = BorderStroke(1.dp, palette.border),
+      tonalElevation = 2.dp,
     ) {
       Column(
-        modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
       ) {
-        Surface(
-          shape = blockShape,
-          color = MaterialTheme.colorScheme.surfaceContainer,
+        // 1. Clean Header
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-          Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+          Box(
+            modifier = Modifier
+              .size(42.dp)
+              .clip(RoundedCornerShape(12.dp))
+              .background(palette.surface),
+            contentAlignment = Alignment.Center
           ) {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              verticalAlignment = Alignment.CenterVertically
-            ) {
-              Surface(
-                shape = AbsoluteSmoothCornerShape(12.dp, 60),
-                color = MaterialTheme.colorScheme.primaryContainer,
-              ) {
-                Row(
-                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                  Icon(
-                    painter = painterResource(R.drawable.update),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(16.dp),
-                  )
-                  Text(
-                    text = stringResource(R.string.update_available_title),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                  )
-                }
-              }
-            }
+            Icon(
+              painter = painterResource(R.drawable.update),
+              contentDescription = null,
+              tint = palette.accent,
+              modifier = Modifier.size(20.dp)
+            )
+          }
 
+          Column(modifier = Modifier.weight(1f)) {
             Text(
-              text = "Version $version is available",
-              style = MaterialTheme.typography.titleLarge,
-              fontWeight = FontWeight.Bold,
+              text = "Pembaruan Tersedia",
+              style = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp
+              ),
+              color = palette.textHigh
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+              text = "Sonance v$cleanVersion (saat ini: v${BuildConfig.VERSION_NAME})",
+              style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+              color = palette.textMedium
             )
           }
         }
 
-        if (changelog.isNotEmpty() || !description.isNullOrEmpty()) {
-          Surface(
-            modifier = Modifier.weight(1f, fill = false),
-            shape = blockShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+        HorizontalDivider(
+          thickness = 0.5.dp,
+          color = palette.border
+        )
+
+        // 2. Changelog Content
+        Box(
+          modifier = Modifier
+            .weight(1f, fill = false)
+            .heightIn(max = 300.dp)
+            .fillMaxWidth()
+        ) {
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .verticalScroll(scrollState),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
           ) {
-            Column(
-              modifier =
-                Modifier.fillMaxWidth().padding(14.dp).verticalScroll(rememberScrollState()),
-              verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            if (!effectiveDescription.isNullOrBlank()) {
               Text(
-                text = stringResource(R.string.changelog),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                text = parseSimpleMarkdown(effectiveDescription, palette.accent),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                  fontSize = 13.5.sp,
+                  lineHeight = 19.sp
+                ),
+                color = palette.textMedium
               )
+            }
 
-              val (effectiveDescription, effectiveSections) =
-                remember(changelog, description) {
-                  if (changelog.isNotEmpty()) {
-                    Pair(description?.takeIf { it.isNotBlank() }, changelog)
-                  } else if (!description.isNullOrBlank()) {
-                    parseMarkdownToSections(description)
-                  } else {
-                    Pair(null, emptyList())
-                  }
-                }
-
-              if (!effectiveDescription.isNullOrBlank()) {
-                Text(
-                  text =
-                    parseSimpleMarkdown(effectiveDescription, MaterialTheme.colorScheme.primary),
-                  style = MaterialTheme.typography.bodyMedium,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  modifier = Modifier.padding(bottom = 4.dp)
-                )
-              }
-
-              if (effectiveSections.isNotEmpty()) {
-                effectiveSections.forEach { section ->
-                  if (section.title.isNotBlank()) {
+            if (effectiveSections.isNotEmpty()) {
+              effectiveSections.forEach { section ->
+                Column(
+                  modifier = Modifier.fillMaxWidth(),
+                  verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                  ) {
+                    Icon(
+                      painter = painterResource(getSectionIcon(section.title)),
+                      contentDescription = null,
+                      tint = palette.accent,
+                      modifier = Modifier.size(15.dp)
+                    )
                     Text(
-                      text = section.title,
-                      style = MaterialTheme.typography.titleSmall,
-                      fontWeight = FontWeight.Bold,
-                      color = MaterialTheme.colorScheme.primary,
-                      modifier = Modifier.padding(top = 6.dp)
+                      text = section.title.trim(),
+                      style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.5.sp
+                      ),
+                      color = palette.textHigh
                     )
                   }
-                  section.items.forEach { item ->
+
+                  section.items.forEach { rawItem ->
                     Row(
-                      modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                      horizontalArrangement = Arrangement.spacedBy(8.dp)
+                      modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 4.dp, top = 2.dp, bottom = 2.dp),
+                      horizontalArrangement = Arrangement.spacedBy(8.dp),
+                      verticalAlignment = Alignment.Top
                     ) {
                       Text(
                         text = "•",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                        color = palette.accent
                       )
                       Text(
-                        text = parseSimpleMarkdown(item.trim(), MaterialTheme.colorScheme.primary),
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = parseSimpleMarkdown(rawItem.trim(), palette.accent),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                          fontSize = 13.sp,
+                          lineHeight = 18.sp
+                        ),
+                        color = palette.textMedium,
                         modifier = Modifier.weight(1f)
                       )
                     }
                   }
                 }
               }
+            } else if (effectiveDescription.isNullOrBlank()) {
+              Text(
+                text = "Pembaruan ini mencakup perbaikan performa dan peningkatan stabilitas.",
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp),
+                color = palette.textMedium
+              )
             }
           }
         }
 
+        // 3. Ergonomic Actions
         Row(
           modifier = Modifier.fillMaxWidth(),
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.End,
+          horizontalArrangement = Arrangement.End
         ) {
           TextButton(
             onClick = onDismiss,
-            shape = actionShape,
+            shape = RoundedCornerShape(10.dp)
           ) {
-            Text(text = "Next time")
+            Text(
+              text = "Nanti",
+              style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp
+              ),
+              color = palette.textMedium
+            )
           }
+
           Spacer(modifier = Modifier.width(8.dp))
+
           Button(
             onClick = {
               onDismiss()
-              val intent =
-                Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://echomusic.fun"))
-              context.startActivity(intent)
+              if (onUpdate != null) {
+                onUpdate()
+              } else {
+                try {
+                  val intent = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://github.com/Vexxxz/Sonance/releases")
+                  )
+                  context.startActivity(intent)
+                } catch (e: Exception) {
+                  // ignore
+                }
+              }
             },
-            shape = actionShape,
+            shape = RoundedCornerShape(10.dp),
+            colors = ButtonDefaults.buttonColors(
+              containerColor = palette.accent,
+              contentColor = Color.White
+            )
           ) {
-            Text(text = "Update")
+            Text(
+              text = "Perbarui",
+              style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp
+              )
+            )
           }
         }
       }
     }
+  }
+}
+
+private fun getSectionIcon(title: String): Int {
+  val lower = title.lowercase()
+  return when {
+    lower.contains("playlist") || lower.contains("putar") || lower.contains("antrean") || lower.contains("playback") -> R.drawable.queue_music
+    lower.contains("cocok") || lower.contains("trek") || lower.contains("track") || lower.contains("audio") || lower.contains("filter") -> R.drawable.auto_play
+    lower.contains("canvas") -> R.drawable.ic_canvas
+    lower.contains("pustaka") || lower.contains("library") || lower.contains("cari") -> R.drawable.search
+    lower.contains("notifikasi") || lower.contains("background") || lower.contains("exit") -> R.drawable.notification
+    lower.contains("pengaturan") || lower.contains("setting") -> R.drawable.sliders
+    lower.contains("sistem") || lower.contains("pembaruan") || lower.contains("update") || lower.contains("stabilitas") -> R.drawable.settings
+    else -> R.drawable.new_release
   }
 }

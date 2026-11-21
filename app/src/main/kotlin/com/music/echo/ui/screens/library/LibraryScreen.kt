@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.ChipSortTypeKey
@@ -122,6 +123,22 @@ fun LibraryScreen(navController: NavController) {
 
   BackHandler(enabled = filterType != LibraryFilter.LIBRARY) {
     filterType = LibraryFilter.LIBRARY
+  }
+
+  val backStackEntry by navController.currentBackStackEntryAsState()
+  val resetToInitial =
+    backStackEntry?.savedStateHandle?.getStateFlow("resetToInitial", false)?.collectAsState()
+  val scrollToTop =
+    backStackEntry?.savedStateHandle?.getStateFlow("scrollToTop", false)?.collectAsState()
+
+  LaunchedEffect(resetToInitial?.value, scrollToTop?.value) {
+    if (resetToInitial?.value == true || scrollToTop?.value == true) {
+      if (resetToInitial?.value == true && filterType != LibraryFilter.LIBRARY) {
+        filterType = LibraryFilter.LIBRARY
+      }
+      backStackEntry?.savedStateHandle?.set("resetToInitial", false)
+      backStackEntry?.savedStateHandle?.set("scrollToTop", false)
+    }
   }
 
   val currentInsets = LocalPlayerAwareWindowInsets.current
