@@ -349,12 +349,12 @@ class MainActivity : ComponentActivity() {
     }
 
     bindService(Intent(this, MusicService::class.java), serviceConnection, BIND_AUTO_CREATE)
-    com.music.echo.playback.MusicService.showAppActiveNotification(this)
+    MusicService.showAppActiveNotification(this)
   }
 
   override fun onResume() {
     super.onResume()
-    com.music.echo.playback.MusicService.showAppActiveNotification(this)
+    MusicService.showAppActiveNotification(this)
   }
 
   override fun onStop() {

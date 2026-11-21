@@ -73,7 +73,6 @@ import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import java.util.Locale
 import echo.music.iad1tya.LocalListenTogetherManager
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
@@ -222,6 +221,11 @@ object CanvasArtworkPlaybackCache {
         it.remove()
       }
     }
+  }
+
+  @Synchronized
+  fun remove(mediaId: String): CanvasArtwork? {
+    return map.remove(mediaId)
   }
 
   @Synchronized
