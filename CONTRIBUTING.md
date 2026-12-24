@@ -53,8 +53,8 @@ We are committed to providing a welcoming and inspiring community for all. We pl
 ### Prerequisites
 
 - Android Studio Hedgehog or later
-- JDK 17 or later
-- Android SDK 26 or later
+- JDK 21 (required by Gradle `jvmToolchain(21)`)
+- Android SDK 26 or later (compileSdk 37)
 - Git
 - Basic knowledge of Kotlin and Android development
 - Understanding of Jetpack Compose (preferred)
@@ -65,12 +65,12 @@ We are committed to providing a welcoming and inspiring community for all. We pl
 1. Fork the repository on GitHub
 2. Clone your fork locally:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/Sonance.git
-   cd Sonance
+   git clone https://github.com/YOUR_USERNAME/Sonance-Music.git
+   cd Sonance-Music
    ```
 3. Add the upstream repository:
    ```bash
-   git remote add upstream https://github.com/Vexxxz/Sonance.git
+   git remote add upstream https://github.com/Vexxxz/Sonance-Music.git
    ```
 
 ## Development Setup
@@ -94,14 +94,9 @@ We are committed to providing a welcoming and inspiring community for all. We pl
 If you want to test Firebase features:
 
 1. Create a Firebase project
-2. Add Android apps with package names:
-   - `echo.music.iad1tya` (release)
-   - `echo.music.iad1tya.debug` (debug)
-3. Copy the template and configure it with your Firebase credentials:
-   ```bash
-   cp app/google-services.json.template app/google-services.json
-   ```
-4. Edit `app/google-services.json` with your Firebase project details
+2. Add Android apps with package name:
+   - `com.vex.sonance` (release; add `.debug` suffix if configuring debug builds)
+3. Download your `google-services.json` from Firebase Console and place it at `app/google-services.json` (only required for `gms` builds; `foss` builds work without Firebase).
 
 > **IMPORTANT**: Never commit your actual `google-services.json` file to the repository as it contains sensitive API keys. The `.gitignore` file is configured to exclude this file.
 
@@ -116,8 +111,8 @@ When contributing to Sonance, it's crucial to handle sensitive information prope
    - Use the provided template (`local.properties.template`) instead
 
 2. **google-services.json**
-   - Contains Firebase API keys and project credentials
-   - Use the provided template (`app/google-services.json.template`) instead
+   - Contains Firebase API keys and project credentials (only required for `gms` builds)
+   - Never commit this file; `foss` builds compile without it
 
 3. **Build outputs**
    - Never commit `.apk`, `.aab`, `.class`, or other build artifacts
@@ -138,7 +133,7 @@ When contributing to Sonance, it's crucial to handle sensitive information prope
 ### 3. Build the Project
 
 ```bash
-./gradlew assembleDebug
+./gradlew assembleUniversalFossDebug
 ```
 
 ### 4. Security Considerations
@@ -207,7 +202,7 @@ git checkout -b fix/issue-number-description
 ./gradlew lint
 
 # Build the project
-./gradlew assembleDebug
+./gradlew assembleUniversalFossDebug
 ```
 
 ### 4. Commit Your Changes
@@ -296,42 +291,41 @@ We provide issue templates for:
 
 ### Code Organization
 
-Path: `app/src/main/kotlin/com/music/echo/`
+Path: `app/src/main/kotlin/vex/sonance/app/`
 
-> **Note:** We are currently in Phase 1 of modularizing the application. The `lyrics` and `playback` code, along with shared `constants` and `models`, are actively being migrated out of `:app` into dedicated `:lyrics`, `:playback`, and `:core` Gradle modules. The structure below represents the legacy monolithic structure until migration is complete.
+> **Note:** Sonance uses a 22-module Gradle architecture (`:app`, `:core`, `:domain`, `:playback`, `:lyrics`, `:dsp-core`, `:audio-dsp`, `:usbaudio`, `:metadata`, `:innertube`, `:shazamkit`, `:canvas`, `:sonancecanvas`, `:applecanvas`, `:artistvideo`, `:unison`, and lyrics provider modules). Within `:app`:
 
 ```
 ai/             AI features (lyrics translation providers, etc.)
-api/            External API clients not covered by a dedicated module
+api/            External API helpers (Music DNA, endpoints)
+canvas/         Now-playing animated canvas coordination
+cloud/          Cloud & backup utilities
 constants/      Preference keys / constant definitions (DataStore keys live here)
-data/           Data layer glue
-db/
-  entities/     Room entities (Song, Album, Artist, Playlist, Lyrics, etc.)
-  daos/         Room DAOs
+data/           Data layer glue, data sources, addon/extension repositories
+density/        UI density scaling helpers
 di/             Hilt modules (AppModule, NetworkModule, Qualifiers, entry points)
 discord/        Discord Rich Presence integration
-echomusic/      Core app-level classes
-eq/             Equalizer
-extensions/     Kotlin extension functions
+extensions/     Audio extension support and Kotlin extension helpers
+generate/       Local taste scoring & playlist/mix generation
 listentogether/ "Listen Together" synced group listening feature
 localmedia/     Local on-device media file playback
-lyrics/         Lyrics orchestration
-models/         Shared data models
-playback/       Media3/ExoPlayer service, download manager, queueing, audio
+playback/       App-side playback coordination, download state, BT/USB routing, exports
+podcast/        Podcast playback & discovery
 quicksettings/  Android quick settings tile
-recognition/    Music recognition (Echo Find) app-side logic
-spotify/        Spotify API integration
+recognition/    Music recognition (Sonance Find) app-side logic
+spotify/        Spotify curated charts & API integration
 spotifyimport/  Import playlists/tracks from Spotify
+system/         Dynamic Island Liquid Glass overlay & system integrations
 ui/
   component/    Reusable Compose components (backdrop, floating tab bar, shimmer, etc.)
   menu/         Context/dropdown menus
   player/       Now-playing / player UI
-  screens/      Top-level screens (Home, Search, Library, Album, Artist, Settings, etc.)
-  theme/        Theme.kt, Type.kt, Font.kt, color extraction, dynamic color
+  screens/      Top-level screens (Home, Search, Library, Album, Artist, Settings, Equalizer Studio, etc.)
+  theme/        Theme.kt, Type.kt, Font.kt, color extraction, 8 v1.5 themes
   utils/        UI-specific utilities
 utils/          General utilities
-viewmodels/     ViewModels, one (or a few) per screen/feature
-widget/         Home-screen widget
+viewmodels/     ViewModels, one per screen/feature
+widget/         Home-screen widgets
 ```
 
 ### Naming Conventions
@@ -340,7 +334,7 @@ widget/         Home-screen widget
 - **Functions**: camelCase (`playMusic()`)
 - **Variables**: camelCase (`currentSong`)
 - **Constants**: UPPER_SNAKE_CASE (`MAX_VOLUME`)
-- **Packages**: lowercase (`echo.music.iad1tya.ui`)
+- **Packages**: lowercase (`vex.sonance.app.ui`)
 
 ## Testing
 
@@ -364,7 +358,7 @@ widget/         Home-screen widget
 ./gradlew test
 
 # Run specific test class
-./gradlew test --tests "iad1tya.echo.MusicPlayerTest"
+./gradlew test --tests "vex.sonance.app.MusicPlayerTest"
 
 # Run tests with coverage
 ./gradlew testDebugUnitTestCoverage
@@ -428,7 +422,7 @@ We follow [Semantic Versioning](https://semver.org/):
 
 If you have questions about contributing:
 
-1. Check the [GitHub Discussions](https://github.com/Vexxxz/Sonance/discussions)
+1. Check the [GitHub Discussions](https://github.com/Vexxxz/Sonance-Music/discussions)
 2. Create a new discussion
 3. Contact maintainers directly through GitHub
 
@@ -444,7 +438,7 @@ Contributors will be recognized in:
 
 If you have questions about contributing:
 
-1. Check the [GitHub Discussions](https://github.com/Vexxxz/Sonance/discussions)
+1. Check the [GitHub Discussions](https://github.com/Vexxxz/Sonance-Music/discussions)
 2. Create a new discussion
 3. Contact maintainers directly
 
