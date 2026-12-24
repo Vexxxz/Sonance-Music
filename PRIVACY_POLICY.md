@@ -119,9 +119,9 @@ We may update this Privacy Policy from time to time. We will notify you of any c
 
 If you have any questions about this Privacy Policy or our data practices, please contact us:
 
-- **GitHub**: [https://github.com/Vexxxz/Sonance](https://github.com/Vexxxz/Sonance)
-- **Issues**: [https://github.com/Vexxxz/Sonance/issues](https://github.com/Vexxxz/Sonance/issues)
-- **Discussions**: [https://github.com/Vexxxz/Sonance/discussions](https://github.com/Vexxxz/Sonance/discussions)
+- **GitHub**: [https://github.com/Vexxxz/Sonance-Music](https://github.com/Vexxxz/Sonance-Music)
+- **Issues**: [https://github.com/Vexxxz/Sonance-Music/issues](https://github.com/Vexxxz/Sonance-Music/issues)
+- **Discussions**: [https://github.com/Vexxxz/Sonance-Music/discussions](https://github.com/Vexxxz/Sonance-Music/discussions)
 
 ## Data Protection Compliance
 
