@@ -1,0 +1,47 @@
+Sonance
+Modified since November 2026 by Vexxxz.
+https://github.com/Vexxxz/Sonance-Music
+
+Sonance is licensed under the GNU General Public License v3.0. See LICENSE.
+
+It is a modified version of Echo Music, which is also licensed under GPL-3.0:
+https://github.com/EchoMusicApp/Echo-Music
+
+The first commit of this repository is a copy of Echo Music as of commit
+b9806ce8f7e0c015cce1d8525165d2ff519faad8.
+The history before that point, including who wrote what, is in the Echo Music
+repository. Where a file says "See git history for contributors", look there.
+
+Some files come from these GPL-3.0 projects and keep their own headers:
+- Metrolist: https://github.com/MetrolistGroup/Metrolist
+- Vivi Music: https://github.com/vivizzz007/vivi-music
+
+Other files carry their own copyright and license notices, which still apply.
+
+People who contributed to Echo Music before Sonance started:
+- Aditya
+- Vardhman Surana
+- Nicola
+- mdakashhossain1
+- Roshan-aa11
+- Mickaël
+- gerry02
+- InlitX
+- Rajendra0309
+- pranav6004
+- Bivek Nepal
+- Soumyadeep Mondal
+- KAUN
+- Nicola Gerosa
+- Pranav
+- Berserkr2k
+- Matt Van Horn
+- Tanvir Siddique
+- Andrew Valletta
+- DennyHo0917
+- Felix Wunderlich
+- Guilherme Novais
+- Md Akash Hossain
+- Pranav Ravichandran
+- Purvesh Shailesh Shinde
+- Thibault Jaigu
