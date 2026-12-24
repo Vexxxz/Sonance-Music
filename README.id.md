@@ -58,46 +58,21 @@ Tulis di [Issues](https://github.com/Vexxxz/Sonance-Music/issues), sebutin tipe 
 
 ## Kredit
 
-Sonance dibikin dari kode Echo Music yang dimodifikasi. Proyek-proyek ini juga banyak ngebantu:
+Sonance berawal dari kode [Echo Music](https://github.com/EchoMusicApp/Echo-Music), lalu diubah jadi aplikasi sendiri sejak 2026.
 
-| Proyek | Keterangan |
-| :-- | :-- |
-| **[Echo Music](https://github.com/EchoMusicApp/Echo-Music)** | Kode asal berlisensi GPL-3.0 dan arsitektur dasar |
-| **[Metrolist](https://github.com/MetrolistGroup/Metrolist)** & **[Vivi Music](https://github.com/vivizzz007/vivi-music)** | Inspirasi dasar dan referensi arsitektur |
-| **[ArchiveTune](https://github.com/koiverse/ArchiveTune)** | Inspirasi tampilan Material You |
-| **[Better Lyrics](https://better-lyrics.boidu.dev/)** | Penyempurnaan dan sinkronisasi lirik |
-| **[SimpMusic](https://github.com/maxrave-dev/SimpMusic)** | Referensi implementasi lirik |
-| **[Music Recognizer](https://github.com/aleksey-saenko/MusicRecognizer)** | Pengenalan lagu (Sonance Find) |
-| **[BravePipe](https://github.com/bravepipeproject/BravePipe)** | Penanganan dekripsi dan mesin pemutaran cadangan |
+Makasih juga buat [Metrolist](https://github.com/MetrolistGroup/Metrolist), [Vivi Music](https://github.com/vivizzz007/vivi-music), dan [ArchiveTune](https://github.com/koiverse/ArchiveTune) buat ide dan rujukannya, [Better Lyrics](https://better-lyrics.boidu.dev/) dan [SimpMusic](https://github.com/maxrave-dev/SimpMusic) buat urusan lirik, [Music Recognizer](https://github.com/aleksey-saenko/MusicRecognizer) buat pengenalan lagu, dan [BravePipe](https://github.com/bravepipeproject/BravePipe) buat mesin pemutaran cadangan.
 
----
+## Sebelum dipakai
 
-## Penafian Hukum & Ketentuan Penggunaan
+- Sonance bukan aplikasi resmi, dan nggak ada hubungannya sama Google, YouTube, atau Spotify.
+- Aplikasinya gratis, tanpa iklan dan tanpa langganan.
+- Kami nggak nyimpen atau nyebarin file lagu dan video. Isinya diambil dari layanan aslinya, dan hak ciptanya tetap punya pemiliknya.
+- Kamu sendiri yang tanggung jawab buat ngikutin hukum hak cipta di tempatmu dan aturan layanan yang kamu pakai.
+- Aplikasi ini disediakan apa adanya, tanpa jaminan.
+- Suka sama musisinya? Dukung mereka, misalnya lewat [YouTube Premium](https://www.youtube.com/premium).
 
-### 1. 100% Gratis, Open Source, dan Nonkomersial
+Pemegang hak cipta yang keberatan soal kode di repo ini bisa nulis di [Issues](https://github.com/Vexxxz/Sonance-Music/issues). Kalau soal lagu atau video, kami nggak bisa ngehapusnya karena nggak ada di server kami.
 
-Sonance sepenuhnya adalah proyek open source (FOSS) yang dibuat murni untuk tujuan edukasi dan penggunaan pribadi. Kami tidak menjual aplikasi ini dan tidak mengambil keuntungan darinya dalam bentuk apa pun. Di dalam aplikasi tidak ada iklan, fitur premium, langganan, maupun biaya tersembunyi. Proyek ini sama sekali tidak memiliki nilai komersial atau tujuan finansial.
+## Lisensi
 
-### 2. Browser Khusus dengan Penyaringan Konten
-
-Sonance semata-mata berfungsi sebagai browser dan klien pihak ketiga yang khusus. Aplikasi ini hanya mengolah konten situs dan API YouTube serta YouTube Music yang tersedia untuk umum, lalu menampilkannya dalam antarmuka sendiri. Pengalaman tanpa iklan yang diberikan pada dasarnya tidak berbeda dari memakai browser biasa (seperti Chrome, Firefox, atau Brave) dengan ekstensi pemblokir iklan yang umum (seperti uBlock Origin).
-
-### 3. Dukung Kreator Konten
-
-Kami sangat menghargai kerja keras para artis, musisi, dan kreator konten. Kami sangat menganjurkan semua pengguna untuk berlangganan [YouTube Premium](https://www.youtube.com/premium). Berlangganan Premium adalah cara terbaik untuk mendukung kreator yang kamu dengarkan secara finansial dan menjaga platform tersebut terus berkembang. Sonance dibuat sebagai pembuktian konsep untuk pengembang dan penggemar, bukan untuk merugikan pendapatan kreator.
-
-### 4. Tidak Menyimpan Materi Berhak Cipta
-
-Kami tidak meng-host, mengunggah, mendistribusikan, atau menyimpan file audio, video, atau media berhak cipta apa pun di server kami. Semua konten yang diakses lewat aplikasi ini sepenuhnya tersimpan di server Google/YouTube dan tetap menjadi milik pemegang hak ciptanya masing-masing. Aplikasi ini hanya menjadi perantara untuk memutar tautan yang bisa diakses publik.
-
-### 5. Tanggung Jawab Pengguna & Kontak Hukum
-
-Perangkat lunak ini disediakan "APA ADANYA", tanpa jaminan apa pun. Pengembang Sonance tidak mendorong atau membenarkan pembajakan. Pengguna bertanggung jawab penuh untuk memastikan penggunaan aplikasi ini sesuai dengan hukum hak cipta setempat dan Ketentuan Layanan platform yang diakses.
-
-Karena kami tidak meng-host file media apa pun, kami tidak bisa memproses permintaan penghapusan DMCA untuk konten audio atau video. Namun, jika kamu mewakili pemegang hak cipta atau punya keberatan hukum terkait kode open source-nya, silakan buat issue di: [https://github.com/Vexxxz/Sonance-Music/issues](https://github.com/Vexxxz/Sonance-Music/issues)
-
----
-
-<div align="center">
-  <p>Berlisensi <a href="LICENSE">GPL-3.0</a>. Turunan yang dimodifikasi dari <a href="https://github.com/EchoMusicApp/Echo-Music">Echo Music</a> (diperbarui 2026).</p>
-</div>
+[GPL-3.0](LICENSE). Kodenya boleh dipakai dan diubah, asal ngikutin lisensi yang sama.

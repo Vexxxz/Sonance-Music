@@ -58,46 +58,21 @@ Open an [issue](https://github.com/Vexxxz/Sonance-Music/issues) and mention your
 
 ## Credits
 
-Sonance is a modified version of Echo Music. These projects helped a lot too:
+Sonance started from the [Echo Music](https://github.com/EchoMusicApp/Echo-Music) code and has been modified into its own app since 2026.
 
-| Project                                                                                                                   | Description                                         |
-| :------------------------------------------------------------------------------------------------------------------------ | :-------------------------------------------------- |
-| **[Echo Music](https://github.com/EchoMusicApp/Echo-Music)**                                                              | Original GPL-3.0 upstream codebase and base architecture |
-| **[Metrolist](https://github.com/MetrolistGroup/Metrolist)** & **[Vivi Music](https://github.com/vivizzz007/vivi-music)** | Foundational inspiration and architecture reference |
-| **[ArchiveTune](https://github.com/koiverse/ArchiveTune)**                                                                | Material You UI inspiration                         |
-| **[Better Lyrics](https://better-lyrics.boidu.dev/)**                                                                     | Lyrics enhancement and synchronization              |
-| **[SimpMusic](https://github.com/maxrave-dev/SimpMusic)**                                                                 | Lyrics implementation reference                     |
-| **[Music Recognizer](https://github.com/aleksey-saenko/MusicRecognizer)**                                                 | Audio recognition (Sonance Find)                    |
-| **[BravePipe](https://github.com/bravepipeproject/BravePipe)**                                                            | Decryption handling and backup playback engine      |
+Thanks also to [Metrolist](https://github.com/MetrolistGroup/Metrolist), [Vivi Music](https://github.com/vivizzz007/vivi-music) and [ArchiveTune](https://github.com/koiverse/ArchiveTune) for ideas and reference, [Better Lyrics](https://better-lyrics.boidu.dev/) and [SimpMusic](https://github.com/maxrave-dev/SimpMusic) for help with lyrics, [Music Recognizer](https://github.com/aleksey-saenko/MusicRecognizer) for song recognition, and [BravePipe](https://github.com/bravepipeproject/BravePipe) for the backup playback engine.
 
----
+## Before you use it
 
-## Legal Disclaimer & Terms of Use
+- Sonance is unofficial. It has no connection to Google, YouTube or Spotify.
+- It's free, with no ads and no subscription.
+- We don't store or distribute any songs or videos. They come from the original services and still belong to their owners.
+- It's up to you to follow your local copyright law and the terms of the services you use.
+- The app comes as is, with no warranty.
+- Like an artist? Support them, for example through [YouTube Premium](https://www.youtube.com/premium).
 
-### 1. 100% Free, Open-Source & Strictly Non-Commercial
+If you hold a copyright and have a concern about the code in this repo, open an [issue](https://github.com/Vexxxz/Sonance-Music/issues). We can't take down songs or videos, because they aren't on our servers.
 
-Sonance is a fully open-source project (FOSS) created purely for educational purposes and personal use. We do not sell this application, nor do we monetize it in any way. There are no advertisements, no premium features, no subscriptions, and no hidden fees within the app. This project has absolutely no commercial value or financial intent.
+## License
 
-### 2. A Custom Browser with Content Filtering
-
-Sonance acts strictly as a specialized, third-party web browser and client. It simply parses the publicly available website content and APIs of YouTube and YouTube Music, rendering them in a custom user interface. The ad-free experience it provides is fundamentally no different from using a standard web browser (like Chrome, Firefox, or Brave) equipped with a common ad-blocking extension (such as uBlock Origin).
-
-### 3. Support Content Creators
-
-We deeply respect the hard work of artists, musicians, and content creators. We strongly encourage all users to subscribe to [YouTube Premium](https://www.youtube.com/premium). Purchasing a Premium subscription is the best way to financially support the creators you listen to and ensure the continued growth of the platform. Sonance is built as a proof-of-concept for developers and enthusiasts, not to harm creators' revenues.
-
-### 4. No Hosting of Copyrighted Material
-
-We do not host, upload, distribute, or store any audio, video, or copyrighted media files on our own servers. All content accessed through this application is stored entirely on Google's/YouTube's servers and remains the property of their respective copyright owners. The app merely acts as a conduit to stream publicly accessible links.
-
-### 5. User Responsibility & Legal Contact
-
-The software is provided "AS IS", without warranty of any kind. The developers of Sonance do not encourage or condone piracy. Users are solely responsible for ensuring their usage of this app complies with their local copyright laws and the Terms of Service of the platforms they access.
-
-Because we do not host any media files, we cannot process DMCA takedown requests for audio or video content. However, if you represent a copyright holder or have legal concerns regarding the open-source code itself, please open an issue at: [https://github.com/Vexxxz/Sonance-Music/issues](https://github.com/Vexxxz/Sonance-Music/issues)
-
----
-
-<div align="center">
-  <p>Licensed under <a href="LICENSE">GPL-3.0</a> — Modified derivative fork of <a href="https://github.com/EchoMusicApp/Echo-Music">Echo Music</a> (updated 2026).</p>
-</div>
+[GPL-3.0](LICENSE). You can use and change the code as long as you keep it under the same license.
