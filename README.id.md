@@ -2,8 +2,6 @@
   <img src="assets/banner.png" alt="Sonance, aplikasi musik untuk Android"/>
 
   <p>
-    <a href="https://sonance-web.vercel.app"><b>Website</b></a> ·
-    <a href="https://github.com/Vexxxz/Sonance-Music/releases/latest"><b>Unduh</b></a> ·
     <a href="https://discord.gg/DgYqpHJtwy"><b>Discord</b></a> ·
     <a href="CHANGELOG.md"><b>Catatan rilis</b></a>
   </p>
@@ -31,9 +29,7 @@ Aplikasi ini gratis, open source, dan bisa dipakai di Android 8.0 ke atas.
 
 ## Cara pasang
 
-1. Unduh APK dari [website](https://sonance-web.vercel.app) atau [halaman rilis](https://github.com/Vexxxz/Sonance-Music/releases/latest).
-2. Buka file APK-nya. Kalau Android meminta izin untuk memasang dari sumber ini, izinkan.
-3. Ketuk **Instal**.
+Belum ada APK di GitHub. Untuk sekarang, Sonance bisa di-[build dari kode sumber](#build-dari-kode-sumber).
 
 ## Server audio sendiri
 

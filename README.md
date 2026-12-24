@@ -2,8 +2,6 @@
   <img src="assets/banner.png" alt="Sonance: lossless music, synced lyrics and your playlists, on Android"/>
 
   <p>
-    <a href="https://sonance-web.vercel.app"><b>Website</b></a> ·
-    <a href="https://github.com/Vexxxz/Sonance-Music/releases/latest"><b>Download</b></a> ·
     <a href="https://discord.gg/DgYqpHJtwy"><b>Discord</b></a> ·
     <a href="CHANGELOG.md"><b>Release notes</b></a>
   </p>
@@ -31,9 +29,7 @@ It's free, open source, and runs on Android 8.0 or newer.
 
 ## Installing
 
-1. Get the APK from the [website](https://sonance-web.vercel.app) or the [releases page](https://github.com/Vexxxz/Sonance-Music/releases/latest).
-2. Open it. If Android asks whether to allow installs from this source, allow it.
-3. Tap **Install**.
+There's no APK on GitHub yet. For now you can [build it yourself](#building-it-yourself).
 
 ## Using your own audio server
 
