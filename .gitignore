@@ -53,3 +53,13 @@ backups/
 screen_*.png
 SONANCE_MEMORIES.md
 
+# Internal notes (never commit)
+/AGENT.md
+/AGENTS.md
+/CLAUDE.md
+/PANDUAN.md
+/BASELINE.md
+/MAINTENANCE_BRIEF.md
+/docs/superpowers/
+/docs/miaw/
+/.claude/
