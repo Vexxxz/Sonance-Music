@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component.shimmer
+package vex.sonance.app.ui.component.shimmer
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -15,9 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
-import echo.music.iad1tya.constants.ListItemHeight
-import echo.music.iad1tya.constants.ListThumbnailSize
-import echo.music.iad1tya.constants.ThumbnailCornerRadius
+import vex.sonance.app.constants.ListItemHeight
+import vex.sonance.app.constants.ListThumbnailSize
+import vex.sonance.app.constants.ThumbnailCornerRadius
 
 @Composable
 fun ListItemPlaceHolder(
@@ -33,12 +33,10 @@ fun ListItemPlaceHolder(
         Modifier.padding(6.dp)
           .size(ListThumbnailSize)
           .clip(thumbnailShape)
-          .background(MaterialTheme.colorScheme.surfaceVariant),
+          .background(MaterialTheme.colorScheme.surfaceVariant)
     )
 
-    Column(
-      modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
-    ) {
+    Column(modifier = Modifier.weight(1f).padding(horizontal = 6.dp)) {
       TextPlaceholder()
       TextPlaceholder()
     }

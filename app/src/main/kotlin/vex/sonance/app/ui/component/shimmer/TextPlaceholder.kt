@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component.shimmer
+package vex.sonance.app.ui.component.shimmer
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -20,7 +20,7 @@ import kotlin.random.Random
 fun TextPlaceholder(
   modifier: Modifier = Modifier,
   height: Dp = 16.dp,
-  shape: CornerBasedShape = RoundedCornerShape(0.dp)
+  shape: CornerBasedShape = RoundedCornerShape(0.dp),
 ) {
   Box(
     modifier =

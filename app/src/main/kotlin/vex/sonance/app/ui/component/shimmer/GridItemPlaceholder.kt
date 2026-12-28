@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component.shimmer
+package vex.sonance.app.ui.component.shimmer
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -16,12 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
-import echo.music.iad1tya.constants.GridItemSize
-import echo.music.iad1tya.constants.GridItemsSizeKey
-import echo.music.iad1tya.constants.GridThumbnailHeight
-import echo.music.iad1tya.constants.SmallGridThumbnailHeight
-import echo.music.iad1tya.constants.ThumbnailCornerRadius
-import echo.music.iad1tya.utils.rememberEnumPreference
+import vex.sonance.app.constants.GridItemSize
+import vex.sonance.app.constants.GridItemsSizeKey
+import vex.sonance.app.constants.GridThumbnailHeight
+import vex.sonance.app.constants.SmallGridThumbnailHeight
+import vex.sonance.app.constants.ThumbnailCornerRadius
+import vex.sonance.app.utils.rememberEnumPreference
 
 @Composable
 fun GridItemPlaceHolder(
@@ -39,7 +39,7 @@ fun GridItemPlaceHolder(
         modifier.padding(12.dp).fillMaxWidth()
       } else {
         modifier.padding(12.dp).width(gridHeight)
-      },
+      }
   ) {
     Spacer(
       modifier =
@@ -50,7 +50,7 @@ fun GridItemPlaceHolder(
           }
           .aspectRatio(1f)
           .clip(thumbnailShape)
-          .background(MaterialTheme.colorScheme.surfaceVariant),
+          .background(MaterialTheme.colorScheme.surfaceVariant)
     )
 
     Spacer(modifier = Modifier.height(6.dp))
