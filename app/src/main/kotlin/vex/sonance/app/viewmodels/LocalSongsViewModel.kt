@@ -1,21 +1,23 @@
-package echo.music.iad1tya.viewmodels
+package vex.sonance.app.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import echo.music.iad1tya.db.MusicDatabase
-import echo.music.iad1tya.localmedia.LocalSongScanConfig
-import echo.music.iad1tya.localmedia.LocalSongScanSummary
-import echo.music.iad1tya.localmedia.LocalSongScanner
-import echo.music.iad1tya.utils.reportException
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import vex.sonance.app.db.MusicDatabase
+import vex.sonance.app.localmedia.LocalSongScanConfig
+import vex.sonance.app.localmedia.LocalSongScanSummary
+import vex.sonance.app.localmedia.LocalSongScanner
+import vex.sonance.app.utils.reportException
 
+/** Manages device audio scanning and exposes locally indexed songs. */
 @HiltViewModel
 class LocalSongsViewModel
 @Inject
@@ -37,8 +39,9 @@ constructor(
 
   fun scanDevice(scanConfig: LocalSongScanConfig = LocalSongScanConfig()) {
     if (_scanState.value.isScanning) return
+
     viewModelScope.launch(Dispatchers.IO) {
-      _scanState.value = _scanState.value.copy(isScanning = true, errorMessage = null)
+      _scanState.update { it.copy(isScanning = true, errorMessage = null) }
       runCatching { localSongScanner.scanDevice(scanConfig) }
         .onSuccess { summary ->
           _scanState.value =
@@ -50,16 +53,13 @@ constructor(
         }
         .onFailure { error ->
           reportException(error)
-          _scanState.value =
-            _scanState.value.copy(
-              isScanning = false,
-              errorMessage = error.message,
-            )
+          _scanState.update { it.copy(isScanning = false, errorMessage = error.message) }
         }
     }
   }
 }
 
+/** UI state representing an active or completed local media scan. */
 data class LocalSongsScanState(
   val isScanning: Boolean = false,
   val lastSummary: LocalSongScanSummary? = null,
