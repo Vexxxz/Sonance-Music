@@ -1,4 +1,4 @@
-package echo.music.iad1tya.db.entities
+package vex.sonance.app.db.entities
 
 import androidx.room.Entity
 import androidx.room.Index
@@ -12,7 +12,7 @@ import java.time.LocalDateTime
       Index(
         value = ["trackId"],
         unique = false,
-      ),
+      )
     ],
 )
 data class RecognitionHistory(
@@ -32,5 +32,5 @@ data class RecognitionHistory(
   val isrc: String? = null,
   val youtubeVideoId: String? = null,
   val recognizedAt: LocalDateTime = LocalDateTime.now(),
-  val liked: Boolean = false
+  val liked: Boolean = false,
 )

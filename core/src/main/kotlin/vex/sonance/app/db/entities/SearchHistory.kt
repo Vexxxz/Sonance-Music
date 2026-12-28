@@ -1,4 +1,4 @@
-package echo.music.iad1tya.db.entities
+package vex.sonance.app.db.entities
 
 import androidx.room.Entity
 import androidx.room.Index
@@ -11,7 +11,7 @@ import androidx.room.PrimaryKey
       Index(
         value = ["query"],
         unique = true,
-      ),
+      )
     ],
 )
 data class SearchHistory(

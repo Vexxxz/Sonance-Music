@@ -1,4 +1,4 @@
-package echo.music.iad1tya.db.entities
+package vex.sonance.app.db.entities
 
 import androidx.compose.runtime.Immutable
 import androidx.room.ColumnInfo
@@ -17,7 +17,7 @@ import java.time.LocalDateTime
         parentColumns = ["id"],
         childColumns = ["songId"],
         onDelete = ForeignKey.CASCADE,
-      ),
+      )
     ],
 )
 data class Event(

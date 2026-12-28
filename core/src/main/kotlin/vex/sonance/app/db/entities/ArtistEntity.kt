@@ -1,15 +1,15 @@
-package echo.music.iad1tya.db.entities
+package vex.sonance.app.db.entities
 
 import androidx.compose.runtime.Immutable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.music.innertube.YouTube
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.apache.commons.lang3.RandomStringUtils
+import vex.sonance.innertube.YouTube
 
 @Immutable
 @Entity(tableName = "artist")
@@ -20,7 +20,7 @@ data class ArtistEntity(
   val channelId: String? = null,
   val lastUpdateTime: LocalDateTime = LocalDateTime.now(),
   val bookmarkedAt: LocalDateTime? = null,
-  @ColumnInfo(name = "isLocal", defaultValue = false.toString()) val isLocal: Boolean = false
+  @ColumnInfo(name = "isLocal", defaultValue = false.toString()) val isLocal: Boolean = false,
 ) {
   val isYouTubeArtist: Boolean
     get() = id.startsWith("UC") || id.startsWith("FEmusic_library_privately_owned_artist")
@@ -28,12 +28,10 @@ data class ArtistEntity(
   val isPrivatelyOwnedArtist: Boolean
     get() = id.startsWith("FEmusic_library_privately_owned_artist")
 
-  fun localToggleLike() =
-    copy(
-      bookmarkedAt = if (bookmarkedAt != null) null else LocalDateTime.now(),
-    )
+  fun localToggleLike(): ArtistEntity =
+    copy(bookmarkedAt = if (bookmarkedAt != null) null else LocalDateTime.now())
 
-  fun toggleLike() =
+  fun toggleLike(): ArtistEntity =
     localToggleLike().also {
       CoroutineScope(Dispatchers.IO).launch {
         val targetChannelId = channelId ?: YouTube.getChannelId(id)
