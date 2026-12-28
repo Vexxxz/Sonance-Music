@@ -1,4 +1,4 @@
-package echo.music.iad1tya.echomusic
+package vex.sonance.app.system
 
 import android.content.Context
 import android.media.AudioDeviceInfo
