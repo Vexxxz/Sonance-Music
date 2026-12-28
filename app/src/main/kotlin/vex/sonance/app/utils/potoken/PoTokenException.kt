@@ -1,4 +1,4 @@
-package echo.music.iad1tya.utils.potoken
+package vex.sonance.app.utils.potoken
 
 class PoTokenException(message: String) : Exception(message)
 

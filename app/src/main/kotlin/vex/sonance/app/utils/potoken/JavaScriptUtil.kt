@@ -1,4 +1,4 @@
-package echo.music.iad1tya.utils.potoken
+package vex.sonance.app.utils.potoken
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -47,15 +47,15 @@ fun parseChallengeData(rawChallengeData: String): String {
               "privateDoNotAccessOrElseSafeScriptWrappedValue" to
                 (privateDoNotAccessOrElseSafeScriptWrappedValue ?: JsonNull),
               "privateDoNotAccessOrElseTrustedResourceUrlWrappedValue" to
-                (privateDoNotAccessOrElseTrustedResourceUrlWrappedValue ?: JsonNull)
+                (privateDoNotAccessOrElseTrustedResourceUrlWrappedValue ?: JsonNull),
             )
           ),
         "interpreterHash" to JsonPrimitive(interpreterHash),
         "program" to JsonPrimitive(program),
         "globalName" to JsonPrimitive(globalName),
-        "clientExperimentsStateBlob" to JsonPrimitive(clientExperimentsStateBlob)
+        "clientExperimentsStateBlob" to JsonPrimitive(clientExperimentsStateBlob),
       )
-    )
+    ),
   )
 }
 
