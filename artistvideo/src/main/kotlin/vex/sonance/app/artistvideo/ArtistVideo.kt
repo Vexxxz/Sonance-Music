@@ -1,4 +1,4 @@
-package echo.music.iad1tya.artistvideo
+package vex.sonance.app.artistvideo
 
 import android.view.TextureView
 import android.view.ViewGroup
@@ -36,6 +36,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import java.util.Locale
 import okhttp3.OkHttpClient
 
+/** Muted, looping video surface for artist/canvas motion backgrounds. */
 @Composable
 fun ArtistVideo(
   videoUrl: String,
@@ -49,10 +50,7 @@ fun ArtistVideo(
   val mediaSourceFactory =
     remember(okHttpClient) {
       DefaultMediaSourceFactory(
-        DefaultDataSource.Factory(
-          context,
-          OkHttpDataSource.Factory(okHttpClient),
-        ),
+        DefaultDataSource.Factory(context, OkHttpDataSource.Factory(okHttpClient))
       )
     }
   val exoPlayer =
@@ -84,15 +82,15 @@ fun ArtistVideo(
 
   LaunchedEffect(videoUrl, exoPlayer) {
     val normalized = videoUrl.trim()
+    val lower = normalized.lowercase(Locale.ROOT)
     val mimeType =
       when {
-        normalized.lowercase(Locale.ROOT).contains("m3u8") -> MimeTypes.APPLICATION_M3U8
-        normalized.lowercase(Locale.ROOT).contains("mp4") -> MimeTypes.VIDEO_MP4
+        lower.contains("m3u8") -> MimeTypes.APPLICATION_M3U8
+        lower.contains("mp4") -> MimeTypes.VIDEO_MP4
         else -> MimeTypes.APPLICATION_M3U8
       }
 
     val mediaItem = MediaItem.Builder().setUri(normalized).setMimeType(mimeType).build()
-
     exoPlayer.stop()
     isVideoReady = false
     exoPlayer.setMediaItem(mediaItem)
@@ -106,14 +104,15 @@ fun ArtistVideo(
     animateFloatAsState(
       targetValue = if (isVideoReady) 1f else 0f,
       animationSpec = tween(durationMillis = 400),
-      label = "videoAlpha"
+      label = "videoAlpha",
     )
 
   Box(
     modifier =
-      modifier.clip(RoundedCornerShape(4.dp)).background(Color.Black.copy(alpha = 0.3f)).clickable {
-        onClick()
-      },
+      modifier
+        .clip(RoundedCornerShape(4.dp))
+        .background(Color.Black.copy(alpha = 0.3f))
+        .clickable(onClick = onClick)
   ) {
     AndroidView(
       factory = { viewContext ->

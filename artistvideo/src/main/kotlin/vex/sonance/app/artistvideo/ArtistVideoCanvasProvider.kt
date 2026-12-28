@@ -1,4 +1,4 @@
-package echo.music.iad1tya.artistvideo
+package vex.sonance.app.artistvideo
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -17,8 +17,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
+/** Client for fetching song/album canvas artwork and motion URLs from ArchiveTune. */
 object ArtistVideoCanvasProvider {
   private const val BASE_URL = "https://artwork-archivetune.koiiverse.cloud/"
+  private const val CACHE_TTL_MS = 60_000L
 
   private val json = Json {
     ignoreUnknownKeys = true
@@ -49,7 +51,6 @@ object ArtistVideoCanvasProvider {
   )
 
   private val cache = ConcurrentHashMap<String, CacheEntry>()
-  private val ttlMs = 60_000L
 
   suspend fun getBySongArtist(
     song: String,
@@ -63,36 +64,29 @@ object ArtistVideoCanvasProvider {
       cache.remove(key)
     }
 
-    val response =
-      runCatching {
-          client.get(BASE_URL) {
-            parameter("s", song)
-            parameter("a", artist)
-            if (album != null) parameter("al", album)
-            if (duration != null && duration > 0) parameter("d", duration)
-          }
-        }
-        .getOrNull()
+    val response = runCatching {
+      client.get(BASE_URL) {
+        parameter("s", song)
+        parameter("a", artist)
+        if (album != null) parameter("al", album)
+        if (duration != null && duration > 0) parameter("d", duration)
+      }
+    }
+      .getOrNull()
 
     val value =
-      when (response?.status) {
-        HttpStatusCode.OK -> runCatching { response.body<ArtistVideoResponse>() }.getOrNull()
-        else -> null
+      if (response?.status == HttpStatusCode.OK) {
+        runCatching { response.body<ArtistVideoResponse>() }.getOrNull()
+      } else {
+        null
       }
 
-    cache[key] =
-      CacheEntry(
-        value = value,
-        expiresAtMs = System.currentTimeMillis() + ttlMs,
-      )
-
+    cache[key] = CacheEntry(value = value, expiresAtMs = System.currentTimeMillis() + CACHE_TTL_MS)
     return value
   }
 
-  private fun cacheKey(prefix: String, vararg parts: String): String {
-    val normalized = parts.map { it.trim().lowercase(Locale.ROOT) }.joinToString("|")
-    return "$prefix|$normalized"
-  }
+  private fun cacheKey(prefix: String, vararg parts: String): String =
+    "$prefix|" + parts.joinToString("|") { it.trim().lowercase(Locale.ROOT) }
 }
 
 @Serializable
