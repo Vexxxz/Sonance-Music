@@ -2,6 +2,8 @@
   <img src="assets/banner.png" alt="Sonance, aplikasi musik untuk Android"/>
 
   <p>
+    <a href="https://sonance-web.vercel.app"><b>Website</b></a> ·
+    <a href="https://github.com/Vexxxz/Sonance-Music/releases/latest"><b>Unduh</b></a> ·
     <a href="https://discord.gg/DgYqpHJtwy"><b>Discord</b></a> ·
     <a href="CHANGELOG.md"><b>Catatan rilis</b></a>
   </p>
@@ -9,31 +11,46 @@
   <p><a href="README.md">English</a> · <b>Bahasa Indonesia</b></p>
 </div>
 
-Sonance adalah aplikasi musik untuk Android. Lagunya berasal dari YouTube Music dan diputar tanpa iklan. Ada lirik yang mengikuti lagu, dan playlist Spotify bisa diimpor.
+Sonance adalah aplikasi musik untuk Android. Lagunya berasal dari YouTube Music dan diputar tanpa iklan. Kalau tersedia versi FLAC, Sonance memutar versi itu. Playlist Spotify dan YouTube Music juga bisa dibuka di sini.
 
 Aplikasi ini gratis, open source, dan bisa dipakai di Android 8.0 ke atas.
 
+## Yang baru di 1.7
+
+- FLAC bisa langsung diputar tanpa memasang ekstensi.
+- Lagu bisa diekspor ke file FLAC, lengkap dengan metadata dan sampulnya.
+- Miaw Room, rumah untuk kucing piksel yang menemani selama lagu diputar.
+- Lirik bisa dijadikan video MP4 dari dalam aplikasi.
+- Backup otomatis ke HP atau Google Drive.
+- Dynamic Island, navigasi bawah yang mengambang, dan tampilan baru untuk kedelapan tema.
+
+Daftar lengkapnya ada di [catatan rilis](CHANGELOG.md).
+
 ## Fitur
 
-**Pemutar.** Lagu bisa diunduh untuk didengar offline. Ada crossfade, Automix (masih beta), ekualiser dengan profil AutoEq, dan Penghemat Data. FLAC butuh ekstensi audio, caranya ada di bawah.
+**Pemutar.** Mendukung FLAC sampai 24-bit kalau sumbernya tersedia. Kalau tidak, lagu diputar dalam Opus atau AAC. Lagu bisa diunduh atau diekspor ke FLAC beserta sampulnya. Ada crossfade, Automix (masih beta), ekualiser dengan profil AutoEq, dan Penghemat Data. Dengan USB DAC yang didukung, keluaran audionya bisa bit-perfect.
 
-**Lirik.** Tampil per baris atau per kata, tergantung lirik yang tersedia. Lirik bisa diterjemahkan dan diromanisasi.
+**Lirik.** Tampil per baris atau per kata, tergantung lirik yang tersedia. Lirik bisa diterjemahkan dan diromanisasi. Lirik juga bisa dijadikan video MP4 sampai 1080p 60 fps.
 
 **Dengar bareng.** Buat room dan bagikan kodenya, lalu semua orang di room mendengar lagu yang sama. Scrobble Last.fm dan status Discord juga didukung.
 
 **Pengenalan lagu.** Cari tahu judul lagu yang sedang terdengar di sekitarmu.
 
-**Server musik sendiri.** Bisa terhubung ke Jellyfin dan Navidrome.
+**Backup.** Tersimpan otomatis di HP, dan bisa juga ke Google Drive.
 
-**Tema.** Ada delapan pilihan, gelap dan terang.
+**Miaw.** Kucing piksel yang muncul di layar selama lagu diputar. Miaw punya rumah, aksesori, dan widget sendiri.
+
+**Dynamic Island.** Kontrol lagu di sekitar kamera depan. Fitur ini mati secara bawaan dan bisa dinyalakan di Pengaturan.
 
 ## Cara pasang
 
-Belum ada APK di GitHub. Untuk sekarang, Sonance bisa di-[build dari kode sumber](#build-dari-kode-sumber).
+1. Unduh APK dari [website](https://sonance-web.vercel.app) atau [halaman rilis](https://github.com/Vexxxz/Sonance-Music/releases/latest).
+2. Buka file APK-nya. Kalau Android meminta izin untuk memasang dari sumber ini, izinkan.
+3. Ketuk **Instal**.
 
 ## Server audio sendiri
 
-Opsional, tapi diperlukan untuk FLAC. Buka **Pengaturan**, masuk ke **Extensions**, lalu tambahkan alamat servernya.
+Opsional. Kalau punya server audio, buka **Pengaturan > Ekstensi Audio**, ketuk **Tambah Ekstensi**, lalu isi nama dan URL-nya. Nyalakan **Utamakan Audio Ekstensi** supaya server itu dicoba lebih dulu.
 
 ## Build dari kode sumber
 
