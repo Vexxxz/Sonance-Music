@@ -303,13 +303,10 @@
     <string name="wrapped_intro_title">Sonance</string>
     <string name="wrapped_intro_subtitle">ήρθε η ώρα να δείτε τι έχετε ακούσει</string>
     <string name="wrapped_intro_button">Πάμε!</string>
-    <string name="wrapped_end_thanks">Ευχαριστούμε που ακούτε με το Sonance!</string>
     <string name="wrapped_end_creating_playlist">Δημιουργία...</string>
     <string name="wrapped_end_playlist_saved">Η Λίστα Αναπαραγωγής Αποθηκεύτηκε</string>
-    <string name="wrapped_logo_content_description">Λογότυπο Sonance</string>
     <string name="wrapped_year">2025</string>
     <string name="wrapped_ready_subtitle">Ήρθε η ώρα να δείτε τι λατρέψατε φέτος.</string>
-    <string name="wrapped_special_thanks">Ιδιαίτερες ευχαριστίες στον MO Agamy για τη δημιουργία του Sonance</string>
     <string name="wrapped_create_playlist">Δημιουργία λίστας αναπαραγωγής</string>
     <string name="wrapped_playlist_saved">Η λίστα αναπαραγωγής αποθηκεύτηκε</string>
     <plurals name="profiles_count">
@@ -377,9 +374,7 @@
     <string name="wrapped_thank_you">Σας ευχαριστούμε για την ακρόαση</string>
     <string name="wrapped_close">Κλείσιμο wrapped</string>
     <string name="wrapped_playlist_title">To Wrapped σας %s</string>
-    <string name="listening_to_echomusic">Ακούτε το Sonance</string>
     <string name="listen_on_youtube_music">Ακρόαση στο YouTube Music</string>
-    <string name="visit_echomusic">Eπισκεφτείτε το Sonance</string>
     <string name="failed_to_create_image">Αποτυχία δημιουργίας εικόνας: %s</string>
     <string name="copied_title">Ο Τίτλος Αντιγράφηκε</string>
     <string name="copied_artist">Ο Καλλιτέχνης Αντιγράφηκε</string>
