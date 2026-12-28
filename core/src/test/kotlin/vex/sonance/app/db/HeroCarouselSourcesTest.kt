@@ -1,10 +1,6 @@
-package echo.music.iad1tya.db
+package vex.sonance.app.db
 
 import androidx.room.Room
-import echo.music.iad1tya.db.entities.Event
-import echo.music.iad1tya.db.entities.PlaylistEntity
-import echo.music.iad1tya.db.entities.PlaylistSongMap
-import echo.music.iad1tya.db.entities.SongEntity
 import java.time.LocalDateTime
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -16,6 +12,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import vex.sonance.app.db.entities.Event
+import vex.sonance.app.db.entities.PlaylistEntity
+import vex.sonance.app.db.entities.PlaylistSongMap
+import vex.sonance.app.db.entities.SongEntity
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [33])
@@ -26,9 +26,13 @@ class HeroCarouselSourcesTest {
 
   @Before
   fun setup() {
-    database = Room.inMemoryDatabaseBuilder(
-      RuntimeEnvironment.getApplication(), InternalDatabase::class.java,
-    ).allowMainThreadQueries().build()
+    database =
+      Room.inMemoryDatabaseBuilder(
+          RuntimeEnvironment.getApplication(),
+          InternalDatabase::class.java,
+        )
+        .allowMainThreadQueries()
+        .build()
     dao = database.dao
   }
 

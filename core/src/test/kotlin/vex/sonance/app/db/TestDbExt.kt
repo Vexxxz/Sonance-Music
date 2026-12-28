@@ -1,4 +1,4 @@
-package echo.music.iad1tya.db
+package vex.sonance.app.db
 
 import android.database.sqlite.SQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase

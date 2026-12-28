@@ -1,11 +1,6 @@
-package echo.music.iad1tya.db
+package vex.sonance.app.db
 
 import androidx.room.Room
-import echo.music.iad1tya.db.entities.Album
-import echo.music.iad1tya.db.entities.AlbumEntity
-import echo.music.iad1tya.db.entities.Event
-import echo.music.iad1tya.db.entities.SongEntity
-import echo.music.iad1tya.db.entities.SongWithStats
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -14,13 +9,17 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import vex.sonance.app.db.entities.Album
+import vex.sonance.app.db.entities.AlbumEntity
+import vex.sonance.app.db.entities.Event
+import vex.sonance.app.db.entities.SongEntity
+import vex.sonance.app.db.entities.SongWithStats
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [33])
@@ -31,10 +30,13 @@ class StatsQueryNullSafetyTest {
 
   @Before
   fun setup() {
-    database = Room.inMemoryDatabaseBuilder(
-      RuntimeEnvironment.getApplication(),
-      InternalDatabase::class.java,
-    ).allowMainThreadQueries().build()
+    database =
+      Room.inMemoryDatabaseBuilder(
+          RuntimeEnvironment.getApplication(),
+          InternalDatabase::class.java,
+        )
+        .allowMainThreadQueries()
+        .build()
     dao = database.dao
   }
 
@@ -49,11 +51,18 @@ class StatsQueryNullSafetyTest {
   @Test
   fun mostPlayedSongsStats_handlesNullThumbnailUrlWithoutCrashing() = runBlocking {
     // Insert a local track with null thumbnailUrl
-    dao.insert(SongEntity(id = "local_track_1", title = "Offline Audio", thumbnailUrl = null, isLocal = true))
-    dao.insert(Event(songId = "local_track_1", timestamp = timestamp(now - 1_000), playTime = 45_000))
+    dao.insert(
+      SongEntity(id = "local_track_1", title = "Offline Audio", thumbnailUrl = null, isLocal = true)
+    )
+    dao.insert(
+      Event(songId = "local_track_1", timestamp = timestamp(now - 1_000), playTime = 45_000)
+    )
 
     // Query most played song stats
-    val results = dao.mostPlayedSongsStats(fromTimeStamp = 0L, limit = 10, offset = 0, toTimeStamp = now).first()
+    val results =
+      dao
+        .mostPlayedSongsStats(fromTimeStamp = 0L, limit = 10, offset = 0, toTimeStamp = now)
+        .first()
 
     assertEquals(1, results.size)
     val stat = results.first()
@@ -66,15 +75,16 @@ class StatsQueryNullSafetyTest {
 
   @Test
   fun songWithStats_allowsNullValuesWithoutNpe() {
-    val stat = SongWithStats(
-      id = "song_null_thumb",
-      title = "Test Title",
-      artistName = null,
-      thumbnailUrl = null,
-      songCountListened = null,
-      timeListened = null,
-      isVideo = false,
-    )
+    val stat =
+      SongWithStats(
+        id = "song_null_thumb",
+        title = "Test Title",
+        artistName = null,
+        thumbnailUrl = null,
+        songCountListened = null,
+        timeListened = null,
+        isVideo = false,
+      )
     assertNull(stat.thumbnailUrl)
     assertNull(stat.artistName)
     assertNull(stat.songCountListened)
@@ -83,12 +93,13 @@ class StatsQueryNullSafetyTest {
 
   @Test
   fun album_allowsNullSongCountListenedWithoutNpe() {
-    val album = Album(
-      album = AlbumEntity(id = "album_1", title = "Album One", songCount = 5, duration = 1200),
-      artists = emptyList(),
-      songCountListened = null,
-      timeListened = null,
-    )
+    val album =
+      Album(
+        album = AlbumEntity(id = "album_1", title = "Album One", songCount = 5, duration = 1200),
+        artists = emptyList(),
+        songCountListened = null,
+        timeListened = null,
+      )
     assertNull(album.songCountListened)
     val fallbackCount = album.songCountListened ?: 0
     assertEquals(0, fallbackCount)
