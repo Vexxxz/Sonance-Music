@@ -1,4 +1,4 @@
-package echo.music.iad1tya.di
+package vex.sonance.app.di
 
 import javax.inject.Qualifier
 
