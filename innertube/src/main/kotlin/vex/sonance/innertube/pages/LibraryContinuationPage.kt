@@ -1,6 +1,6 @@
-package com.music.innertube.pages
+package vex.sonance.innertube.pages
 
-import com.music.innertube.models.YTItem
+import vex.sonance.innertube.models.YTItem
 
 data class LibraryContinuationPage(
   val items: List<YTItem>,
