@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -9,15 +9,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetDefaults
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetState
-import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +31,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import vex.sonance.app.ui.theme.SonanceStageTokens
 
 val LocalMenuState = compositionLocalOf { MenuState() }
 
@@ -63,12 +61,20 @@ fun AnimatedBottomSheet(
   modifier: Modifier = Modifier,
   sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
   sheetMaxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
-  shape: Shape = BottomSheetDefaults.ExpandedShape,
-  containerColor: Color = BottomSheetDefaults.ContainerColor,
-  contentColor: Color = contentColorFor(containerColor),
+  shape: Shape = SonanceStageTokens.shapes.sheet,
+  containerColor: Color = SonanceStageTokens.colors.tray,
+  contentColor: Color = SonanceStageTokens.colors.inkPrimary,
   tonalElevation: Dp = 0.dp,
-  scrimColor: Color = BottomSheetDefaults.ScrimColor,
-  dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
+  scrimColor: Color = SonanceStageTokens.colors.scrim,
+  dragHandle: @Composable (() -> Unit)? = {
+    Box(
+      modifier =
+        Modifier.padding(vertical = 12.dp)
+          .size(width = 38.dp, height = 4.dp)
+          .clip(SonanceStageTokens.shapes.orb)
+          .background(SonanceStageTokens.colors.borderStrong)
+    )
+  },
   contentWindowInsets: @Composable () -> WindowInsets = { BottomSheetDefaults.windowInsets },
   properties: ModalBottomSheetProperties = ModalBottomSheetDefaults.properties,
   content: @Composable ColumnScope.() -> Unit,
@@ -115,10 +121,12 @@ fun AnimatedBottomSheet(
 fun BottomSheetMenu(
   modifier: Modifier = Modifier,
   state: MenuState,
-  background: Color = MaterialTheme.colorScheme.surfaceContainer,
+  background: Color = Color.Unspecified,
 ) {
+  val colors = SonanceStageTokens.colors
   val focusManager = LocalFocusManager.current
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+  val resolvedContainer = if (background == Color.Unspecified) colors.tray else background
 
   AnimatedBottomSheet(
     isVisible = state.isVisible,
@@ -127,19 +135,19 @@ fun BottomSheetMenu(
       state.isVisible = false
     },
     sheetState = sheetState,
-    containerColor = background,
-    contentColor = MaterialTheme.colorScheme.onSurface,
+    containerColor = resolvedContainer,
+    contentColor = colors.inkPrimary,
     dragHandle = {
       Box(
         modifier =
           Modifier.padding(vertical = 12.dp)
-            .size(width = 40.dp, height = 4.dp)
-            .clip(RoundedCornerShape(2.dp))
-            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+            .size(width = 38.dp, height = 4.dp)
+            .clip(SonanceStageTokens.shapes.orb)
+            .background(colors.borderStrong)
       )
     },
-    modifier = modifier.fillMaxHeight()
+    modifier = modifier.fillMaxHeight(),
   ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) { state.content(this) }
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)) { state.content(this) }
   }
 }

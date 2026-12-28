@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -72,7 +72,7 @@ fun BottomSheetPage(
             .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
       )
     },
-    modifier = modifier.fillMaxHeight()
+    modifier = modifier.fillMaxHeight(),
   ) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
       state.content(this)
