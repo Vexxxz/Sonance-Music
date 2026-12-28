@@ -1,4 +1,4 @@
-package com.music.simpmusic.models
+package vex.sonance.simpmusic.models
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
