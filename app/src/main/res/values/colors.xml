@@ -23,8 +23,12 @@
     <color name="widget_vinyl_glass_bg_color">#EAEAEF</color>
     <color name="widget_progress_track_color">#E5E5EA</color>
 
-    <color name="billie_eilish_background">#000000</color>
-    <color name="legacy_pixel_background">#000000</color>
-    <color name="new_pixel_background">#fa321e</color>
-    <color name="tamil_naidu_background">#faf0dc</color>
+    <color name="splash_bg">#0A0B0F</color>
+    <color name="splash_bg_oceanic">#094268</color>
+    <color name="splash_bg_amethyst">#0B0813</color>
+    <color name="splash_bg_roast_timber">#231510</color>
+    <color name="splash_bg_alpine_glade">#DFECF5</color>
+    <color name="splash_bg_matcha_mist">#DDE8DA</color>
+    <color name="splash_bg_terracotta_dawn">#FCE6DA</color>
+    <color name="splash_bg_sakura_petal">#FCEEF2</color>
 </resources>

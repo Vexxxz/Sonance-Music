@@ -1,5 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Splash Screen Theme for Android 12+ with Animated Vector -->
+    <style name="SonanceSplash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_animated</item>
+        <item name="windowSplashScreenAnimationDuration">1500</item>
+        <item name="postSplashScreenTheme">@style/SonanceBase</item>
+    </style>
+
+    <style name="SonanceSplash.Oceanic" parent="SonanceSplash">
+        <item name="windowSplashScreenBackground">@color/splash_bg_oceanic</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_animated_oceanic</item>
+    </style>
+
+    <style name="SonanceSplash.Amethyst" parent="SonanceSplash">
+        <item name="windowSplashScreenBackground">@color/splash_bg_amethyst</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_animated_amethyst</item>
+    </style>
+
+    <style name="SonanceSplash.Timber" parent="SonanceSplash">
+        <item name="windowSplashScreenBackground">@color/splash_bg_roast_timber</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_animated_roast_timber</item>
+    </style>
+
+    <style name="SonanceSplash.Alpine" parent="SonanceSplash">
+        <item name="windowSplashScreenBackground">@color/splash_bg_alpine_glade</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_animated_alpine_glade</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="SonanceSplash.Matcha" parent="SonanceSplash">
+        <item name="windowSplashScreenBackground">@color/splash_bg_matcha_mist</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_animated_matcha_mist</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="SonanceSplash.Terracotta" parent="SonanceSplash">
+        <item name="windowSplashScreenBackground">@color/splash_bg_terracotta_dawn</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_animated_terracotta_dawn</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="SonanceSplash.Sakura" parent="SonanceSplash">
+        <item name="windowSplashScreenBackground">@color/splash_bg_sakura_petal</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_animated_sakura_petal</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
     <!-- Widget Theme for Android 12+ with Dynamic Colors -->
-    <style name="Theme.Widget.echomusic" parent="@android:style/Theme.DeviceDefault.DayNight" />
+    <style name="SonanceWidget" parent="@android:style/Theme.DeviceDefault.DayNight" />
 </resources>

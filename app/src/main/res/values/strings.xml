@@ -3,7 +3,7 @@
 <!-- Upstream InnerTune strings -->
 <!-- Do not add new features here -->
 <!-- Try to re-use strings here, but be careful on its usage e.g. verb vs noun -->
-<!-- "InnerTune" is replaced with "echomusic" -->
+<!-- "InnerTune" is replaced with "Sonance" -->
 <!-- Translators: Do not modify this file for translations, use InnerTune's Weblate instead. -->
 
 <resources>
@@ -351,6 +351,9 @@
     <string name="haptic_scroll_edge_feedback_desc">Vibrate softly when reaching the top or bottom edge of a list</string>
     <string name="haptic_slider_feedback">Seekbar &amp; slider feedback</string>
     <string name="haptic_slider_feedback_desc">Provide tactile ticks when adjusting progress and volume sliders</string>
+    <string name="haptic_section_response">Vibration Response</string>
+    <string name="haptic_section_strength">Vibration Strength</string>
+    <string name="haptic_section_interactions">Interaction Types</string>
 
     <string name="activity_history">Listening Summary</string>
     <string name="total_listening_time">Total Listening Time</string>
@@ -463,7 +466,6 @@
     <string name="restore_failed">Failed to restore backup</string>
 
     <string name="discord_integration">Discord Integration</string>
-    <string name="discord_information">Sonance uses the KizzyRPC library to set your Discord account\'s status. This involves using the Discord Gateway connection, which may be considered a violation of Discord\'s TOS. However, there are no known cases of user accounts being suspended for this reason. Use at your own risk.\n\nSonance will only extract your token, and everything else is stored locally.</string>
     <string name="dismiss">Dismiss</string>
     <string name="options">Options</string>
     <string name="preview">Preview</string>
@@ -493,6 +495,15 @@
     <string name="spotify_import_title">Import From Spotify</string>
     <string name="spotify_import_desc">Connect Spotify, choose playlists, and mirror them into local Sonance playlists.</string>
     <string name="spotify_connect">Connect Spotify</string>
+    <string name="spotify_connect_subtitle">Bring Spotify playlists to Sonance</string>
+    <string name="spotify_feature_library">Playlists and liked songs in Library</string>
+    <string name="spotify_feature_playback">Songs still play via YouTube Music</string>
+    <string name="spotify_feature_canvas">Animated covers from Spotify</string>
+    <string name="spotify_login_local_note">Sign-in data is stored on this device and is not included in backups.</string>
+    <string name="spotify_webview_security_note">Sign in via Spotify\'s official page. Sonance never sees your password.</string>
+    <string name="spotify_auto_sync_note">Playlists and liked songs sync automatically to your Library.</string>
+    <string name="spotify_connected_status">Connected</string>
+    <string name="spotify_login_failed">Spotify sign-in failed</string>
     <string name="spotify_refresh">Refresh Spotify library</string>
     <string name="spotify_select_sources">Select Spotify playlists</string>
     <string name="spotify_import_by_link">Import playlist by link</string>
@@ -549,7 +560,7 @@
     <string name="recognition_notification_processing">Identifying…</string>
     <string name="recognition_notification_no_match">No match found</string>
     <string name="recognition_notification_failed">Recognition failed</string>
-    <string name="listen_on_echo_music">Listen on Sonance</string>
+    <string name="listen_on_sonance">Listen on Sonance</string>
     <string name="qs_tile_music_recognizer">Recognize music</string>
     <string name="listenbrainz_scrobbling">ListenBrainz scrobbling</string>
     <string name="listenbrainz_scrobbling_description">Automatically submit your listened tracks to ListenBrainz</string>
@@ -557,9 +568,7 @@
     <string name="set_listenbrainz_token">Set ListenBrainz Token</string>
 
     <!-- Sonance Extractor Settings -->
-    <string name="youtube_decryption_settings">Sonance Extractor</string>
     <string name="youtube_decryption_desc">Configure extractor settings</string>
-    <string name="youtube_decryption_support">Sonance Extractor</string>
     <string name="youtube_decryption_support_desc">Automatically extracts YouTube playback configurations. Locked to Active.</string>
     <string name="force_update_cipher">Force Update Configurations</string>
     <string name="force_update_cipher_desc">Download the latest extractor override mappings. Limited to 3 updates per day.</string>
@@ -576,9 +585,9 @@
     <!-- Liquid Glass Effects -->
 
     <!-- Liquid Glass Effects -->
-    <string name="liquid_glass">Liquid Glass (Beta)</string>
+    <string name="liquid_glass">Liquid Glass</string>
     <string name="player_background_liquid_glass">Liquid Glass</string>
-    <string name="liquid_glass_settings">Liquid Glass (Beta)</string>
+    <string name="liquid_glass_settings">Liquid Glass</string>
     <string name="liquid_glass_global_enabled">Enable Liquid Glass</string>
     <string name="liquid_glass_effects">Effects</string>
     <string name="liquid_glass_appearance">Appearance</string>
@@ -610,8 +619,8 @@
     <string name="liquid_glass_player_desc">Manage Glass Player settings</string>
     <string name="liquid_glass_mini_player_desc">Manage Glass Mini Player settings</string>
     <string name="liquid_glass_nav_bar_desc">Manage Glass Navigation Bar settings</string>
-    <string name="liquid_glass_settings_desc">Manage Liquid Glass (Beta) settings</string>
-    <string name="liquid_glass_desc">Manage Liquid Glass (Beta) settings</string>
+    <string name="liquid_glass_settings_desc">Configure real-time backdrop blur, lens refraction, and glass clarity</string>
+    <string name="liquid_glass_desc">Configure real-time backdrop blur, lens refraction, and glass clarity</string>
 
     <string name="nav_bar_style">Navigation Bar Style</string>
     <string name="floating_nav_bar">Apple style navigation bar</string>
@@ -710,7 +719,7 @@
     <string name="display_density_desc">Manage Display density settings</string>
     <string name="download_quality_title_desc">Manage Download Quality settings</string>
     <string name="downloaded_songs_desc">Manage Downloaded songs settings</string>
-    <string name="echomusic_1_desc">Manage Vivi Music (Fluid) settings</string>
+    <string name="lyrics_style_fluid_desc">Manage Vivi Music (Fluid) settings</string>
     <string name="enable_desc">Enable or disable</string>
     <string name="enable_authentication_desc">Enable or disable authentication</string>
     <string name="enable_dynamic_theme_desc">Enable or disable dynamic theme</string>
@@ -854,7 +863,7 @@
     <string name="songs_desc">Manage Songs settings</string>
     <string name="squiggly_desc">Manage Squiggly settings</string>
     <string name="standard_lyrics_blur_desc">Adjust standard lyrics blur options</string>
-    <string name="stop_music_on_task_clear_desc">Manage Stop music on task clear settings</string>
+    <string name="stop_music_on_task_clear_desc">Stop playback automatically when clearing the app from recents</string>
     <string name="storage_desc">Manage Storage settings</string>
     <string name="swipe_song_to_add_desc">Manage Swipe song to the left to add it to the queue or to the right to play it next settings</string>
     <string name="swipe_song_to_remove_desc">Manage Swipe song to remove it from the playlist settings</string>
@@ -886,7 +895,6 @@
     <string name="scrobble_delay_minutes_desc">Manage Scrobble delay minutes settings</string>
     <string name="ai_recommendations_refresh_desc">Configure AI settings for Refresh Recommendations</string>
     <string name="last_updated_desc">Manage Last updated settings</string>
-    <string name="youtube_decryption_settings_desc">Manage Sonance Extractor settings</string>
     <string name="refresh_desc">Manage refresh settings</string>
     <string name="activity_status_desc">Manage activity_status settings</string>
     <string name="platform_status_desc">Manage platform_status settings</string>
@@ -906,41 +914,6 @@
     <string name="listen_together_logs_desc">Manage Connection logs settings</string>
     <string name="listen_together_choose_server_desc">Manage Choose server settings</string>
 
-    <!-- Echo Brain -->
-    <string name="echo_brain_analyzed_artists">Analyzed Artists</string>
-    <plurals name="echo_brain_artists_mapped">
-        <item quantity="one">%1$d artist mapped</item>
-        <item quantity="other">%1$d artists mapped</item>
-    </plurals>
-    <string name="echo_brain_beta">Sonance Brain (Beta)</string>
-    <string name="echo_brain_data_management">Data Management</string>
-    <string name="echo_brain_discovered_genres">Discovered Genres</string>
-    <plurals name="echo_brain_distinct_genres_identified">
-        <item quantity="one">%1$d distinct genre identified</item>
-        <item quantity="other">%1$d distinct genres identified</item>
-    </plurals>
-    <string name="echo_brain_enable">Enable Sonance Brain</string>
-    <string name="echo_brain_enable_desc">Automatically add AI recommendations based on your listening habits</string>
-    <string name="echo_brain_export_failed">Export failed</string>
-    <string name="echo_brain_export_profile">Export Profile</string>
-    <string name="echo_brain_export_profile_desc">Save your neural map to a file</string>
-    <string name="echo_brain_import_failed_invalid_file">Import failed: invalid file</string>
-    <string name="echo_brain_import_profile">Import Profile</string>
-    <string name="echo_brain_import_profile_desc">Load a previously saved neural map</string>
-    <string name="echo_brain_initiate">Initiate</string>
-    <plurals name="echo_brain_interactions_tracked">
-        <item quantity="one">%1$d interaction tracked</item>
-        <item quantity="other">%1$d interactions tracked</item>
-    </plurals>
-    <string name="echo_brain_learning_level">Learning Level</string>
-    <string name="echo_brain_profile_exported_successfully">Profile exported successfully</string>
-    <string name="echo_brain_profile_imported_successfully">Profile imported successfully</string>
-    <string name="echo_brain_profile_statistics">Profile Statistics</string>
-    <string name="echo_brain_reset_neural_profile">Reset Neural Profile</string>
-    <string name="echo_brain_reset_neural_profile_desc">This will permanently delete all learned preferences. The engine will start learning from scratch.</string>
-    <string name="echo_brain_reset_profile">Reset Profile</string>
-    <string name="echo_brain_reset_profile_desc">Erase all learned data and start over</string>
-    <string name="echo_brain_total_interactions">Total Interactions</string>
 
     <!-- Missing translations - added to fix ExtraTranslation CI -->
     <string name="add_folder">Add folder</string>
@@ -1037,8 +1010,12 @@
 
     <!-- Player Sub-Settings -->
     <string name="data_saver">Data Saver</string>
-    <string name="data_saver_mode">Data Saver Mode (Beta)</string>
-    <string name="data_saver_mode_desc">Disable lyrics, videos, preloading, background syncs, and force Opus audio to save data.</string>
+    <string name="data_saver_mode">Data Saver Mode</string>
+    <string name="data_saver_mode_desc">Caps cellular audio up to Opus (~130 kbps) while keeping Wi-Fi unlocked, shrinks cover artwork, and pauses video, Canvas, preloading, auto-downloads, and background syncs.</string>
+    <string name="data_saver_preload_paused">Paused while Data Saver is active</string>
+    <string name="cellular_lossless_warning_title">Use Lossless on cellular?</string>
+    <string name="cellular_lossless_warning_desc">Streaming Lossless over cellular data uses significantly more mobile data. Continue anyway?</string>
+    <string name="cellular_lossless_warning_confirm">Use anyway</string>
     <string name="download_with_metadata">Download with metadata</string>
     <string name="download_with_metadata_desc">Downloads lyrics and tags when saving songs</string>
     <string name="playback_engine">Playback Engine</string>
@@ -1051,11 +1028,410 @@
     <string name="blocked_artists">Blocked Artists</string>
     <string name="force_opus">Force Opus Audio (itag 251)</string>
     <string name="enable_cronet">Enable HTTP/3 (Cronet)</string>
-    <string name="suggestions_region">Suggestions Region</string>
+
+    <!-- Library Empty States -->
+    <string name="liked_empty">Songs you like will appear here. Tap the heart icon on any track.</string>
+    <string name="offline_empty">Songs you download for offline playback will appear here.</string>
+    <string name="uploaded_empty">Your uploaded library songs will appear here.</string>
+    <string name="exported_empty">Songs exported to device storage will appear here.</string>
+    <string name="top_playlist_empty">Play your favorite tracks more often to build your top list.</string>
+    <string name="bottom_playlist_empty">Songs you rarely listen to will appear here.</string>
+    <string name="cached_playlist_empty">Songs automatically cached during playback will appear here.</string>
+    <string name="local_playlist_empty_desc">Tap the + button above to add songs to this playlist.</string>
+    <string name="spotify_playlist_empty_desc">This playlist has no tracks yet.</string>
+    <string name="library_custom_playlist_empty_title">No Custom Playlists Yet</string>
+    <string name="library_custom_playlist_empty_desc">Create a new playlist from the + button above or import from a local file.</string>
+
+    <!-- Auto-Localized UI & Settings -->
+    <string name="choose_photo">Choose photo</string>
+    <string name="search_library_hint">Search your library…</string>
+    <string name="settings_no_results">No settings found for \"%1$s\"</string>
+    <string name="audio_output_label">Audio Output</string>
+    <string name="sound_and_playback">Sound &amp; Playback</string>
+    <string name="equalizer_dsp">DSP Equalizer</string>
+    <string name="equalizer_dsp_desc">10-Band EQ, Bass Boost, and Reverb</string>
+    <string name="audio_extensions_desc">Custom FLAC servers and external sources</string>
+    <string name="appearance_summary_desc">Fonts, glass effects, and player layout</string>
+    <string name="music_accounts">Music Accounts</string>
+    <string name="activity_and_connected">Activity &amp; Connected</string>
+    <string name="listening_summary_tile_desc">Playback statistics</string>
+    <string name="sonance_rewind_tile_desc">Your music rewind</string>
+    <string name="integrations_and_servers">Integrations &amp; Private Servers</string>
+    <string name="integrations_and_servers_desc">Discord, Last.fm, Navidrome, and Jellyfin</string>
+    <string name="system_section">System</string>
+    <string name="advanced_settings">Advanced Settings</string>
+    <string name="advanced_settings_desc">Storage, content, privacy, and links</string>
+    <string name="system_update_tile_desc">Check new versions and release notes</string>
+    <string name="storage_and_content">Storage &amp; Content</string>
+    <string name="manage_hidden_artists">Manage hidden artists list</string>
+    <string name="privacy_and_app">Privacy &amp; App</string>
+    <string name="status_inactive">Disabled</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_connected_user">Connected: %1$s</string>
+    <string name="private_music_servers">Private Music Servers</string>
+    <string name="subsonic_navidrome">Subsonic / Navidrome</string>
+    <string name="subsonic_navidrome_desc">Play lossless library directly from your private server</string>
+    <string name="jellyfin_server">Jellyfin</string>
+    <string name="jellyfin_desc">Bit-exact audio streaming directly from Jellyfin</string>
+    <string name="no_blocked_artists">No blocked artists yet</string>
+    <string name="no_blocked_artists_desc">Artists you block from home or artist pages will be hidden from recommendations and queues.</string>
+    <string name="unnamed_artist">Unnamed Artist</string>
+    <string name="privacy_activity_history">Activity History</string>
+    <string name="screen_security">Screen Security</string>
+
+    <string name="about_dev_community">Developer &amp; Community</string>
+    <string name="discord_community_subtitle">Community server</string>
+    <string name="github_repo">GitHub Repo</string>
+    <string name="report_bug">Report Bug</string>
+    <string name="report_bug_desc">Issues &amp; feature requests</string>
+    <string name="source_code_and_issues">Source Code &amp; Issues</string>
+    <string name="commit_history">Commit History</string>
+    <string name="commit_history_desc">Track recent code changes</string>
+    <string name="update_settings_nav_desc">Manage auto-check &amp; release notifications</string>
+    <string name="project_contributors">Project Contributors</string>
+    <string name="contributor_maintainer">Maintainer</string>
+    <string name="contributor_role">Contributor</string>
+    <string name="credits_title">Credits</string>
+    <string name="based_on_echomusic">Based on EchoMusic</string>
+    <string name="based_on_echomusic_desc">Sonance grew from the open-source EchoMusic project. Huge appreciation to the EchoMusic team and all contributors.</string>
+    <string name="credits_other_projects">Special thanks to supporting open-source projects:</string>
+    <string name="licenses_title">Licenses</string>
+    <string name="open_source_license">Open Source License</string>
+    <string name="hero_tagline">Lossless &amp; Hi-Res Audio Player</string>
+    <string name="install_chevron">Install ›</string>
+    <string name="checking_update">Checking…</string>
+    <string name="view_update">View Update</string>
+    <string name="check_updates_action">Check for Updates</string>
+    <string name="developer_role">Developer</string>
+    <string name="new_release">New Release</string>
+    <string name="update_version_available">Update %1$s Available</string>
+    <string name="install_now">Install Now</string>
+    <string name="download_and_install">Download &amp; Install</string>
+    <string name="settings_and_notes">Settings &amp; Notes</string>
+    <string name="auto_check_updates">Auto Check</string>
+    <string name="auto_check_updates_desc">Check for new releases when opening the app</string>
+    <string name="update_notifications_desc">Notify when a newer version is available</string>
+    <string name="release_notes_desc">View changelog across versions</string>
+
+    <string name="player_engine_extended">eXtended InnerTube</string>
+    <string name="player_engine_bravepipe">BravePipe (NewPipe)</string>
+    <string name="player_engine_auto">Auto (Try Both)</string>
+    <string name="player_engine_auto_short">Auto</string>
+    <string name="player_engine_extended_desc">Uses WebView PoToken and CipherDeobfuscator.</string>
+    <string name="player_engine_bravepipe_desc">Uses lighter NewPipe extractor.</string>
+    <string name="player_engine_auto_desc">Tries PoToken first, then falls back to BravePipe on failure.</string>
+    <string name="streaming_quality_section">Streaming Quality</string>
+    <string name="streaming_quality_wifi">On Wi-Fi</string>
+    <string name="streaming_quality_cellular">Mobile Data</string>
+    <string name="data_saver_lossless_banner">Data Saver is active, so Lossless on cellular is disabled (Wi-Fi stays unlocked). Tap to turn off Data Saver.</string>
+    <string name="extension_disabled_lossless_banner">Audio Extensions are disabled, so Lossless falls back to Standard. Tap to open Extensions.</string>
+    <string name="song_transitions">Track Transitions</string>
+    <string name="crossfade_between_songs">Crossfade Tracks</string>
+    <string name="crossfade_between_songs_desc">Smoothly blend track ends when switching songs</string>
+    <string name="crossfade_duration_sec">%1$d s</string>
+    <string name="gapless_playback">Gapless Playback</string>
+    <string name="gapless_playback_desc">Connect album tracks seamlessly without silent gaps</string>
+    <string name="audio_processing">Audio Processing</string>
+    <string name="bit_perfect_dac_desc">Send audio directly to external USB DAC bypassing system mixer</string>
+    <string name="audio_normalization_desc_ui">Keep volume consistent across tracks and albums</string>
+    <string name="loudness_level">Loudness Level</string>
+    <string name="loudness_quiet">Quiet</string>
+    <string name="loudness_normal">Standard</string>
+    <string name="loudness_loud">Loud</string>
+    <string name="loudness_aggressive">Maximum</string>
+    <string name="skip_silence_desc_ui">Speed past silent parts at track start or end</string>
+    <string name="preload_and_downloads">Preload &amp; Downloads</string>
+    <string name="preload_next_song_desc_ui">Buffer the upcoming track early to prevent stalls</string>
+    <string name="preload_count_songs">%1$d songs</string>
+    <string name="preload_lyrics_desc_ui">Pre-save synced lyrics together with song cache</string>
+    <string name="wifi_only_downloads">Download on Wi-Fi Only</string>
+    <string name="auto_download_liked_songs">Auto-Download Liked Songs</string>
+    <string name="player_behavior">Player Behavior</string>
+    <string name="play_similar_auto">Auto-Play Similar Songs</string>
+    <string name="play_similar_auto_desc">Continue queue with similar songs when playlist ends</string>
+    <string name="skip_on_error_desc_ui">Advance to next song if current track fails to load</string>
+    <string name="pause_on_mute_title">Pause When Muted</string>
+    <string name="pause_on_mute_desc_ui">Automatically pause playback when media volume reaches 0</string>
+    <string name="play_on_bluetooth">Play on Bluetooth Connect</string>
+    <string name="keep_screen_on_title">Keep Screen On</string>
+    <string name="keep_screen_on_desc_ui">Prevent screen from sleeping while full player is open</string>
+    <string name="seek_buttons_10s">10s Seek Buttons</string>
+    <string name="seek_buttons_10s_desc">Show fast forward/rewind 10s buttons on player screen</string>
+
+    <string name="extension_data_saver_toast">Data Saver is active. Disable Data Saver first to use Lossless on cellular.</string>
+    <string name="extension_data_saver_banner">Data Saver is active: audio extensions stay enabled for Wi-Fi, while cellular stays capped at Opus unless Lossless is chosen.</string>
+    <string name="playback_priority">Playback Priority</string>
+    <string name="prefer_extension_audio">Prefer Extension Audio</string>
+    <string name="prefer_extension_locked">Locked while Data Saver is active</string>
+    <string name="prefer_extension_active_desc">%1$d active extensions for FLAC / high-quality streams</string>
+    <string name="prefer_extension_builtin_ready_desc">Built-in Lossless is active for high-quality streams</string>
+    <string name="prefer_extension_inactive_desc">Using built-in YouTube Music streams (~130 kbps)</string>
+    <string name="built_in_extensions">Built-in Extensions</string>
+    <string name="custom_extensions">Custom Extensions</string>
+    <string name="additional_servers">Additional Servers</string>
+    <string name="add_server_endpoint">Add Server Endpoint</string>
+    <string name="add_server_endpoint_desc">Add custom FLAC or Lossless server URL</string>
+    <string name="add_extension">Add Extension</string>
+    <string name="extension_name_hint">Extension Name</string>
+    <string name="endpoint_url_hint">Endpoint URL</string>
+
+    <string name="theme_visual_section">Visual &amp; Display</string>
+    <string name="theme_desc_ui">Change app visual atmosphere</string>
+    <string name="app_font_desc_ui">Choose typography style for titles and body text</string>
+    <string name="liquid_glass_desc_ui">Background blur, edge refraction, and control clarity</string>
+    <string name="haptics_desc_ui">Adjust vibration feedback when tapping controls</string>
+    <string name="display_density_desc_ui">Scale UI layout density on screen</string>
+    <string name="dynamic_island_title">Dynamic Island</string>
+    <string name="dynamic_island_desc_ui">Floating music capsule around top camera cutout during playback</string>
+    <string name="overlay_permission_banner">Display over other apps permission is off. Tap to allow Dynamic Island outside Sonance.</string>
+    <string name="liquid_glass_style_title">Liquid Glass Style</string>
+    <string name="liquid_glass_style_desc">Optical transparent glass with edge gleam and album colors</string>
+    <string name="capsule_visualizer_shape">Capsule Visualizer Shape</string>
+    <string name="visualizer_bars">Bars</string>
+    <string name="visualizer_liquid_wave">Flow</string>
+    <string name="visualizer_droplets">Wave</string>
+    <string name="visualizer_ripple">Ripple</string>
+    <string name="position_horizontal">Horizontal Position</string>
+    <string name="position_vertical">Vertical Position</string>
+    <string name="capsule_size">Capsule Size</string>
+    <string name="reset_position_and_size">Reset Position &amp; Size</string>
+    <string name="player_interface_section">Player Interface</string>
+    <string name="player_bg_style_desc_ui">Full player background style</string>
+    <string name="miniplayer_bg_style_desc_ui">Bottom mini-player bar background style</string>
+    <string name="player_buttons_style_desc_ui">Control button colors on player screen</string>
+    <string name="player_slider_style_desc_ui">Song duration progress bar style</string>
+    <string name="slider_bar">Bar</string>
+    <string name="thumbnail_corner_radius_desc_ui">Album artwork corner roundness</string>
+    <string name="lyrics_display_section">Lyrics Display</string>
+    <string name="lyrics_animation_desc_ui">Line transition animation style for lyrics</string>
+    <string name="kinetic_glow">Kinetic Glow</string>
+    <string name="kinetic_letters">Kinetic Letters</string>
+    <string name="navigation_gestures_section">Navigation &amp; Gestures</string>
+    <string name="default_lib_chips_desc_ui">Initial filter tab when opening Library</string>
+    <string name="grid_cell_size_desc_ui">Card size in Library grid view</string>
+    <string name="home_playlists_section">Playlists on Home</string>
+    <string name="choose_theme_title">Choose Theme</string>
+    <string name="choose_theme_subtitle">Pick the Sonance look and vibe that suits you best.</string>
+    <string name="theme_preview_now_playing">Now Playing</string>
+    <string name="theme_preview_featured_song">Featured Track</string>
+    <string name="glass_main_profile_section">Main &amp; Optical Profile</string>
+    <string name="glass_global_desc_ui">Apply real-time glass blur and refraction across cards, search, settings, and player controls</string>
+    <string name="glass_optical_profile">Optical Profile</string>
+    <string name="glass_custom_label">Custom</string>
+    <string name="glass_player_desc_ui">Top capsule on main player (Song / Video) above album art</string>
+    <string name="glass_miniplayer_desc_ui">Floating mini-player above the navigation bar</string>
+    <string name="glass_navbar_desc_ui">Bottom tab bar while browsing library and home</string>
+    <string name="liquid_glass_cards">Glass Cards</string>
+    <string name="glass_cards_desc_ui">Home, library, album, and playlist content cards</string>
+    <string name="liquid_glass_controls">Glass Search, Settings &amp; Buttons</string>
+    <string name="glass_controls_desc_ui">Search bar, settings options, and action buttons across screens</string>
+    <string name="glass_chromatic_desc_ui">Subtle color dispersion along curved glass edges</string>
+    <string name="glass_depth_desc_ui">3D lens curvature along capsule edges</string>
+    <string name="glass_reset_defaults">Reset to Defaults</string>
+    <string name="glass_reset_defaults_desc">Reset optical parameters, tint colors, and component toggles</string>
+    <string name="font_preview_desc">Used for screen titles, album names, and main UI text across the app.</string>
+    <string name="ambient_display_section">Ambient Display</string>
+    <string name="ambient_show_art">Show Album Art</string>
+    <string name="ambient_show_art_desc">Display song artwork on ambient screen</string>
+    <string name="ambient_art_scale">Artwork Size</string>
+    <string name="ambient_art_lyrics_spacing">Artwork &amp; Lyrics Spacing</string>
+    <string name="ambient_show_title">Show Song Title</string>
+    <string name="ambient_show_artist">Show Artist Name</string>
+    <string name="ambient_show_lyrics">Show Lyrics</string>
+    <string name="ambient_show_lyrics_desc">Display synced lyrics when available</string>
+    <string name="ambient_lyrics_section">Ambient Lyrics</string>
+    <string name="ambient_lyrics_text_size">Lyrics Text Size</string>
+    <string name="ambient_lyrics_line_spacing">Lyrics Line Spacing</string>
+    <string name="ambient_lyrics_animation">Lyrics Animation</string>
+    <string name="ambient_mode_title">Ambient Mode</string>
+
+    <string name="language_and_region">Language &amp; Region</string>
+    <string name="app_language_desc_ui">App menu interface language</string>
+    <string name="content_language_desc_ui">Song title and metadata language</string>
+    <string name="content_country_desc_ui">Catalog region and music charts</string>
+    <string name="home_filters_curation">Home Filters &amp; Curation</string>
+    <string name="top_length_songs">%1$s songs</string>
+    <string name="speed_dial_desc_ui">Show Speed Dial section on Home</string>
+    <string name="manage_hidden_artists_short">Manage hidden artists</string>
+    <string name="artist_page_section">Artist Page</string>
+    <string name="artist_description_title">Artist Description</string>
+    <string name="artist_description_desc">Show short biography on artist profile</string>
+    <string name="artist_subscriber_title">Subscriber Count</string>
+    <string name="artist_subscriber_desc">Show channel subscriber count on artist page</string>
+    <string name="artist_monthly_listeners_title">Monthly Listeners</string>
+    <string name="artist_monthly_listeners_desc">Show monthly listener statistics</string>
+    <string name="artist_music_videos_title">Artist Music Videos</string>
+    <string name="artist_music_videos_desc">Show official music videos row on artist profile</string>
+    <string name="artist_bg_video_title">Artist Background Video</string>
+    <string name="artist_bg_video_desc">Play animated background video on artist page</string>
+    <string name="lyrics_romanization_section">Lyrics Providers &amp; Romanization</string>
+    <string name="network_diagnostics_section">Network &amp; Diagnostics</string>
+    <string name="cronet_desc_ui">Use QUIC/UDP for faster streaming response</string>
+    <string name="force_opus_desc_ui">Prioritize WebM/Opus streams to save data</string>
+    <string name="configure_host">Set Host</string>
+    <string name="playback_diagnostic_logs">Playback Diagnostic Logs</string>
+    <string name="playback_diagnostic_logs_desc">Inspect stream and audio connection traces</string>
+
+    <string name="ai_provider_choose_desc">Choose AI model or translation service</string>
+    <string name="status_filled">Configured</string>
+    <string name="ai_testing_connection">Testing connection…</string>
+    <string name="ai_test_connection">Test API Connection</string>
+    <string name="ai_test_connection_desc">Verify that your API key and model respond properly</string>
+    <string name="ai_test_ok">OK</string>
+    <string name="ai_test_fail">Failed</string>
+    <string name="ai_test_action">Test</string>
+    <string name="ai_contacting">Contacting %1$s…</string>
+    <string name="ai_deepl_key_required">Enter a DeepL API key before testing</string>
+    <string name="ai_deepl_connected">Connected to DeepL</string>
+    <string name="ai_deepl_failed">DeepL connection failed</string>
+    <string name="ai_key_required">Enter a %1$s API key before testing</string>
+    <string name="ai_connected">Connected to %1$s</string>
+    <string name="ai_connection_failed">Connection failed</string>
+    <string name="ai_connection_error">Connection error</string>
+    <string name="ai_daily_taste_playlist">Daily Taste Playlist</string>
+    <string name="ai_daily_taste_playlist_desc">Generate daily playlist updates from your listening history</string>
+
+    <string name="storage_total_used">Total Space Used</string>
+    <string name="storage_offline_plus_cache">Offline + Cache</string>
+    <string name="storage_legend_downloads">Downloads</string>
+    <string name="storage_legend_song_cache">Song Cache</string>
+    <string name="storage_legend_image_cache">Image Cache</string>
+    <string name="storage_downloads_exports">Downloads &amp; Exports</string>
+    <string name="action_change">Change</string>
+    <string name="action_cancel_short">Cancel</string>
+    <string name="storage_used_size">Used %1$s</string>
+    <string name="storage_cache_streaming">Streaming Cache</string>
+    <string name="action_clean">Clear</string>
+    <string name="storage_max_song_cache">Song Cache Limit</string>
+    <string name="storage_max_image_cache">Image Cache Limit</string>
+    <string name="storage_disabled_zero_mb">Disabled (0 MB)</string>
+
+    <string name="backup_section">Backup</string>
+    <string name="backup_save_local">Save Local Backup</string>
+    <string name="backup_save_local_desc">Export songs library, playlists, and settings to a .backup file</string>
+    <string name="restore_and_import">Restore &amp; Import</string>
+    <string name="restore_from_backup">Restore from Backup File</string>
+    <string name="restore_from_backup_desc">Reload library contents from a .backup file</string>
+    <string name="action_choose_file">Choose File</string>
+    <string name="import_m3u_playlist">Import M3U Playlist</string>
+    <string name="import_m3u_playlist_desc">Load track list from a .m3u file</string>
+    <string name="import_csv_playlist">Import CSV Playlist</string>
+    <string name="import_csv_playlist_desc">Map columns and import a playlist from a .csv file</string>
+
+    <string name="ytm_account_section">Account</string>
+    <string name="ytm_not_connected">Not connected</string>
+    <string name="ytm_active_account">Active YouTube Music account</string>
+    <string name="ytm_signin_google_desc">Sign in directly with Google to sync playlists, history &amp; likes</string>
+    <string name="ytm_switch_channel">Switch YouTube Channel</string>
+    <string name="ytm_switch_channel_desc">Choose another channel or brand account</string>
+    <string name="ytm_logout_desc">Sign out from YouTube Music account</string>
+    <string name="ytm_login_google_direct_desc">Sign in directly with Google without copying tokens manually</string>
+    <string name="ytm_sync_content_section">Sync &amp; Content</string>
+    <string name="ytm_sync_desc">Automatically sync playlists, albums, and liked songs</string>
+    <string name="ytm_use_login_browse_desc">Show recommendations and catalog matching your signed-in account</string>
+    <string name="ytm_logout_dialog_desc">Choose whether synced playlists and songs stay saved locally or are removed as well.</string>
+    <string name="ytm_logout_keep_data">Log Out &amp; Keep Data</string>
+    <string name="ytm_logout_clear_data">Log Out &amp; Clear Sync Data</string>
+
+    <string name="discord_connection_notice_title">Quick note before you connect</string>
+    <string name="discord_connection_notice_body">Rich Presence here updates using your account token rather than an official Discord integration. Technically that sits in a gray area with Discord\'s rules, though normal listening is usually fine. If you prefer playing it safe, use a spare account or turn it off when you\'re not using it.</string>
+    <string name="discord_manual_token_input">Manual Token Input</string>
+    <string name="discord_rich_presence_title">Discord Rich Presence</string>
+    <string name="discord_rich_presence_desc">Display playing song activity on your Discord profile</string>
+    <string name="discord_activity_buttons">Activity Buttons</string>
+    <string name="discord_activity_buttons_desc">Customize labels &amp; links for two buttons on Discord status</string>
+    <string name="discord_token_title">Discord Token</string>
+    <string name="discord_token_paste_hint">Paste your Discord token here</string>
+    <string name="discord_login_title">Discord Login</string>
+    <string name="discord_input_token">Input Token</string>
+    <string name="discord_rpc_btn1_section">Discord RPC Button 1</string>
+    <string name="discord_rpc_show_btn1">Show Button 1</string>
+    <string name="discord_rpc_label_btn1">Button 1 Label</string>
+    <string name="discord_rpc_source_btn1">Button 1 Link Source</string>
+    <string name="discord_rpc_custom_url_btn1">Button 1 Custom URL</string>
+    <string name="discord_rpc_btn2_section">Discord RPC Button 2</string>
+    <string name="discord_rpc_show_btn2">Show Button 2</string>
+    <string name="discord_rpc_label_btn2">Button 2 Label</string>
+    <string name="discord_rpc_source_btn2">Button 2 Link Source</string>
+    <string name="discord_rpc_custom_url_btn2">Button 2 Custom URL</string>
+    <string name="status_empty_value">Not set</string>
 
     <!-- Branding & Extras -->
     <string name="sonance_rewind">Sonance Rewind</string>
     <string name="audio_extensions">Audio Extensions</string>
     <string name="supported_links">Supported Links</string>
     <string name="supported_links_desc">Set default links handling for app</string>
+    <string name="canvas_source_priority">Canvas Source Priority</string>
+    <string name="canvas_source_apple_music">Apple Music</string>
+
+    <!-- Lyric Video Share Editor -->
+    <string name="share_as_video">Share as Video</string>
+    <string name="lyric_video_editor">Lyric Video</string>
+    <string name="lyric_video_style">Style</string>
+    <string name="lyric_video_style_focus">Focus</string>
+    <string name="lyric_video_style_lyrics">Lyrics</string>
+    <string name="lyric_video_style_player_card">Sonance Card</string>
+    <string name="lyric_video_style_focus_desc">Depth-blurred lines with live word highlight</string>
+    <string name="lyric_video_style_lyrics_desc">Clean editorial typography with accent rule</string>
+    <string name="lyric_video_style_card_desc">Album card with live karaoke line and progress</string>
+    <string name="lyric_video_tab_frame">Frame</string>
+    <string name="lyric_video_tab_text">Text</string>
+    <string name="lyric_video_tab_options">Options</string>
+    <string name="lyric_video_text_scale">Scale</string>
+    <string name="lyric_video_size_small">Small</string>
+    <string name="lyric_video_size_medium">Medium</string>
+    <string name="lyric_video_size_large">Large</string>
+    <string name="lyric_video_change_bg">Change photo</string>
+    <string name="lyric_video_ratio">Ratio</string>
+    <string name="lyric_video_resolution">Resolution &amp; size</string>
+    <string name="lyric_video_size_estimate">%1$dx%2$d · %3$d fps · ~%4$s MB</string>
+    <string name="lyric_video_start">Start</string>
+    <string name="lyric_video_sec_short">s</string>
+    <string name="lyric_video_nudge_minus">-0.5 s</string>
+    <string name="lyric_video_nudge_plus">+0.5 s</string>
+    <string name="lyric_video_nudge_minus_1s">-1s</string>
+    <string name="lyric_video_nudge_minus_01s">-0.1s</string>
+    <string name="lyric_video_nudge_plus_01s">+0.1s</string>
+    <string name="lyric_video_nudge_plus_1s">+1s</string>
+    <string name="lyric_video_music_duration">Music duration</string>
+    <string name="lyric_video_dur_minus_5">-5s</string>
+    <string name="lyric_video_dur_minus_1">-1s</string>
+    <string name="lyric_video_dur_minus_01">-0.1s</string>
+    <string name="lyric_video_dur_plus_01">+0.1s</string>
+    <string name="lyric_video_dur_plus_1">+1s</string>
+    <string name="lyric_video_dur_plus_5">+5s</string>
+    <string name="lyric_video_reset">Reset</string>
+    <string name="lyric_video_background">Background</string>
+    <string name="lyric_video_bg_glass">Glass</string>
+    <string name="lyric_video_font">Font</string>
+    <string name="lyric_video_weight">Weight</string>
+    <string name="lyric_video_weight_regular">Regular</string>
+    <string name="lyric_video_weight_medium">Medium</string>
+    <string name="lyric_video_weight_bold">Bold</string>
+    <string name="lyric_video_weight_extra_bold">Extra bold</string>
+    <string name="lyric_video_text_align">Align</string>
+    <string name="lyric_video_align_left">Left</string>
+    <string name="lyric_video_align_center">Center</string>
+    <string name="lyric_video_align_right">Right</string>
+    <string name="lyric_video_text_color">Text color</string>
+    <string name="lyric_video_auto">Auto</string>
+    <string name="lyric_video_create">Create video</string>
+    <string name="lyric_video_ready">Video ready</string>
+    <string name="lyric_video_pick_bg">Custom photo</string>
+    <string name="lyric_video_reset_bg">Use album cover</string>
+    <string name="lyric_video_save">Save</string>
+    <string name="lyric_video_share">Share</string>
+    <string name="lyric_video_saved">Video saved to Movies/Sonance</string>
+    <string name="lyric_video_saved_saf">Video saved</string>
+    <string name="lyric_video_exporting">Rendering MP4 video…</string>
+    <string name="lyric_video_bridged_notice">Audio plays smoothly across skipped lines</string>
+    <string name="lyric_video_capped_notice">Clip trimmed to 5 min max</string>
+    <string name="lyric_video_plain_notice">Plain lyrics synced from current playback position</string>
+    <string name="lyric_video_watermark">Sonance watermark</string>
+    <string name="lyric_video_translation">Show translation</string>
+    <string name="lyric_video_romanization">Show romanization</string>
+    <string name="lyric_video_bar_style">Progress bar</string>
+    <string name="lyric_video_bar_line">Line</string>
+    <string name="lyric_video_bar_wave">Wave</string>
+    <string name="lyric_video_export_failed">Failed to render video: %1$s</string>
 </resources>

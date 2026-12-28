@@ -1,6 +1,56 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
-    <style name="Theme.echomusic" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- Splash Screen Theme for Android < 12 (Static Vector) -->
+    <style name="SonanceSplash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_static</item>
+        <item name="postSplashScreenTheme">@style/SonanceBase</item>
+    </style>
+
+    <style name="SonanceSplash.Oceanic" parent="SonanceSplash">
+        <item name="windowSplashScreenBackground">@color/splash_bg_oceanic</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_static_oceanic</item>
+    </style>
+
+    <style name="SonanceSplash.Amethyst" parent="SonanceSplash">
+        <item name="windowSplashScreenBackground">@color/splash_bg_amethyst</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_static_amethyst</item>
+    </style>
+
+    <style name="SonanceSplash.Timber" parent="SonanceSplash">
+        <item name="windowSplashScreenBackground">@color/splash_bg_roast_timber</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_static_roast_timber</item>
+    </style>
+
+    <style name="SonanceSplash.Alpine" parent="SonanceSplash">
+        <item name="windowSplashScreenBackground">@color/splash_bg_alpine_glade</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_static_alpine_glade</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+    </style>
+
+    <style name="SonanceSplash.Matcha" parent="SonanceSplash">
+        <item name="windowSplashScreenBackground">@color/splash_bg_matcha_mist</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_static_matcha_mist</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+    </style>
+
+    <style name="SonanceSplash.Terracotta" parent="SonanceSplash">
+        <item name="windowSplashScreenBackground">@color/splash_bg_terracotta_dawn</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_static_terracotta_dawn</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+    </style>
+
+    <style name="SonanceSplash.Sakura" parent="SonanceSplash">
+        <item name="windowSplashScreenBackground">@color/splash_bg_sakura_petal</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_static_sakura_petal</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+    </style>
+
+    <style name="SonanceBase" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="android:windowMinWidthMinor">100%</item>
@@ -13,12 +63,12 @@
     </style>
 
     <!-- Widget Theme with Material 3 colors fallback for API < 31 -->
-    <style name="Theme.Widget.echomusic" parent="@android:style/Theme.DeviceDefault.DayNight">
+    <style name="SonanceWidget" parent="@android:style/Theme.DeviceDefault.DayNight">
         <item name="android:colorBackground">#E6E1E5</item>
     </style>
 
     <!-- Transparent theme for Music Recognizer Tile Service -->
-    <style name="Theme.Metrolist.Transparent" parent="@android:style/Theme.Translucent.NoTitleBar">
+    <style name="SonanceOverlay" parent="@android:style/Theme.Translucent.NoTitleBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowIsFloating">false</item>
@@ -27,7 +77,7 @@
         <item name="android:windowAnimationStyle">@null</item>
     </style>
 
-    <style name="MetrolistPlaylistWidgetCard">
+    <style name="SonancePlaylistWidgetCard">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
@@ -36,13 +86,13 @@
         <item name="android:paddingHorizontal">2dp</item>
     </style>
 
-    <style name="MetrolistPlaylistWidgetArtworkFrame">
+    <style name="SonancePlaylistWidgetArtworkFrame">
         <item name="android:layout_width">40dp</item>
         <item name="android:layout_height">40dp</item>
         <item name="android:layout_gravity">center_horizontal</item>
     </style>
 
-    <style name="MetrolistPlaylistWidgetArtwork">
+    <style name="SonancePlaylistWidgetArtwork">
         <item name="android:layout_width">40dp</item>
         <item name="android:layout_height">40dp</item>
         <item name="android:scaleType">centerCrop</item>
@@ -50,7 +100,7 @@
         <item name="android:contentDescription">@string/widget_playlists</item>
     </style>
 
-    <style name="MetrolistPlaylistWidgetCardPlayButton">
+    <style name="SonancePlaylistWidgetCardPlayButton">
         <item name="android:layout_width">17dp</item>
         <item name="android:layout_height">17dp</item>
         <item name="android:layout_gravity">bottom|end</item>
@@ -59,7 +109,7 @@
         <item name="android:background">@drawable/widget_circle_play_accent_bg</item>
     </style>
 
-    <style name="MetrolistPlaylistWidgetCardPlayIcon">
+    <style name="SonancePlaylistWidgetCardPlayIcon">
         <item name="android:layout_width">9dp</item>
         <item name="android:layout_height">9dp</item>
         <item name="android:layout_gravity">center</item>
@@ -67,7 +117,7 @@
         <item name="android:contentDescription">@string/play</item>
     </style>
 
-    <style name="MetrolistPlaylistWidgetCardTitle">
+    <style name="SonancePlaylistWidgetCardTitle">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">2dp</item>
