@@ -7,19 +7,23 @@
  * scale for cheaper effect rendering. KMP expect/actual declarations were
  * merged into this single Android source set. Package renamed accordingly.
  */
-package echo.music.iad1tya.ui.component.backdrop.effects
+package vex.sonance.app.ui.component.backdrop.effects
 
 import androidx.annotation.FloatRange
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ColorMatrixColorFilter
-import echo.music.iad1tya.ui.component.backdrop.BackdropEffectScope
-import echo.music.iad1tya.ui.component.backdrop.internal.ColorFilterEffect
-import echo.music.iad1tya.ui.component.backdrop.isRenderEffectSupported
+import vex.sonance.app.ui.component.backdrop.BackdropEffectScope
+import vex.sonance.app.ui.component.backdrop.BackdropEffectScopeImpl
+import vex.sonance.app.ui.component.backdrop.internal.ColorFilterEffect
+import vex.sonance.app.ui.component.backdrop.isRenderEffectSupported
 
 fun BackdropEffectScope.colorFilter(colorFilter: ColorFilter) {
   if (!isRenderEffectSupported()) return
 
+  if (this is BackdropEffectScopeImpl) {
+    hasPositionDependentEffect = true
+  }
   renderEffect = ColorFilterEffect(renderEffect, colorFilter)
 }
 
@@ -46,7 +50,7 @@ fun BackdropEffectScope.opacity(@FloatRange(from = 0.0, to = 1.0) alpha: Float) 
         0f,
         0f,
         alpha,
-        0f
+        0f,
       )
     )
   colorFilter(ColorMatrixColorFilter(colorMatrix))
@@ -55,9 +59,24 @@ fun BackdropEffectScope.opacity(@FloatRange(from = 0.0, to = 1.0) alpha: Float) 
 fun BackdropEffectScope.colorControls(
   brightness: Float = 0f,
   contrast: Float = 1f,
-  saturation: Float = 1f
+  saturation: Float = 1f,
 ) {
   if (brightness == 0f && contrast == 1f && saturation == 1f) {
+    return
+  }
+
+  if (
+    brightness == 0f &&
+      contrast == 1f &&
+      this is BackdropEffectScopeImpl &&
+      !hasPositionDependentEffect &&
+      appliedBlurPx == 0f &&
+      appliedSaturation == 1f
+  ) {
+    if (!isRenderEffectSupported()) return
+    appliedSaturation = saturation
+    renderEffect =
+      ColorFilterEffect(renderEffect, colorControlsColorFilter(brightness, contrast, saturation))
     return
   }
 
@@ -73,7 +92,7 @@ fun BackdropEffectScope.vibrancy() {
 private fun colorControlsColorFilter(
   brightness: Float = 0f,
   contrast: Float = 1f,
-  saturation: Float = 1f
+  saturation: Float = 1f,
 ): ColorFilter {
   val invSat = 1f - saturation
   val r = 0.213f * invSat
@@ -111,7 +130,7 @@ private fun colorControlsColorFilter(
         0f,
         0f,
         1f,
-        0f
+        0f,
       )
     )
   return ColorMatrixColorFilter(colorMatrix)

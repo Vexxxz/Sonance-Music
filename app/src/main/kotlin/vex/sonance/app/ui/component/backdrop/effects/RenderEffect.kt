@@ -7,21 +7,25 @@
  * scale for cheaper effect rendering. KMP expect/actual declarations were
  * merged into this single Android source set. Package renamed accordingly.
  */
-package echo.music.iad1tya.ui.component.backdrop.effects
+package vex.sonance.app.ui.component.backdrop.effects
 
 import androidx.compose.ui.graphics.RenderEffect
-import echo.music.iad1tya.ui.component.backdrop.BackdropEffectScope
-import echo.music.iad1tya.ui.component.backdrop.RuntimeShader
-import echo.music.iad1tya.ui.component.backdrop.internal.RuntimeShaderEffect
-import echo.music.iad1tya.ui.component.backdrop.internal.chain
-import echo.music.iad1tya.ui.component.backdrop.isRenderEffectSupported
-import echo.music.iad1tya.ui.component.backdrop.isRuntimeShaderSupported
 import kotlin.contracts.ExperimentalContracts
 import org.intellij.lang.annotations.Language
+import vex.sonance.app.ui.component.backdrop.BackdropEffectScope
+import vex.sonance.app.ui.component.backdrop.BackdropEffectScopeImpl
+import vex.sonance.app.ui.component.backdrop.RuntimeShader
+import vex.sonance.app.ui.component.backdrop.internal.RuntimeShaderEffect
+import vex.sonance.app.ui.component.backdrop.internal.chain
+import vex.sonance.app.ui.component.backdrop.isRenderEffectSupported
+import vex.sonance.app.ui.component.backdrop.isRuntimeShaderSupported
 
 fun BackdropEffectScope.effect(effect: RenderEffect) {
   if (!isRenderEffectSupported()) return
 
+  if (this is BackdropEffectScopeImpl) {
+    hasPositionDependentEffect = true
+  }
   renderEffect = renderEffect.chain(effect)
 }
 
@@ -30,14 +34,18 @@ fun BackdropEffectScope.runtimeShaderEffect(
   key: String,
   @Language("AGSL") shaderString: String,
   uniformShaderName: String,
-  block: RuntimeShader.() -> Unit
+  block: RuntimeShader.() -> Unit,
 ) {
   if (!isRuntimeShaderSupported()) return
+
+  if (this is BackdropEffectScopeImpl) {
+    hasPositionDependentEffect = true
+  }
 
   val effect =
     RuntimeShaderEffect(
       runtimeShader = obtainRuntimeShader(key, shaderString).apply(block),
-      uniformShaderName = uniformShaderName
+      uniformShaderName = uniformShaderName,
     )
   renderEffect = renderEffect.chain(effect)
 }

@@ -7,20 +7,29 @@
  * scale for cheaper effect rendering. KMP expect/actual declarations were
  * merged into this single Android source set. Package renamed accordingly.
  */
-package echo.music.iad1tya.ui.component.backdrop.effects
+package vex.sonance.app.ui.component.backdrop.effects
 
 import androidx.annotation.FloatRange
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
-import echo.music.iad1tya.ui.component.backdrop.BackdropEffectScope
-import echo.music.iad1tya.ui.component.backdrop.isRenderEffectSupported
+import vex.sonance.app.ui.component.backdrop.BackdropEffectScope
+import vex.sonance.app.ui.component.backdrop.BackdropEffectScopeImpl
+import vex.sonance.app.ui.component.backdrop.isRenderEffectSupported
 
 fun BackdropEffectScope.blur(
   @FloatRange(from = 0.0) radius: Float,
-  edgeTreatment: TileMode = TileMode.Clamp
+  edgeTreatment: TileMode = TileMode.Clamp,
 ) {
   if (!isRenderEffectSupported()) return
   if (radius <= 0f) return
+
+  if (this is BackdropEffectScopeImpl) {
+    if (edgeTreatment == TileMode.Clamp && !hasPositionDependentEffect && appliedBlurPx == 0f) {
+      appliedBlurPx = radius
+    } else {
+      hasPositionDependentEffect = true
+    }
+  }
 
   if (edgeTreatment != TileMode.Clamp || renderEffect != null) {
     if (radius > padding) {
