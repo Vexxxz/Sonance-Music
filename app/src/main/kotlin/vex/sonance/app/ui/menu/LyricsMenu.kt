@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.menu
+package vex.sonance.app.ui.menu
 
 import android.app.SearchManager
 import android.content.Intent
@@ -54,30 +54,31 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import echo.music.iad1tya.LocalDatabase
-import echo.music.iad1tya.R
-import echo.music.iad1tya.constants.AiProviderKey
-import echo.music.iad1tya.constants.AutoTranslateKey
-import echo.music.iad1tya.constants.DeeplApiKey
-import echo.music.iad1tya.constants.DeeplFormalityKey
-import echo.music.iad1tya.constants.OpenRouterApiKey
-import echo.music.iad1tya.constants.OpenRouterBaseUrlKey
-import echo.music.iad1tya.constants.OpenRouterModelKey
-import echo.music.iad1tya.constants.TranslateLanguageKey
-import echo.music.iad1tya.constants.TranslateModeKey
-import echo.music.iad1tya.db.entities.LyricsEntity
-import echo.music.iad1tya.db.entities.SongEntity
-import echo.music.iad1tya.lyrics.LyricsTranslationHelper
-import echo.music.iad1tya.models.MediaMetadata
-import echo.music.iad1tya.ui.component.DefaultDialog
-import echo.music.iad1tya.ui.component.ListDialog
-import echo.music.iad1tya.ui.component.Material3MenuGroup
-import echo.music.iad1tya.ui.component.Material3MenuItemData
-import echo.music.iad1tya.ui.component.NewAction
-import echo.music.iad1tya.ui.component.NewActionGrid
-import echo.music.iad1tya.ui.component.TextFieldDialog
-import echo.music.iad1tya.utils.rememberPreference
-import echo.music.iad1tya.viewmodels.LyricsMenuViewModel
+import vex.sonance.app.LocalDatabase
+import vex.sonance.app.R
+import vex.sonance.app.constants.AiProviderKey
+import vex.sonance.app.constants.AutoTranslateKey
+import vex.sonance.app.constants.DeeplApiKey
+import vex.sonance.app.constants.DeeplFormalityKey
+import vex.sonance.app.constants.OpenRouterApiKey
+import vex.sonance.app.constants.OpenRouterBaseUrlKey
+import vex.sonance.app.constants.OpenRouterModelKey
+import vex.sonance.app.ui.theme.SonanceStageTokens
+import vex.sonance.app.constants.TranslateLanguageKey
+import vex.sonance.app.constants.TranslateModeKey
+import vex.sonance.app.db.entities.LyricsEntity
+import vex.sonance.app.db.entities.SongEntity
+import vex.sonance.app.lyrics.LyricsTranslationHelper
+import vex.sonance.app.models.MediaMetadata
+import vex.sonance.app.ui.component.DefaultDialog
+import vex.sonance.app.ui.component.ListDialog
+import vex.sonance.app.ui.component.Material3MenuGroup
+import vex.sonance.app.ui.component.Material3MenuItemData
+import vex.sonance.app.ui.component.NewAction
+import vex.sonance.app.ui.component.NewActionGrid
+import vex.sonance.app.ui.component.TextFieldDialog
+import vex.sonance.app.utils.rememberPreference
+import vex.sonance.app.viewmodels.LyricsMenuViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -124,7 +125,7 @@ fun LyricsMenu(
               id = mediaMetadataProvider().id,
               lyrics = it,
               provider = lyricsProvider()?.provider ?: "Manual",
-            ),
+            )
           )
         }
       },
@@ -137,18 +138,12 @@ fun LyricsMenu(
   val searchMediaMetadata = remember(showSearchDialog) { mediaMetadataProvider() }
   val (titleField, onTitleFieldChange) =
     rememberSaveable(showSearchDialog, stateSaver = TextFieldValue.Saver) {
-      mutableStateOf(
-        TextFieldValue(
-          text = mediaMetadataProvider().title,
-        ),
-      )
+      mutableStateOf(TextFieldValue(text = mediaMetadataProvider().title))
     }
   val (artistField, onArtistFieldChange) =
     rememberSaveable(showSearchDialog, stateSaver = TextFieldValue.Saver) {
       mutableStateOf(
-        TextFieldValue(
-          text = mediaMetadataProvider().artists.joinToString { it.name },
-        ),
+        TextFieldValue(text = mediaMetadataProvider().artists.joinToString { it.name })
       )
     }
 
@@ -161,9 +156,7 @@ fun LyricsMenu(
       icon = { Icon(painter = painterResource(R.drawable.search), contentDescription = null) },
       title = { Text(stringResource(R.string.search_lyrics)) },
       buttons = {
-        TextButton(
-          onClick = { showSearchDialog = false },
-        ) {
+        TextButton(onClick = { showSearchDialog = false }) {
           Text(stringResource(android.R.string.cancel))
         }
 
@@ -177,10 +170,10 @@ fun LyricsMenu(
               context.startActivity(
                 Intent(Intent.ACTION_WEB_SEARCH).apply {
                   putExtra(SearchManager.QUERY, "${artistField.text} ${titleField.text} lyrics")
-                },
+                }
               )
             } catch (_: Exception) {}
-          },
+          }
         ) {
           Text(stringResource(R.string.search_online))
         }
@@ -194,7 +187,7 @@ fun LyricsMenu(
               titleField.text,
               artistField.text,
               searchMediaMetadata.duration,
-              searchMediaMetadata.album?.title
+              searchMediaMetadata.album?.title,
             )
             showSearchResultDialog = true
 
@@ -202,11 +195,11 @@ fun LyricsMenu(
               Toast.makeText(
                   context,
                   context.getString(R.string.error_no_internet),
-                  Toast.LENGTH_SHORT
+                  Toast.LENGTH_SHORT,
                 )
                 .show()
             }
-          },
+          }
         ) {
           Text(stringResource(android.R.string.ok))
         }
@@ -236,9 +229,7 @@ fun LyricsMenu(
 
     var expandedItemIndex by rememberSaveable { mutableIntStateOf(-1) }
 
-    ListDialog(
-      onDismiss = { showSearchResultDialog = false },
-    ) {
+    ListDialog(onDismiss = { showSearchResultDialog = false }) {
       itemsIndexed(results) { index, result ->
         Row(
           modifier =
@@ -252,16 +243,14 @@ fun LyricsMenu(
                       id = searchMediaMetadata.id,
                       lyrics = result.lyrics,
                       provider = result.providerName,
-                    ),
+                    )
                   )
                 }
               }
               .padding(12.dp)
-              .animateContentSize(),
+              .animateContentSize()
         ) {
-          Column(
-            modifier = Modifier.weight(1f),
-          ) {
+          Column(modifier = Modifier.weight(1f)) {
             Text(
               text = result.lyrics,
               style = MaterialTheme.typography.bodyMedium,
@@ -271,25 +260,25 @@ fun LyricsMenu(
             )
 
             Surface(
-              color = MaterialTheme.colorScheme.secondaryContainer,
-              shape = RoundedCornerShape(6.dp),
-              modifier = Modifier.padding(top = 4.dp)
+              color = SonanceStageTokens.colors.tray,
+              shape = SonanceStageTokens.shapes.tag,
+              modifier = Modifier.padding(top = 4.dp),
             ) {
               Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
               ) {
                 Text(
                   text = result.providerName,
-                  style = MaterialTheme.typography.labelMedium,
-                  color = MaterialTheme.colorScheme.onSecondaryContainer,
+                  style = SonanceStageTokens.type.microTag,
+                  color = SonanceStageTokens.colors.inkPrimary,
                   maxLines = 1,
                 )
                 if (result.lyrics.startsWith("[")) {
                   Icon(
                     painter = painterResource(R.drawable.sync),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    tint = SonanceStageTokens.colors.accent,
                     modifier = Modifier.padding(start = 4.dp).size(14.dp),
                   )
                 }
@@ -298,7 +287,7 @@ fun LyricsMenu(
           }
 
           IconButton(
-            onClick = { expandedItemIndex = if (expandedItemIndex == index) -1 else index },
+            onClick = { expandedItemIndex = if (expandedItemIndex == index) -1 else index }
           ) {
             Icon(
               painter =
@@ -355,7 +344,7 @@ fun LyricsMenu(
         top = 0.dp,
         end = 0.dp,
         bottom = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
-      ),
+      )
   ) {
     item {
       NewActionGrid(
@@ -367,11 +356,11 @@ fun LyricsMenu(
                   painter = painterResource(R.drawable.edit),
                   contentDescription = null,
                   modifier = Modifier.size(28.dp),
-                  tint = MaterialTheme.colorScheme.onSurfaceVariant
+                  tint = SonanceStageTokens.colors.inkSecondary,
                 )
               },
               text = stringResource(R.string.edit),
-              onClick = { showEditDialog = true }
+              onClick = { showEditDialog = true },
             ),
             NewAction(
               icon = {
@@ -379,14 +368,14 @@ fun LyricsMenu(
                   painter = painterResource(R.drawable.cached),
                   contentDescription = null,
                   modifier = Modifier.size(28.dp),
-                  tint = MaterialTheme.colorScheme.onSurfaceVariant
+                  tint = SonanceStageTokens.colors.inkSecondary,
                 )
               },
               text = stringResource(R.string.refetch),
               onClick = {
                 onDismiss()
                 viewModel.refetchLyrics(mediaMetadataProvider(), lyricsProvider())
-              }
+              },
             ),
             NewAction(
               icon = {
@@ -394,14 +383,14 @@ fun LyricsMenu(
                   painter = painterResource(R.drawable.search),
                   contentDescription = null,
                   modifier = Modifier.size(28.dp),
-                  tint = MaterialTheme.colorScheme.onSurfaceVariant
+                  tint = SonanceStageTokens.colors.inkSecondary,
                 )
               },
               text = stringResource(R.string.search),
-              onClick = { showSearchDialog = true }
-            )
+              onClick = { showSearchDialog = true },
+            ),
           ),
-        modifier = Modifier.padding(horizontal = 4.dp, vertical = 16.dp)
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 16.dp),
       )
     }
 
@@ -464,10 +453,10 @@ fun LyricsMenu(
                 trailingContent = {
                   Text(
                     text = "${if (lyricsOffset >= 0) "+" else ""}${lyricsOffset}ms",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = SonanceStageTokens.type.caption.copy(fontFeatureSettings = "tnum"),
+                    color = SonanceStageTokens.colors.inkSecondary,
                   )
-                }
+                },
               )
             )
 
@@ -494,9 +483,9 @@ fun LyricsMenu(
                       songProvider()?.let { song ->
                         database.query { upsert(song.copy(romanizeLyrics = newCheckedState)) }
                       }
-                    }
+                    },
                   )
-                }
+                },
               )
             )
           }
