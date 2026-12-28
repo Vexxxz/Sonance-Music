@@ -7,7 +7,7 @@
         </shape>
     </item>
     <item
-        android:drawable="@drawable/cached"
+        android:drawable="@drawable/download"
         android:top="11dp"
         android:bottom="11dp"
         android:left="11dp"
