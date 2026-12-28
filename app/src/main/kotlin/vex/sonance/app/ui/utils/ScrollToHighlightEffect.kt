@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.utils
+package vex.sonance.app.ui.utils
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
@@ -17,7 +17,7 @@ import kotlinx.coroutines.delay
 fun Modifier.scrollToOnHighlight(
   scrollState: ScrollState,
   isHighlighted: Boolean,
-  delayMs: Long = 300L
+  delayMs: Long = 300L,
 ): Modifier {
   val targetScroll = remember { mutableStateOf<Int?>(null) }
 
