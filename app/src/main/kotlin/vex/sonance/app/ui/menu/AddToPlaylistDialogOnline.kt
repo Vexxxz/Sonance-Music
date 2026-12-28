@@ -1,6 +1,7 @@
-package echo.music.iad1tya.ui.menu
+package vex.sonance.app.ui.menu
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -38,36 +40,37 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.music.innertube.YouTube
-import com.music.innertube.models.SongItem
-import echo.music.iad1tya.LocalDatabase
-import echo.music.iad1tya.R
-import echo.music.iad1tya.constants.AddToPlaylistSortDescendingKey
-import echo.music.iad1tya.constants.AddToPlaylistSortTypeKey
-import echo.music.iad1tya.constants.ListThumbnailSize
-import echo.music.iad1tya.constants.PlaylistSortType
-import echo.music.iad1tya.db.entities.Playlist
-import echo.music.iad1tya.db.entities.Song
-import echo.music.iad1tya.models.ItemsPage
-import echo.music.iad1tya.models.toMediaMetadata
-import echo.music.iad1tya.models.toSongEntity
-import echo.music.iad1tya.ui.component.CreatePlaylistDialog
-import echo.music.iad1tya.ui.component.DefaultDialog
-import echo.music.iad1tya.ui.component.ListDialog
-import echo.music.iad1tya.ui.component.ListItem
-import echo.music.iad1tya.ui.component.PlaylistListItem
-import echo.music.iad1tya.ui.component.SortHeader
-import echo.music.iad1tya.utils.listItemShape
-import echo.music.iad1tya.utils.rememberEnumPreference
-import echo.music.iad1tya.utils.rememberPreference
-import echo.music.iad1tya.utils.reportException
-import echo.music.iad1tya.viewmodels.PlaylistsViewModel
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import vex.sonance.app.LocalDatabase
+import vex.sonance.app.R
+import vex.sonance.app.constants.AddToPlaylistSortDescendingKey
+import vex.sonance.app.constants.AddToPlaylistSortTypeKey
+import vex.sonance.app.constants.ListThumbnailSize
+import vex.sonance.app.constants.PlaylistSortType
+import vex.sonance.app.db.entities.Playlist
+import vex.sonance.app.db.entities.Song
+import vex.sonance.app.models.ItemsPage
+import vex.sonance.app.models.toMediaMetadata
+import vex.sonance.app.models.toSongEntity
+import vex.sonance.app.ui.component.CreatePlaylistDialog
+import vex.sonance.app.ui.component.DefaultDialog
+import vex.sonance.app.ui.component.ListDialog
+import vex.sonance.app.ui.theme.SonanceStageTokens
+import vex.sonance.app.ui.component.ListItem
+import vex.sonance.app.ui.component.PlaylistListItem
+import vex.sonance.app.ui.component.SortHeader
+import vex.sonance.app.utils.listItemShape
+import vex.sonance.app.utils.rememberEnumPreference
+import vex.sonance.app.utils.rememberPreference
+import vex.sonance.app.utils.reportException
+import vex.sonance.app.viewmodels.PlaylistsViewModel
+import vex.sonance.innertube.YouTube
+import vex.sonance.innertube.models.SongItem
 
 /**
  * Ranks a full collaboration match (every target artist present, and only target artists) above a
@@ -81,17 +84,15 @@ private fun findBestMatchingSong(items: List<SongItem>, targetArtists: List<Stri
     targetArtists.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
   if (normalizedTargets.isEmpty()) return items.firstOrNull()
 
-  val exactSetMatch =
-    items.firstOrNull { item ->
-      val itemArtists = item.artists.map { it.name.trim().lowercase() }.toSet()
-      itemArtists == normalizedTargets
-    }
+  val exactSetMatch = items.firstOrNull { item ->
+    val itemArtists = item.artists.map { it.name.trim().lowercase() }.toSet()
+    itemArtists == normalizedTargets
+  }
   if (exactSetMatch != null) return exactSetMatch
 
-  val exactNameMatch =
-    items.firstOrNull { item ->
-      item.artists.any { artist -> artist.name.trim().lowercase() in normalizedTargets }
-    }
+  val exactNameMatch = items.firstOrNull { item ->
+    item.artists.any { artist -> artist.name.trim().lowercase() in normalizedTargets }
+  }
 
   return exactNameMatch ?: items.firstOrNull()
 }
@@ -105,7 +106,7 @@ fun AddToPlaylistDialogOnline(
   onDismiss: () -> Unit,
   onProgressStart: (Boolean) -> Unit,
   onPercentageChange: (Int) -> Unit,
-  viewModel: PlaylistsViewModel = hiltViewModel()
+  viewModel: PlaylistsViewModel = hiltViewModel(),
 ) {
   val database = LocalDatabase.current
   val context = LocalContext.current
@@ -124,6 +125,17 @@ fun AddToPlaylistDialogOnline(
   val songIds by remember { mutableStateOf<List<String>?>(null) }
   val duplicates by remember { mutableStateOf(emptyList<String>()) }
   var searchQuery by rememberSaveable { mutableStateOf("") }
+  val targetSongIds = remember(songs.toList()) { songs.map { it.id } }
+  var duplicateCounts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+
+  LaunchedEffect(isVisible, targetSongIds, playlists) {
+    duplicateCounts =
+      if (!isVisible || targetSongIds.isEmpty()) {
+        emptyMap()
+      } else {
+        viewModel.findLocalDuplicateCounts(playlists.map { it.id }, targetSongIds)
+      }
+  }
   val filteredPlaylists =
     remember(playlists, searchQuery) {
       if (searchQuery.isBlank()) {
@@ -143,32 +155,33 @@ fun AddToPlaylistDialogOnline(
             Image(
               painter = painterResource(id = R.drawable.playlist_add),
               contentDescription = null,
-              colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
-              modifier = Modifier.size(ListThumbnailSize)
+              colorFilter = ColorFilter.tint(SonanceStageTokens.colors.inkPrimary),
+              modifier = Modifier.size(ListThumbnailSize),
             )
           },
           shape = listItemShape(index = 0, count = totalItemsCount),
-          modifier = Modifier.clickable { showCreatePlaylistDialog = true }
+          modifier = Modifier.clickable { showCreatePlaylistDialog = true },
         )
       }
 
       if (playlists.isNotEmpty()) {
         item {
+          val stage = SonanceStageTokens.colors
           OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
             placeholder = {
               Text(
                 text = stringResource(R.string.search),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                style = SonanceStageTokens.type.body,
+                color = stage.inkMuted,
               )
             },
             leadingIcon = {
               Icon(
                 painter = painterResource(R.drawable.search),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                tint = stage.accent,
               )
             },
             trailingIcon = {
@@ -177,24 +190,25 @@ fun AddToPlaylistDialogOnline(
                   Icon(
                     painter = painterResource(R.drawable.close),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = stage.inkSecondary,
                   )
                 }
               }
             },
             singleLine = true,
-            shape = RoundedCornerShape(24.dp),
+            shape = SonanceStageTokens.shapes.tag,
             colors =
               OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                unfocusedContainerColor =
-                  MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                cursorColor = MaterialTheme.colorScheme.primary,
+                focusedBorderColor = stage.accent,
+                unfocusedBorderColor = stage.borderStrong,
+                focusedContainerColor = stage.sleeve,
+                unfocusedContainerColor = stage.tray,
+                focusedTextColor = stage.inkPrimary,
+                unfocusedTextColor = stage.inkPrimary,
+                cursorColor = stage.accent,
               ),
-            textStyle = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+            textStyle = SonanceStageTokens.type.body,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
           )
         }
       }
@@ -227,18 +241,27 @@ fun AddToPlaylistDialogOnline(
         item {
           Text(
             text = stringResource(R.string.no_results_found),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = SonanceStageTokens.type.body,
+            color = SonanceStageTokens.colors.inkSecondary,
             modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
           )
         }
       }
 
       itemsIndexed(filteredPlaylists) { index, playlist ->
+        val matchCount = duplicateCounts[playlist.id] ?: 0
+        val stage = SonanceStageTokens.colors
         PlaylistListItem(
           playlist = playlist,
           shape = listItemShape(index = index + 1, count = totalItemsCount),
+          border =
+            if (matchCount > 0) BorderStroke(1.dp, stage.accent.copy(alpha = 0.38f)) else null,
+          trailingContent = {
+            if (matchCount > 0) {
+              AlreadyInPlaylistBadge(matchCount = matchCount, totalCount = targetSongIds.size)
+            }
+          },
           modifier =
             Modifier.clickable {
               selectedPlaylist = playlist
@@ -295,7 +318,7 @@ fun AddToPlaylistDialogOnline(
                           Toast.makeText(
                               context,
                               context.getString(R.string.added_to_playlist, playlist.playlist.name),
-                              Toast.LENGTH_SHORT
+                              Toast.LENGTH_SHORT,
                             )
                             .show()
                         }
@@ -307,7 +330,7 @@ fun AddToPlaylistDialogOnline(
                   }
                 }
               }
-            }
+            },
         )
       }
 
@@ -369,9 +392,9 @@ fun AddToPlaylistDialogOnline(
                               context,
                               context.getString(
                                 R.string.added_to_playlist,
-                                context.getString(R.string.liked_songs)
+                                context.getString(R.string.liked_songs),
                               ),
-                              Toast.LENGTH_SHORT
+                              Toast.LENGTH_SHORT,
                             )
                             .show()
                         }
@@ -390,10 +413,10 @@ fun AddToPlaylistDialogOnline(
               painter = painterResource(id = R.drawable.favorite),
               contentDescription = null,
               modifier = Modifier.size(40.dp),
-              colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onBackground)
+              colorFilter = ColorFilter.tint(SonanceStageTokens.colors.inkPrimary),
             )
           },
-          trailingContent = {}
+          trailingContent = {},
         )
       }
 
@@ -401,7 +424,7 @@ fun AddToPlaylistDialogOnline(
         Text(
           text = stringResource(R.string.playlist_add_local_to_synced_note),
           fontSize = TextUnit(12F, TextUnitType.Sp),
-          modifier = Modifier.padding(horizontal = 20.dp)
+          modifier = Modifier.padding(horizontal = 20.dp),
         )
       }
     }
@@ -411,7 +434,7 @@ fun AddToPlaylistDialogOnline(
     CreatePlaylistDialog(
       onDismiss = { showCreatePlaylistDialog = false },
       initialTextFieldValue = initialTextFieldValue,
-      allowSyncing = allowSyncing
+      allowSyncing = allowSyncing,
     )
   }
 
@@ -429,7 +452,7 @@ fun AddToPlaylistDialogOnline(
             Toast.makeText(
                 context,
                 context.getString(R.string.added_to_playlist, selectedPlaylist!!.playlist.name),
-                Toast.LENGTH_SHORT
+                Toast.LENGTH_SHORT,
               )
               .show()
           }
@@ -445,7 +468,7 @@ fun AddToPlaylistDialogOnline(
             Toast.makeText(
                 context,
                 context.getString(R.string.added_to_playlist, selectedPlaylist!!.playlist.name),
-                Toast.LENGTH_SHORT
+                Toast.LENGTH_SHORT,
               )
               .show()
           }
@@ -457,7 +480,7 @@ fun AddToPlaylistDialogOnline(
           Text(stringResource(android.R.string.cancel))
         }
       },
-      onDismiss = { showDuplicateDialog = false }
+      onDismiss = { showDuplicateDialog = false },
     ) {
       Text(
         text =
@@ -467,7 +490,7 @@ fun AddToPlaylistDialogOnline(
             stringResource(R.string.duplicates_description_multiple, duplicates.size)
           },
         textAlign = TextAlign.Start,
-        modifier = Modifier.align(Alignment.Start)
+        modifier = Modifier.align(Alignment.Start),
       )
     }
   }
