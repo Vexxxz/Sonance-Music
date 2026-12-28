@@ -103,8 +103,8 @@
     <string name="thumbnail_corner_radius_desc">تغییر میزان گردی گوشه‌های تصویر کاور آلبوم</string>
     <string name="crop_album_art">برش کاور آلبوم</string>
     <string name="crop_album_art_desc">اجبار به استفاده از نسبت ابعاد مربعی با برش دادن کاورهای ویدیویی</string>
-    <string name="echomusic_canvas">کاور متحرک (Canvas)</string>
-    <string name="echomusic_canvas_desc">نمایش کاورهای انیمیشنی آلبوم در صورت موجود بودن</string>
+    <string name="sonance_canvas">کاور متحرک (Canvas)</string>
+    <string name="sonance_canvas_desc">نمایش کاورهای انیمیشنی آلبوم در صورت موجود بودن</string>
     <string name="show_album_canvas">نمایش کاور متحرک در آلبوم</string>
     <string name="show_album_canvas_desc">نمایش کاور متحرک در بخش آلبوم</string>
     <string name="rotating_thumbnail">کاور چرخان</string>
@@ -386,7 +386,7 @@
     <string name="add_to_library_desc">ذخیره در کتابخانه شما</string>
     <string name="download_desc">آماده‌سازی برای پخش آفلاین</string>
     <string name="action_export">خروجی گرفتن (اکسپورت)</string>
-    <string name="export_desc">خروجی گرفتن به صورت MP3</string>
+    <string name="export_desc">خروجی گرفتن به صورت FLAC یا فایل اصلی</string>
     <string name="export_directory_not_set">ابتدا یک پوشه خروجی در تنظیمات ذخیره‌سازی تعیین کنید</string>
     <string name="export_directory">پوشه خروجی</string>
     <string name="export_music">خروجی گرفتن از موسیقی</string>
@@ -425,7 +425,7 @@
     <string name="karaoke">کارائوکه</string>
     <string name="apple_music_style">اپل موزیک</string>
     <string name="apple_music_style_letter">اپل موزیک نسخه ۲ (حرف به حرف)</string>
-    <string name="echomusic_1">Sonance (روان)</string>
+    <string name="lyrics_style_fluid">Sonance (روان)</string>
     <string name="apple_music_lyrics_blur">تاری متن به سبک اپل موزیک</string>
     <string name="apple_music_lyrics_blur_desc">اعمال افکت تاری روی خطوط غیرفعال متن برای تمرکز عالی روی لاین در حال پخش</string>
     <string name="lyrics_v2_fluid">متن آهنگ نسخه ۲ (روان)</string>
@@ -458,16 +458,13 @@
     <string name="wrapped_intro_title">مرور سالانه Sonance</string>
     <string name="wrapped_intro_subtitle">وقتشه ببینیم امسال به چه چیزهایی گوش دادی</string>
     <string name="wrapped_intro_button">بزن بریم!</string>
-    <string name="wrapped_end_thanks">ممنون که با Sonance همراه بودید!</string>
     <string name="wrapped_end_create_playlist">ساخت لیست پخش مرور سالانه شما</string>
     <string name="wrapped_end_creating_playlist">در حال ساخت…</string>
     <string name="wrapped_end_playlist_saved">لیست پخش ذخیره شد</string>
-    <string name="wrapped_logo_content_description">لوگوی Sonance</string>
     <string name="wrapped_year">۲۰۲۵</string>
     <string name="wrapped_ready_title">مرور سالانه شما آماده است!</string>
     <string name="wrapped_ready_subtitle">زمان دیدن چیزهایی که امسال عاشقشون بودی فرا رسید.</string>
     <string name="wrapped_thank_you">از همراهی و شنیدن شما سپاسگزاریم</string>
-    <string name="wrapped_special_thanks">تشکر ویژه از echodh برای خلق Sonance</string>
     <string name="wrapped_close">بستن مرور سالانه</string>
     <string name="wrapped_playlist_title">مرور سالانه %s شما</string>
     <string name="wrapped_create_playlist">ساخت لیست پخش</string>
@@ -496,15 +493,12 @@
     <string name="error_eq_apply_failed">خطا در اعمال پروفایل اکولایزر: %1$s</string>
 
     <!-- Equalizer Strings -->
-    <string name="echo_equalizer">اکولایزر</string>
-    <string name="echo_equalizer_desc">تنظیم آکوستیک و افکت‌های حرفه‌ای صدا</string>
     <string name="eq_simple">ساده</string>
     <string name="eq_advanced">پیشرفته</string>
     <string name="eq_label_bass">بیس (Bass)</string>
     <string name="eq_label_mid">مید (Mids)</string>
     <string name="eq_label_treble">تریبل (Treble)</string>
     <string name="eq_preset_flat">تخت (Flat)</string>
-    <string name="eq_preset_echo_signature">صدای انحصاری (Signature)</string>
     <string name="eq_preset_acoustic">آکوستیک</string>
     <string name="eq_preset_spatial">استیج سه‌بعدی (3D Stage)</string>
     <string name="eq_preset_bass_boost">تقویت بیس</string>
@@ -523,7 +517,6 @@
     <string name="eq_preset_dirac_game">بازی دیراک</string>
     <string name="eq_enable_title">اکولایزر</string>
     <string name="eq_enable_summary">فعال/غیرفعال‌سازی پردازش صوتی حرفه‌ای</string>
-    <string name="eq_label_echo">Echo Signature</string>
     <string name="eq_label_dolby">Dolby Atmos</string>
     <string name="eq_label_dirac">Dirac Audio</string>
     <string name="eq_reset">بازنشانی</string>
@@ -541,9 +534,7 @@
     <string name="plays">بار پخش</string>
     <string name="casting_to">در حال پخش روی %s</string>
     <string name="progress_percent">پیشرفت %s%%</string>
-    <string name="listening_to_echomusic">در حال گوش دادن در Sonance</string>
     <string name="listen_on_youtube_music">شنیدن در یوتیوب موزیک</string>
-    <string name="visit_echomusic">مشاهده Sonance</string>
     <string name="open">باز کردن</string>
     <string name="failed_to_create_image">خطا در ساخت تصویر: %s</string>
     <string name="copied_title">عنوان کپی شد</string>
@@ -819,9 +810,6 @@
     <string name="discord_rpc_preview">پیش‌نمایش Rich Presence</string>
     <string name="discord_presence">حضور (Presence)</string>
     <string name="discord_connect_description">برای اشتراک‌گذاری موزیک‌های در حال پخش، وارد حساب دیسکورد خود شوید</string>
-    <string name="discord_playing_echomusic">در حال اجرای Sonance</string>
-    <string name="discord_watching_echomusic">در حال تماشای Sonance</string>
-    <string name="discord_competing_echomusic">در حال رقابت در Sonance</string>
     <string name="discord_activity_name">نام فعالیت</string>
     <string name="discord_activity_name_description">نام سفارشی برای فعالیت (برای حالت پیش‌فرض خالی بگذارید)</string>
     <string name="discord_advanced_mode">حالت پیشرفته</string>
