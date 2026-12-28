@@ -1,4 +1,4 @@
-package com.music.innertube
+package vex.sonance.innertube
 
 object YouTubeConstants {
   const val DEFAULT_TOP_RESULT = "Top result"
