@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.menu
+package vex.sonance.app.ui.menu
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,7 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import echo.music.iad1tya.R
+import vex.sonance.app.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,7 +31,7 @@ fun CustomThumbnailMenu(
         top = 8.dp,
         end = 8.dp,
         bottom = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
-      ),
+      )
   ) {
     item {
       ListItem(
@@ -46,7 +46,7 @@ fun CustomThumbnailMenu(
           Modifier.clickable {
             onEdit()
             onDismiss()
-          }
+          },
       )
     }
     item {
@@ -62,7 +62,7 @@ fun CustomThumbnailMenu(
           Modifier.clickable {
             onRemove()
             onDismiss()
-          }
+          },
       )
     }
   }
