@@ -1,4 +1,4 @@
-package com.music.innertube.models
+package vex.sonance.innertube.models
 
 import kotlinx.serialization.Serializable
 
@@ -14,10 +14,7 @@ data class NavigationEndpoint(
   val urlEndpoint: UrlEndpoint? = null,
   val continuationCommand: ContinuationCommand? = null,
 ) {
-  @Serializable
-  data class ContinuationCommand(
-    val token: String? = null,
-  )
+  @Serializable data class ContinuationCommand(val token: String? = null)
 
   val endpoint: Endpoint?
     get() =

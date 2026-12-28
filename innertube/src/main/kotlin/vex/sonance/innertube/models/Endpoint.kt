@@ -1,10 +1,11 @@
-package com.music.innertube.models
+package vex.sonance.innertube.models
 
-import com.music.innertube.models.BrowseEndpoint.BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig.Companion.MUSIC_PAGE_TYPE_ALBUM
-import com.music.innertube.models.BrowseEndpoint.BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig.Companion.MUSIC_PAGE_TYPE_ARTIST
-import com.music.innertube.models.BrowseEndpoint.BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig.Companion.MUSIC_PAGE_TYPE_AUDIOBOOK
-import com.music.innertube.models.BrowseEndpoint.BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig.Companion.MUSIC_PAGE_TYPE_PLAYLIST
 import kotlinx.serialization.Serializable
+import vex.sonance.innertube.models.BrowseEndpoint.BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig.Companion.MUSIC_PAGE_TYPE_ALBUM
+import vex.sonance.innertube.models.BrowseEndpoint.BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig.Companion.MUSIC_PAGE_TYPE_ARTIST
+import vex.sonance.innertube.models.BrowseEndpoint.BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig.Companion.MUSIC_PAGE_TYPE_AUDIOBOOK
+import vex.sonance.innertube.models.BrowseEndpoint.BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig.Companion.MUSIC_PAGE_TYPE_PLAYLIST
+import vex.sonance.innertube.models.BrowseEndpoint.BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig.Companion.MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE
 
 @Serializable sealed class Endpoint
 
@@ -20,12 +21,10 @@ data class WatchEndpoint(
 
   @Serializable
   data class WatchEndpointMusicSupportedConfigs(
-    val watchEndpointMusicConfig: WatchEndpointMusicConfig,
+    val watchEndpointMusicConfig: WatchEndpointMusicConfig
   ) {
     @Serializable
-    data class WatchEndpointMusicConfig(
-      val musicVideoType: String,
-    ) {
+    data class WatchEndpointMusicConfig(val musicVideoType: String) {
       companion object {
         const val MUSIC_VIDEO_TYPE_OMV = "MUSIC_VIDEO_TYPE_OMV"
         const val MUSIC_VIDEO_TYPE_UGC = "MUSIC_VIDEO_TYPE_UGC"
@@ -42,37 +41,29 @@ data class BrowseEndpoint(
   val params: String? = null,
   val browseEndpointContextSupportedConfigs: BrowseEndpointContextSupportedConfigs? = null,
 ) : Endpoint() {
+  private val pageType: String?
+    get() = browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType
+
   val isArtistEndpoint: Boolean
-    get() =
-      browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType ==
-        MUSIC_PAGE_TYPE_ARTIST
+    get() = pageType == MUSIC_PAGE_TYPE_ARTIST
 
   val isAlbumEndpoint: Boolean
-    get() =
-      browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType ==
-        MUSIC_PAGE_TYPE_ALBUM ||
-        browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType ==
-          MUSIC_PAGE_TYPE_AUDIOBOOK
+    get() = pageType == MUSIC_PAGE_TYPE_ALBUM || pageType == MUSIC_PAGE_TYPE_AUDIOBOOK
 
   val isPlaylistEndpoint: Boolean
-    get() =
-      browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType ==
-        MUSIC_PAGE_TYPE_PLAYLIST
+    get() = pageType == MUSIC_PAGE_TYPE_PLAYLIST
 
   val isPodcastEndpoint: Boolean
     get() =
-      browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType ==
-        BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig
-          .MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE || browseId.startsWith(PODCAST_BROWSE_PREFIX)
+      pageType == MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE ||
+        browseId.startsWith(PODCAST_BROWSE_PREFIX)
 
   @Serializable
   data class BrowseEndpointContextSupportedConfigs(
-    val browseEndpointContextMusicConfig: BrowseEndpointContextMusicConfig,
+    val browseEndpointContextMusicConfig: BrowseEndpointContextMusicConfig
   ) {
     @Serializable
-    data class BrowseEndpointContextMusicConfig(
-      val pageType: String,
-    ) {
+    data class BrowseEndpointContextMusicConfig(val pageType: String) {
       companion object {
         const val MUSIC_PAGE_TYPE_ALBUM = "MUSIC_PAGE_TYPE_ALBUM"
         const val MUSIC_PAGE_TYPE_AUDIOBOOK = "MUSIC_PAGE_TYPE_AUDIOBOOK"
@@ -111,15 +102,12 @@ data class QueueAddEndpoint(
   )
 }
 
-@Serializable
-data class ShareEntityEndpoint(
-  val serializedShareEntity: String,
-) : Endpoint()
+@Serializable data class ShareEntityEndpoint(val serializedShareEntity: String) : Endpoint()
 
 @Serializable
 data class DefaultServiceEndpoint(
   var subscribeEndpoint: SubscribeEndpoint?,
-  var feedbackEndpoint: FeedbackEndpoint?
+  var feedbackEndpoint: FeedbackEndpoint?,
 ) : Endpoint() {
   @Serializable
   data class SubscribeEndpoint(
