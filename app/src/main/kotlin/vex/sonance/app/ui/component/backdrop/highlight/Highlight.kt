@@ -7,7 +7,7 @@
  * scale for cheaper effect rendering. KMP expect/actual declarations were
  * merged into this single Android source set. Package renamed accordingly.
  */
-package echo.music.iad1tya.ui.component.backdrop.highlight
+package vex.sonance.app.ui.component.backdrop.highlight
 
 import androidx.annotation.FloatRange
 import androidx.compose.runtime.Immutable
@@ -20,7 +20,7 @@ data class Highlight(
   val width: Dp = 0.5f.dp,
   val blurRadius: Dp = width / 2f,
   @param:FloatRange(from = 0.0, to = 1.0) val alpha: Float = 1f,
-  val style: HighlightStyle = HighlightStyle.Default
+  val style: HighlightStyle = HighlightStyle.Default,
 ) {
 
   companion object {
