@@ -1,15 +1,15 @@
-package echo.music.iad1tya.db.entities
+package vex.sonance.app.db.entities
 
 import androidx.compose.runtime.Immutable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.music.innertube.YouTube
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.apache.commons.lang3.RandomStringUtils
+import vex.sonance.innertube.YouTube
 
 @Immutable
 @Entity(tableName = "playlist")
@@ -28,7 +28,7 @@ data class PlaylistEntity(
   val radioEndpointParams: String? = null,
   @ColumnInfo(name = "isLocal", defaultValue = false.toString()) val isLocal: Boolean = false,
   @ColumnInfo(name = "isAutoSync", defaultValue = false.toString()) val isAutoSync: Boolean = false,
-  @ColumnInfo(name = "isPinned", defaultValue = false.toString()) val isPinned: Boolean = false
+  @ColumnInfo(name = "isPinned", defaultValue = false.toString()) val isPinned: Boolean = false,
 ) {
   companion object {
     const val LIKED_PLAYLIST_ID = "LP_LIKED"
@@ -38,17 +38,17 @@ data class PlaylistEntity(
   }
 
   val shareLink: String?
-    get() {
-      return if (browseId != null) "https://share.echomusic.fun/playlist?list=$browseId" else null
-    }
+    get() = browseId?.let { "https://music.youtube.com/playlist?list=$it" }
 
-  fun localToggleLike() =
+  fun localToggleLike(): PlaylistEntity =
     copy(bookmarkedAt = if (bookmarkedAt != null) null else LocalDateTime.now())
 
-  fun toggleLike() =
+  fun toggleLike(): PlaylistEntity =
     localToggleLike().also {
-      CoroutineScope(Dispatchers.IO).launch {
-        if (browseId != null) YouTube.likePlaylist(browseId, bookmarkedAt == null)
+      if (browseId != null) {
+        CoroutineScope(Dispatchers.IO).launch {
+          YouTube.likePlaylist(browseId, bookmarkedAt == null)
+        }
       }
     }
 }

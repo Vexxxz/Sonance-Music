@@ -1,4 +1,4 @@
-package echo.music.iad1tya.db.entities
+package vex.sonance.app.db.entities
 
 import androidx.compose.runtime.Immutable
 import androidx.room.Embedded
@@ -33,8 +33,5 @@ data class Playlist(
     get() = null
 
   val thumbnails: List<String>
-    get() {
-      return if (playlist.thumbnailUrl != null) listOf(playlist.thumbnailUrl)
-      else songThumbnails.filterNotNull()
-    }
+    get() = playlist.thumbnailUrl?.let(::listOf) ?: songThumbnails.filterNotNull()
 }

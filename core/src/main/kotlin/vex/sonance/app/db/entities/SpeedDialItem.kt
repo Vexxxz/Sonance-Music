@@ -1,14 +1,15 @@
-package echo.music.iad1tya.db.entities
+package vex.sonance.app.db.entities
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.Artist
-import com.music.innertube.models.ArtistItem
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.YTItem
+import vex.sonance.innertube.models.AlbumItem
+import vex.sonance.innertube.models.Artist
+import vex.sonance.innertube.models.ArtistItem
+import vex.sonance.innertube.models.PlaylistItem
+import vex.sonance.innertube.models.SongItem
+import vex.sonance.innertube.models.YTItem
 
+/** Pinned Speed Dial shortcut item persisted in Room and convertible to/from [YTItem]. */
 @Entity(tableName = "speed_dial_item")
 data class SpeedDialItem(
   @PrimaryKey val id: String,
@@ -18,26 +19,26 @@ data class SpeedDialItem(
   val thumbnailUrl: String? = null,
   val type: String,
   val explicit: Boolean = false,
-  val createDate: Long = System.currentTimeMillis()
+  val createDate: Long = System.currentTimeMillis(),
 ) {
-  fun toYTItem(): YTItem {
-    return when (type) {
+  fun toYTItem(): YTItem =
+    when (type) {
       "SONG" ->
         SongItem(
           id = id,
           title = title,
-          artists = subtitle?.split(", ")?.map { Artist(name = it, id = null) } ?: emptyList(),
-          thumbnail = thumbnailUrl ?: "",
-          explicit = explicit
+          artists = parseArtists().orEmpty(),
+          thumbnail = thumbnailUrl.orEmpty(),
+          explicit = explicit,
         )
       "ALBUM" ->
         AlbumItem(
           browseId = id,
-          playlistId = secondaryId ?: "",
+          playlistId = secondaryId.orEmpty(),
           title = title,
-          artists = subtitle?.split(", ")?.map { Artist(name = it, id = null) },
-          thumbnail = thumbnailUrl ?: "",
-          explicit = explicit
+          artists = parseArtists(),
+          thumbnail = thumbnailUrl.orEmpty(),
+          explicit = explicit,
         )
       "ARTIST" ->
         ArtistItem(
@@ -45,7 +46,7 @@ data class SpeedDialItem(
           title = title,
           thumbnail = thumbnailUrl,
           shuffleEndpoint = null,
-          radioEndpoint = null
+          radioEndpoint = null,
         )
       "PLAYLIST" ->
         PlaylistItem(
@@ -56,15 +57,17 @@ data class SpeedDialItem(
           thumbnail = thumbnailUrl,
           playEndpoint = null,
           shuffleEndpoint = null,
-          radioEndpoint = null
+          radioEndpoint = null,
         )
       else -> throw IllegalArgumentException("Unknown type: $type")
     }
-  }
+
+  private fun parseArtists(): List<Artist>? =
+    subtitle?.split(", ")?.map { Artist(name = it, id = null) }
 
   companion object {
-    fun fromYTItem(item: YTItem): SpeedDialItem {
-      return when (item) {
+    fun fromYTItem(item: YTItem): SpeedDialItem =
+      when (item) {
         is SongItem ->
           SpeedDialItem(
             id = item.id,
@@ -72,7 +75,7 @@ data class SpeedDialItem(
             subtitle = item.artists.joinToString(", ") { it.name },
             thumbnailUrl = item.thumbnail,
             type = "SONG",
-            explicit = item.explicit
+            explicit = item.explicit,
           )
         is AlbumItem ->
           SpeedDialItem(
@@ -82,14 +85,14 @@ data class SpeedDialItem(
             subtitle = item.artists?.joinToString(", ") { it.name },
             thumbnailUrl = item.thumbnail,
             type = "ALBUM",
-            explicit = item.explicit
+            explicit = item.explicit,
           )
         is ArtistItem ->
           SpeedDialItem(
             id = item.id,
             title = item.title,
             thumbnailUrl = item.thumbnail,
-            type = "ARTIST"
+            type = "ARTIST",
           )
         is PlaylistItem ->
           SpeedDialItem(
@@ -97,9 +100,8 @@ data class SpeedDialItem(
             title = item.title,
             subtitle = item.author?.name,
             thumbnailUrl = item.thumbnail,
-            type = "PLAYLIST"
+            type = "PLAYLIST",
           )
       }
-    }
   }
 }
