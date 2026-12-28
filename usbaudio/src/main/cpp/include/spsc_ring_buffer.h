@@ -5,7 +5,7 @@
 #include <atomic>
 #include <vector>
 
-namespace echo::music::usbaudio {
+namespace vex::sonance::audio::usb {
 
 /**
  * Lock-free Single-Producer Single-Consumer (SPSC) FIFO ring buffer.
@@ -70,4 +70,4 @@ private:
     alignas(64) std::atomic<size_t> read_index_{0};
 };
 
-} // namespace echo::music::usbaudio
+} // namespace vex::sonance::audio::usb
