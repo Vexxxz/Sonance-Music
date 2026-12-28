@@ -1,9 +1,9 @@
-package com.music.innertube.pages
+package vex.sonance.innertube.pages
 
-import com.music.innertube.models.BrowseEndpoint
-import com.music.innertube.models.GridRenderer
-import com.music.innertube.models.MusicNavigationButtonRenderer
-import com.music.innertube.models.SectionListRenderer
+import vex.sonance.innertube.models.BrowseEndpoint
+import vex.sonance.innertube.models.GridRenderer
+import vex.sonance.innertube.models.MusicNavigationButtonRenderer
+import vex.sonance.innertube.models.SectionListRenderer
 
 data class MoodAndGenres(
   val title: String,

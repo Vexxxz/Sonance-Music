@@ -1,6 +1,6 @@
-package com.music.innertube.pages
+package vex.sonance.innertube.pages
 
-import com.music.innertube.models.*
+import vex.sonance.innertube.models.*
 
 data class ChartsPage(val sections: List<ChartSection>, val continuation: String?) {
   data class ChartSection(val title: String, val items: List<YTItem>, val chartType: ChartType)
@@ -9,6 +9,6 @@ data class ChartsPage(val sections: List<ChartSection>, val continuation: String
     TRENDING,
     TOP,
     GENRE,
-    NEW_RELEASES
+    NEW_RELEASES,
   }
 }

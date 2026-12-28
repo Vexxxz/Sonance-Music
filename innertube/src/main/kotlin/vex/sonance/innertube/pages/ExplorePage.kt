@@ -1,6 +1,6 @@
-package com.music.innertube.pages
+package vex.sonance.innertube.pages
 
-import com.music.innertube.models.AlbumItem
+import vex.sonance.innertube.models.AlbumItem
 
 data class ExplorePage(
   val newReleaseAlbums: List<AlbumItem>,

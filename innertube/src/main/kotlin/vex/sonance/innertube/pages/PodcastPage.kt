@@ -1,16 +1,16 @@
-package com.music.innertube.pages
+package vex.sonance.innertube.pages
 
-import com.music.echo.metadata.cleaner.ApiText
-import com.music.innertube.models.Artist
-import com.music.innertube.models.MusicMultiRowListItemRenderer
-import com.music.innertube.models.MusicResponsiveListItemRenderer
-import com.music.innertube.models.MusicTwoRowItemRenderer
-import com.music.innertube.models.PODCAST_BROWSE_PREFIX
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.Run
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_PODCAST_EPISODE
-import com.music.innertube.utils.parseTime
+import vex.sonance.innertube.models.Artist
+import vex.sonance.innertube.models.MusicMultiRowListItemRenderer
+import vex.sonance.innertube.models.MusicResponsiveListItemRenderer
+import vex.sonance.innertube.models.MusicTwoRowItemRenderer
+import vex.sonance.innertube.models.PODCAST_BROWSE_PREFIX
+import vex.sonance.innertube.models.PlaylistItem
+import vex.sonance.innertube.models.Run
+import vex.sonance.innertube.models.SongItem
+import vex.sonance.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_PODCAST_EPISODE
+import vex.sonance.innertube.utils.parseTime
+import vex.sonance.metadata.cleaner.ApiText
 
 /**
  * Podcasts on YouTube Music are playlists (`PL…`) browsed as `MPSP` + playlist id, and their
@@ -29,8 +29,7 @@ object PodcastPage {
     browseId?.startsWith(PODCAST_BROWSE_PREFIX) == true
 
   /**
-   * An episode row. [show] is used when the row does not name its show, as on the show's own
-   * page.
+   * An episode row. [show] is used when the row does not name its show, as on the show's own page.
    */
   fun episode(renderer: MusicMultiRowListItemRenderer, show: Artist? = null): SongItem? {
     val watchEndpoint = renderer.onTap?.watchEndpoint ?: return null
@@ -39,14 +38,17 @@ object PodcastPage {
       title = renderer.title?.runs?.firstOrNull()?.text?.let(ApiText::clean) ?: return null,
       artists = listOfNotNull(renderer.secondTitle?.runs?.firstOrNull()?.toArtist() ?: show),
       duration =
-        renderer.playbackProgress?.musicPlaybackProgressRenderer?.durationText?.runs?.let(
-          ::parseDuration
-        ),
+        renderer.playbackProgress
+          ?.musicPlaybackProgressRenderer
+          ?.durationText
+          ?.runs
+          ?.let(::parseDuration),
       musicVideoType = MUSIC_VIDEO_TYPE_PODCAST_EPISODE,
       thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
       endpoint = watchEndpoint,
       // "271K views • 19 dic 2025": the date is the last part.
-      publishedText = renderer.subtitle?.runs?.lastOrNull()?.text?.trim()?.takeIf { it.isNotEmpty() },
+      publishedText =
+        renderer.subtitle?.runs?.lastOrNull()?.text?.trim()?.takeIf { it.isNotEmpty() },
       playedPercent =
         renderer.playbackProgress?.musicPlaybackProgressRenderer?.playbackProgressPercentage,
       description =
@@ -147,7 +149,8 @@ object PodcastPage {
           ?.let(ApiText::clean) ?: return null,
       artists =
         listOfNotNull(
-          secondLine.firstOrNull { isShowBrowseId(it.navigationEndpoint?.browseEndpoint?.browseId) }
+          secondLine
+            .firstOrNull { isShowBrowseId(it.navigationEndpoint?.browseEndpoint?.browseId) }
             ?.toArtist()
         ),
       musicVideoType = MUSIC_VIDEO_TYPE_PODCAST_EPISODE,
