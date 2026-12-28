@@ -5,7 +5,7 @@
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
 
-package echo.music.iad1tya.spotify.models
+package vex.sonance.app.spotify.models
 
 import kotlinx.serialization.Serializable
 
@@ -23,17 +23,13 @@ sealed class SpotifyLibraryItem {
   abstract val uri: String
 
   @Serializable
-  data class Playlist(
-    val playlist: SpotifyPlaylist,
-  ) : SpotifyLibraryItem() {
+  data class Playlist(val playlist: SpotifyPlaylist) : SpotifyLibraryItem() {
     override val uri: String
       get() = playlist.uri ?: "spotify:playlist:${playlist.id}"
   }
 
   @Serializable
-  data class Folder(
-    val folder: SpotifyLibraryFolder,
-  ) : SpotifyLibraryItem() {
+  data class Folder(val folder: SpotifyLibraryFolder) : SpotifyLibraryItem() {
     override val uri: String
       get() = folder.uri
   }
