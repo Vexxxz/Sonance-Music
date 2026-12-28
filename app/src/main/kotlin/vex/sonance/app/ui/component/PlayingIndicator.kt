@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -24,11 +24,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import echo.music.iad1tya.R
-import echo.music.iad1tya.constants.ThumbnailCornerRadius
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import vex.sonance.app.R
+import vex.sonance.app.constants.ThumbnailCornerRadius
+import vex.sonance.app.ui.theme.LocalSonancePalette
 
 @Composable
 fun PlayingIndicator(
@@ -58,9 +59,7 @@ fun PlayingIndicator(
     modifier = modifier,
   ) {
     animatables.forEach { animatable ->
-      Canvas(
-        modifier = Modifier.fillMaxHeight().width(barWidth),
-      ) {
+      Canvas(modifier = Modifier.fillMaxHeight().width(barWidth)) {
         drawRoundRect(
           color = color,
           topLeft = Offset(x = 0f, y = size.height * (1 - animatable.value)),
@@ -77,8 +76,9 @@ fun PlayingIndicatorBox(
   modifier: Modifier = Modifier,
   isActive: Boolean,
   playWhenReady: Boolean,
-  color: Color = Color.White,
+  color: Color = Color.Unspecified,
 ) {
+  val resolvedColor = if (color != Color.Unspecified) color else LocalSonancePalette.current.accent
   AnimatedVisibility(
     visible = isActive,
     enter = fadeIn(tween(500)),
@@ -90,14 +90,14 @@ fun PlayingIndicatorBox(
     ) {
       if (playWhenReady) {
         PlayingIndicator(
-          color = color,
+          color = resolvedColor,
           modifier = Modifier.height(24.dp),
         )
       } else {
         Icon(
           painter = painterResource(R.drawable.play),
           contentDescription = null,
-          tint = color,
+          tint = resolvedColor,
         )
       }
     }
