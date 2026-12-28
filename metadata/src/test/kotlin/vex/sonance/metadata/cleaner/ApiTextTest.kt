@@ -1,4 +1,4 @@
-package com.music.echo.metadata.cleaner
+package vex.sonance.metadata.cleaner
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

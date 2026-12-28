@@ -1,4 +1,4 @@
-package com.music.echo.metadata.models
+package vex.sonance.metadata.models
 
 enum class VersionType {
   ORIGINAL,
@@ -13,5 +13,5 @@ enum class VersionType {
   RADIO_EDIT,
   SLOWED,
   SPED_UP,
-  OTHER_VERSION
+  OTHER_VERSION,
 }
