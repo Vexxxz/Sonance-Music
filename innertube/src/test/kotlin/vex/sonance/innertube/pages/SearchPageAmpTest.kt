@@ -1,21 +1,21 @@
-package com.music.innertube.pages
+package vex.sonance.innertube.pages
 
-import com.music.innertube.models.Artist
-import com.music.innertube.models.BrowseEndpoint
-import com.music.innertube.models.MusicResponsiveListItemRenderer
-import com.music.innertube.models.MusicResponsiveListItemRenderer.FlexColumn
-import com.music.innertube.models.MusicResponsiveListItemRenderer.FlexColumn.MusicResponsiveListItemFlexColumnRenderer
-import com.music.innertube.models.MusicResponsiveListItemRenderer.PlaylistItemData
-import com.music.innertube.models.NavigationEndpoint
-import com.music.innertube.models.Run
-import com.music.innertube.models.Runs
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.Thumbnail
-import com.music.innertube.models.ThumbnailRenderer
-import com.music.innertube.models.ThumbnailRenderer.MusicThumbnailRenderer
-import com.music.innertube.models.Thumbnails
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import vex.sonance.innertube.models.Artist
+import vex.sonance.innertube.models.BrowseEndpoint
+import vex.sonance.innertube.models.MusicResponsiveListItemRenderer
+import vex.sonance.innertube.models.MusicResponsiveListItemRenderer.FlexColumn
+import vex.sonance.innertube.models.MusicResponsiveListItemRenderer.FlexColumn.MusicResponsiveListItemFlexColumnRenderer
+import vex.sonance.innertube.models.MusicResponsiveListItemRenderer.PlaylistItemData
+import vex.sonance.innertube.models.NavigationEndpoint
+import vex.sonance.innertube.models.Run
+import vex.sonance.innertube.models.Runs
+import vex.sonance.innertube.models.SongItem
+import vex.sonance.innertube.models.Thumbnail
+import vex.sonance.innertube.models.ThumbnailRenderer
+import vex.sonance.innertube.models.ThumbnailRenderer.MusicThumbnailRenderer
+import vex.sonance.innertube.models.Thumbnails
 
 /**
  * YouTube splits "Sabin Rai & The Pharaoh" into the runs `Sabin Rai` / ` & ` / `amp; The Pharaoh`
