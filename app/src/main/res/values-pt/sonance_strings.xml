@@ -237,16 +237,13 @@
     <string name="wrapped_intro_title">Sonance</string>
     <string name="wrapped_intro_subtitle">está na hora de ver o que andaste a ouvir</string>
     <string name="wrapped_intro_button">vamos lá!</string>
-    <string name="wrapped_end_thanks">Obrigado por ouvires com o Sonance!</string>
     <string name="wrapped_end_create_playlist">Criar a tua lista de reprodução do Wrapped</string>
     <string name="wrapped_end_creating_playlist">A criar...</string>
     <string name="wrapped_end_playlist_saved">Lista de reprodução guardada</string>
-    <string name="wrapped_logo_content_description">Logo do Sonance</string>
     <string name="wrapped_year">2026</string>
     <string name="wrapped_ready_title">O TEU WRAPPED ESTÁ PRONTO!</string>
     <string name="wrapped_ready_subtitle">Está na hora de ver o que amaste este ano.</string>
     <string name="wrapped_thank_you">Obrigado por ouvires</string>
-    <string name="wrapped_special_thanks">Um agradecimento a MO Agamy por criar o Sonance</string>
     <string name="wrapped_close">Fechar wrapped</string>
     <string name="wrapped_playlist_title">O teu %s Wrapped</string>
     <string name="wrapped_create_playlist">Criar lista de reprodução</string>
@@ -331,9 +328,7 @@
     <string name="import_error_title">Erro de importação</string>
     <string name="casting_to">Transmitir para %s</string>
     <string name="progress_percent">Progresso %s%%</string>
-    <string name="listening_to_echomusic">Ouvir no Sonance</string>
     <string name="listen_on_youtube_music">Ouvir no YouTube Music</string>
-    <string name="visit_echomusic">Visitar Sonance</string>
     <string name="open">Aberto</string>
     <string name="failed_to_create_image">Falha ao criar imagem: %s</string>
     <string name="copied_title">Título copiado</string>
