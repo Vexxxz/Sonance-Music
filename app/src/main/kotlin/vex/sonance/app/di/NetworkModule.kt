@@ -1,4 +1,4 @@
-package echo.music.iad1tya.di
+package vex.sonance.app.di
 
 import android.content.Context
 import dagger.Module
@@ -6,9 +6,10 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import echo.music.iad1tya.utils.NetworkConnectivityObserver
 import javax.inject.Singleton
+import vex.sonance.app.utils.NetworkConnectivityObserver
 
+/** Provides network connectivity observation dependencies. */
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
@@ -17,7 +18,5 @@ object NetworkModule {
   @Singleton
   fun provideNetworkConnectivityObserver(
     @ApplicationContext context: Context
-  ): NetworkConnectivityObserver {
-    return NetworkConnectivityObserver(context)
-  }
+  ): NetworkConnectivityObserver = NetworkConnectivityObserver(context)
 }

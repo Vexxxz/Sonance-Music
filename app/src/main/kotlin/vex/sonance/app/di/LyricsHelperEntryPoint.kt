@@ -1,10 +1,11 @@
-package echo.music.iad1tya.di
+package vex.sonance.app.di
 
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import echo.music.iad1tya.lyrics.LyricsHelper
+import vex.sonance.app.lyrics.LyricsHelper
 
+/** Hilt entry point exposing [LyricsHelper] to non-injected components. */
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface LyricsHelperEntryPoint {
