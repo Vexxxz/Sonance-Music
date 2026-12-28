@@ -1,18 +1,18 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
-package echo.music.iad1tya.widget
+package vex.sonance.app.widget
 
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
-import echo.music.iad1tya.playback.MusicService
+import vex.sonance.app.playback.MusicService
 
-class TurntableWidgetReceiver : AppWidgetProvider() {
+open class TurntableWidgetReceiver : AppWidgetProvider() {
 
   override fun onUpdate(
     context: Context,
     appWidgetManager: AppWidgetManager,
-    appWidgetIds: IntArray
+    appWidgetIds: IntArray,
   ) {
     // Only trigger update through MusicService if it's already running
     // This prevents BackgroundServiceStartNotAllowedException on Android 14+
@@ -58,9 +58,9 @@ class TurntableWidgetReceiver : AppWidgetProvider() {
   }
 
   companion object {
-    const val ACTION_TURNTABLE_PLAY_PAUSE = "com.music.echo.widget.TURNTABLE_PLAY_PAUSE"
-    const val ACTION_TURNTABLE_NEXT = "com.music.echo.widget.TURNTABLE_NEXT"
-    const val ACTION_TURNTABLE_PREVIOUS = "com.music.echo.widget.TURNTABLE_PREVIOUS"
-    const val ACTION_UPDATE_TURNTABLE_WIDGET = "com.music.echo.widget.UPDATE_TURNTABLE_WIDGET"
+    const val ACTION_TURNTABLE_PLAY_PAUSE = "vex.sonance.app.widget.TURNTABLE_PLAY_PAUSE"
+    const val ACTION_TURNTABLE_NEXT = "vex.sonance.app.widget.TURNTABLE_NEXT"
+    const val ACTION_TURNTABLE_PREVIOUS = "vex.sonance.app.widget.TURNTABLE_PREVIOUS"
+    const val ACTION_UPDATE_TURNTABLE_WIDGET = "vex.sonance.app.widget.UPDATE_TURNTABLE_WIDGET"
   }
 }
