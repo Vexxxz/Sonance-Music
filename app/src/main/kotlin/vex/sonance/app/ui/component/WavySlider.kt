@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,18 +45,22 @@ fun WavySlider(
   strokeWidth: Dp = 4.dp,
   thumbRadius: Dp = 8.dp,
   wavelength: Dp = WavyProgressIndicatorDefaults.LinearDeterminateWavelength,
-  waveSpeed: Dp = wavelength
+  waveSpeed: Dp = wavelength,
 ) {
   val density = LocalDensity.current
   val strokeWidthPx = with(density) { strokeWidth.toPx() }
   val thumbRadiusPx = with(density) { thumbRadius.toPx() }
   val stroke = remember(strokeWidthPx) { Stroke(width = strokeWidthPx, cap = StrokeCap.Round) }
 
+  val span = valueRange.endInclusive - valueRange.start
   val normalizedValue =
-    ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start)).coerceIn(0f, 1f)
+    if (span > 0f) ((value - valueRange.start) / span).coerceIn(0f, 1f) else 0f
 
   var isDragging by remember { mutableStateOf(false) }
   var dragValue by remember { mutableFloatStateOf(normalizedValue) }
+  val currentOnValueChange by rememberUpdatedState(onValueChange)
+  val currentOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
+  val currentValueRange by rememberUpdatedState(valueRange)
 
   val displayValue = if (isDragging) dragValue else normalizedValue
 
@@ -63,7 +68,7 @@ fun WavySlider(
     animateFloatAsState(
       targetValue = if (isPlaying) 1f else 0.55f,
       animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
-      label = "amplitude"
+      label = "amplitude",
     )
 
   val activeColor = colors.activeTrackColor
@@ -77,35 +82,48 @@ fun WavySlider(
   val interactiveModifier =
     if (enabled) {
       baseModifier
-        .pointerInput(valueRange) {
+        .pointerInput(Unit) {
           detectTapGestures { offset ->
+            if (size.width <= 0) return@detectTapGestures
+            val range = currentValueRange
+            val rangeSpan = range.endInclusive - range.start
+            if (rangeSpan <= 0f) return@detectTapGestures
             val newValue = (offset.x / size.width).coerceIn(0f, 1f)
-            val mappedValue =
-              valueRange.start + newValue * (valueRange.endInclusive - valueRange.start)
-            onValueChange(mappedValue)
-            onValueChangeFinished?.invoke()
+            val mappedValue = range.start + newValue * rangeSpan
+            currentOnValueChange(mappedValue)
+            currentOnValueChangeFinished?.invoke()
           }
         }
-        .pointerInput(valueRange) {
+        .pointerInput(Unit) {
           detectHorizontalDragGestures(
             onDragStart = { offset ->
+              if (size.width <= 0) return@detectHorizontalDragGestures
+              val range = currentValueRange
+              val rangeSpan = range.endInclusive - range.start
+              if (rangeSpan <= 0f) return@detectHorizontalDragGestures
               isDragging = true
               dragValue = (offset.x / size.width).coerceIn(0f, 1f)
-              val mappedValue =
-                valueRange.start + dragValue * (valueRange.endInclusive - valueRange.start)
-              onValueChange(mappedValue)
+              val mappedValue = range.start + dragValue * rangeSpan
+              currentOnValueChange(mappedValue)
             },
             onDragEnd = {
               isDragging = false
-              onValueChangeFinished?.invoke()
+              currentOnValueChangeFinished?.invoke()
             },
-            onDragCancel = { isDragging = false },
-            onHorizontalDrag = { _, dragAmount ->
+            onDragCancel = {
+              isDragging = false
+              currentOnValueChangeFinished?.invoke()
+            },
+            onHorizontalDrag = { change, dragAmount ->
+              if (size.width <= 0) return@detectHorizontalDragGestures
+              val range = currentValueRange
+              val rangeSpan = range.endInclusive - range.start
+              if (rangeSpan <= 0f) return@detectHorizontalDragGestures
+              change.consume()
               dragValue = (dragValue + dragAmount / size.width).coerceIn(0f, 1f)
-              val mappedValue =
-                valueRange.start + dragValue * (valueRange.endInclusive - valueRange.start)
-              onValueChange(mappedValue)
-            }
+              val mappedValue = range.start + dragValue * rangeSpan
+              currentOnValueChange(mappedValue)
+            },
           )
         }
     } else {
@@ -124,7 +142,7 @@ fun WavySlider(
       stopSize = WavyProgressIndicatorDefaults.LinearTrackStopIndicatorSize,
       amplitude = { animatedAmplitude },
       wavelength = wavelength,
-      waveSpeed = waveSpeed
+      waveSpeed = waveSpeed,
     )
 
     Canvas(modifier = Modifier.fillMaxSize()) {

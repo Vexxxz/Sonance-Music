@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.height
@@ -20,7 +20,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import echo.music.iad1tya.R
+import vex.sonance.app.R
 
 private object VolumeSliderDefaults {
   val TrackHeight: Dp = 40.dp
@@ -41,7 +41,7 @@ fun VolumeSlider(
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
   onValueChangeFinished: (() -> Unit)? = null,
-  accentColor: Color = MaterialTheme.colorScheme.primary
+  accentColor: Color = MaterialTheme.colorScheme.primary,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
 
@@ -64,7 +64,7 @@ fun VolumeSlider(
       activeTrackColor = accentColor,
       activeTickColor = MaterialTheme.colorScheme.onPrimary,
       inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-      inactiveTickColor = MaterialTheme.colorScheme.onSurfaceVariant
+      inactiveTickColor = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
   val stopIndicatorColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -106,7 +106,7 @@ fun VolumeSlider(
               inactiveTrackWidth = inactiveTrackWidth,
               activeIconColor = activeIconColor,
               inactiveIconColor = inactiveIconColor,
-              volumeOffIcon = volumeOffIcon
+              volumeOffIcon = volumeOffIcon,
             )
           },
         colors = colors,
@@ -119,12 +119,12 @@ fun VolumeSlider(
               drawCircle(
                 color = stopIndicatorColor,
                 radius = VolumeSliderDefaults.StopIndicatorRadius.toPx(),
-                center = offset
+                center = offset,
               )
             }
-          else null
+          else null,
       )
-    }
+    },
   )
 }
 
@@ -138,7 +138,7 @@ private fun DrawScope.drawVolumeIcon(
   inactiveTrackWidth: Float,
   activeIconColor: Color,
   inactiveIconColor: Color,
-  volumeOffIcon: Painter
+  volumeOffIcon: Painter,
 ) {
   val iconSizePx = iconSize.toSize()
   val iconPaddingPx = iconPadding.toPx()
