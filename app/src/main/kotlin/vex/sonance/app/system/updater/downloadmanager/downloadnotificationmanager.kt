@@ -1,16 +1,19 @@
-package echo.music.iad1tya.echomusic.updater.downloadmanager
+package vex.sonance.app.system.updater.downloadmanager
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.toColorInt
-import echo.music.iad1tya.R
+import vex.sonance.app.R
 
 object DownloadNotificationManager {
   private lateinit var notificationManager: NotificationManager
@@ -21,19 +24,20 @@ object DownloadNotificationManager {
   const val NOTIFICATION_ID = 5678
 
   fun initialize(context: Context) {
-    appContext = context
+    val applicationContext = context.applicationContext ?: context
+    appContext = applicationContext
     notificationManager =
-      context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       val channel =
         NotificationChannel(
             CHANNEL_ID,
-            context.getString(R.string.download_progress_channel),
-            NotificationManager.IMPORTANCE_HIGH
+            applicationContext.getString(R.string.download_progress_channel),
+            NotificationManager.IMPORTANCE_HIGH,
           )
           .apply {
-            description = context.getString(R.string.download_progress_description)
+            description = applicationContext.getString(R.string.download_progress_description)
             setShowBadge(false)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             enableVibration(false)
@@ -41,6 +45,20 @@ object DownloadNotificationManager {
           }
       notificationManager.createNotificationChannel(channel)
     }
+  }
+
+  private fun isReady(): Boolean = ::appContext.isInitialized && ::notificationManager.isInitialized
+
+  private fun canPostNotifications(): Boolean {
+    if (!isReady()) return false
+    return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+      ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
+  }
+
+  private fun notifySafely(notification: Notification) {
+    if (!canPostNotifications()) return
+    runCatching { notificationManager.notify(NOTIFICATION_ID, notification) }
   }
 
   fun getDownloadStartingNotification(version: String, fileSize: String): Notification {
@@ -60,6 +78,7 @@ object DownloadNotificationManager {
   }
 
   fun showDownloadComplete(version: String, filePath: String) {
+    if (!isReady() || !java.io.File(filePath).exists()) return
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
       showDownloadCompleteModern(version, filePath)
     } else {
@@ -68,6 +87,7 @@ object DownloadNotificationManager {
   }
 
   fun showDownloadFailed(version: String, errorMessage: String) {
+    if (!isReady()) return
     val notification =
       NotificationCompat.Builder(appContext, CHANNEL_ID)
         .setSmallIcon(android.R.drawable.stat_sys_warning)
@@ -84,10 +104,11 @@ object DownloadNotificationManager {
         .setAutoCancel(true)
         .build()
 
-    notificationManager.notify(NOTIFICATION_ID, notification)
+    notifySafely(notification)
   }
 
   fun cancelNotification() {
+    if (!isReady()) return
     notificationManager.cancel(NOTIFICATION_ID)
   }
 
@@ -175,9 +196,9 @@ object DownloadNotificationManager {
           androidx.core.content.FileProvider.getUriForFile(
             appContext,
             "${appContext.packageName}.FileProvider",
-            java.io.File(filePath)
+            java.io.File(filePath),
           ),
-          "application/vnd.android.package-archive"
+          "application/vnd.android.package-archive",
         )
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -188,7 +209,7 @@ object DownloadNotificationManager {
         appContext,
         0,
         installIntent,
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
       )
 
     val progressStyle =
@@ -224,7 +245,7 @@ object DownloadNotificationManager {
     setRequestPromotedOngoingSafely(builder, false)
     setShortCriticalTextSafely(builder, appContext.getString(R.string.done))
 
-    notificationManager.notify(NOTIFICATION_ID, builder.build())
+    notifySafely(builder.build())
   }
 
   private fun setShortCriticalTextSafely(builder: Notification.Builder, text: String) {
@@ -272,7 +293,7 @@ object DownloadNotificationManager {
 
   private fun buildDownloadProgressLegacy(progress: Int, version: String): Notification {
     return NotificationCompat.Builder(appContext, CHANNEL_ID)
-      .setSmallIcon(R.drawable.ic_launcher)
+      .setSmallIcon(R.drawable.ic_launcher_nobg)
       .setContentTitle(appContext.getString(R.string.downloading_update))
       .setContentText(appContext.getString(R.string.version_progress, version, progress))
       .setProgress(100, progress, false)
@@ -291,9 +312,9 @@ object DownloadNotificationManager {
           androidx.core.content.FileProvider.getUriForFile(
             appContext,
             "${appContext.packageName}.FileProvider",
-            java.io.File(filePath)
+            java.io.File(filePath),
           ),
-          "application/vnd.android.package-archive"
+          "application/vnd.android.package-archive",
         )
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -304,7 +325,7 @@ object DownloadNotificationManager {
         appContext,
         0,
         installIntent,
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
       )
 
     val notification =
@@ -320,6 +341,6 @@ object DownloadNotificationManager {
         .setCategory(NotificationCompat.CATEGORY_STATUS)
         .build()
 
-    notificationManager.notify(NOTIFICATION_ID, notification)
+    notifySafely(notification)
   }
 }

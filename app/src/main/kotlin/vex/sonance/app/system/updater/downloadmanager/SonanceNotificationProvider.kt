@@ -1,4 +1,4 @@
-package echo.music.iad1tya.echomusic.updater.downloadmanager
+package vex.sonance.app.system.updater.downloadmanager
 
 import android.app.Notification
 import android.content.Context
@@ -13,7 +13,7 @@ import androidx.media3.session.MediaSession
 import com.google.common.collect.ImmutableList
 
 @OptIn(UnstableApi::class)
-class EchoNotificationProvider(
+class SonanceNotificationProvider(
   context: Context,
   notificationIdProvider: DefaultMediaNotificationProvider.NotificationIdProvider,
   channelId: String,
@@ -25,10 +25,10 @@ class EchoNotificationProvider(
       context,
       notificationIdProvider,
       channelId,
-      channelNameResourceId
+      channelNameResourceId,
     )
 
-  fun setSmallIcon(iconResId: Int): EchoNotificationProvider {
+  fun setSmallIcon(iconResId: Int): SonanceNotificationProvider {
     defaultProvider.setSmallIcon(iconResId)
     return this
   }
@@ -44,7 +44,7 @@ class EchoNotificationProvider(
         mediaSession,
         customLayout,
         actionFactory,
-        onNotificationChangedCallback
+        onNotificationChangedCallback,
       )
 
     val player = mediaSession.player
