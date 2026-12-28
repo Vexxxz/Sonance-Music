@@ -1,9 +1,9 @@
-package echo.music.iad1tya.playback.queues
+package vex.sonance.app.playback.queues
 
-import com.music.innertube.models.SongItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import vex.sonance.innertube.models.SongItem
 
 class RadioQueuePageFilterTest {
   private fun song(id: String) = SongItem(id, id, emptyList(), thumbnail = "")
@@ -12,7 +12,10 @@ class RadioQueuePageFilterTest {
   fun repeatedSongsWithinAPageAreOnlyQueuedOnce() {
     val filter = RadioQueuePageFilter()
 
-    assertEquals(listOf("a", "b"), filter.filter(listOf(song("a"), song("a"), song("b"))).map { it.id })
+    assertEquals(
+      listOf("a", "b"),
+      filter.filter(listOf(song("a"), song("a"), song("b"))).map { it.id },
+    )
   }
 
   @Test
