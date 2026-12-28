@@ -1,4 +1,4 @@
-package echo.music.iad1tya.playback
+package vex.sonance.app.playback
 
 interface IWidgetManager {
   suspend fun updateWidgets(
@@ -8,6 +8,6 @@ interface IWidgetManager {
     isPlaying: Boolean,
     isLiked: Boolean,
     duration: Long = 0,
-    currentPosition: Long = 0
+    currentPosition: Long = 0,
   )
 }

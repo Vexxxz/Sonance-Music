@@ -1,6 +1,6 @@
-package echo.music.iad1tya.playback
+package vex.sonance.app.playback
 
-import echo.music.iad1tya.models.MediaMetadata
+import vex.sonance.app.models.MediaMetadata
 
 data class LyricsWithProvider(val lyrics: String?, val providerName: String)
 

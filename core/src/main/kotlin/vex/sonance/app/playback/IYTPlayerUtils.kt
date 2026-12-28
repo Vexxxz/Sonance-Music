@@ -1,4 +1,4 @@
-package echo.music.iad1tya.playback
+package vex.sonance.app.playback
 
 import android.content.Context
 
