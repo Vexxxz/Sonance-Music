@@ -1,10 +1,10 @@
-package echo.music.iad1tya.lyrics
+package vex.sonance.app.lyrics
 
 import android.content.Context
-import com.music.kugou.KuGou
-import echo.music.iad1tya.constants.EnableKugouKey
-import echo.music.iad1tya.utils.dataStore
-import echo.music.iad1tya.utils.get
+import vex.sonance.app.constants.EnableKugouKey
+import vex.sonance.app.utils.dataStore
+import vex.sonance.app.utils.get
+import vex.sonance.kugou.KuGou
 
 object KuGouLyricsProvider : LyricsProvider {
   override val name = "Kugou"

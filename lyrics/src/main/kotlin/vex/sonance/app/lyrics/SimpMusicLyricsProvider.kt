@@ -1,10 +1,10 @@
-package echo.music.iad1tya.lyrics
+package vex.sonance.app.lyrics
 
 import android.content.Context
-import com.music.simpmusic.SimpMusicLyrics
-import echo.music.iad1tya.constants.EnableSimpMusicKey
-import echo.music.iad1tya.utils.dataStore
-import echo.music.iad1tya.utils.get
+import vex.sonance.app.constants.EnableSimpMusicKey
+import vex.sonance.app.utils.dataStore
+import vex.sonance.app.utils.get
+import vex.sonance.simpmusic.SimpMusicLyrics
 
 object SimpMusicLyricsProvider : LyricsProvider {
   override val name = "SimpMusic"

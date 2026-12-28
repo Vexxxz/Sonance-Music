@@ -1,10 +1,10 @@
-package echo.music.iad1tya.lyrics
+package vex.sonance.app.lyrics
 
 import android.content.Context
-import echo.music.iad1tya.betterlyrics.BetterLyrics
-import echo.music.iad1tya.constants.EnableBetterLyricsKey
-import echo.music.iad1tya.utils.dataStore
-import echo.music.iad1tya.utils.get
+import vex.sonance.app.betterlyrics.BetterLyrics
+import vex.sonance.app.constants.EnableBetterLyricsKey
+import vex.sonance.app.utils.dataStore
+import vex.sonance.app.utils.get
 
 object BetterLyricsProvider : LyricsProvider {
   override val name = "BetterLyrics"

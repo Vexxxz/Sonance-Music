@@ -1,7 +1,7 @@
-package echo.music.iad1tya.lyrics
+package vex.sonance.app.lyrics
 
 import android.content.Context
-import com.music.innertube.YouTube
+import vex.sonance.innertube.YouTube
 
 object YouTubeSubtitleLyricsProvider : LyricsProvider {
   override val name = "YouTube Subtitle"

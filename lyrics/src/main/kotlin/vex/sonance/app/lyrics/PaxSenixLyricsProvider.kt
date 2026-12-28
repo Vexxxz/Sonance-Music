@@ -1,11 +1,11 @@
-package echo.music.iad1tya.lyrics
+package vex.sonance.app.lyrics
 
 import android.content.Context
-import com.music.paxsenix.Paxsenix
-import echo.music.iad1tya.constants.EnablePaxsenixKey
-import echo.music.iad1tya.utils.dataStore
-import echo.music.iad1tya.utils.get
 import timber.log.Timber
+import vex.sonance.app.constants.EnablePaxsenixKey
+import vex.sonance.app.utils.dataStore
+import vex.sonance.app.utils.get
+import vex.sonance.paxsenix.Paxsenix
 
 object PaxSenixLyricsProvider : LyricsProvider {
   private const val TAG = "PaxSenixProvider"
@@ -13,11 +13,8 @@ object PaxSenixLyricsProvider : LyricsProvider {
   override val name = "Paxsenix"
 
   override fun isEnabled(context: Context): Boolean {
-
     val enabled = context.dataStore[EnablePaxsenixKey] ?: true
-    if (enabled) {
-      Paxsenix.init(context)
-    }
+    if (enabled) Paxsenix.init(context)
     return enabled
   }
 

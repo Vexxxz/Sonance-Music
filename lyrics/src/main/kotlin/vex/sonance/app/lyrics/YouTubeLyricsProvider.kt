@@ -1,8 +1,8 @@
-package echo.music.iad1tya.lyrics
+package vex.sonance.app.lyrics
 
 import android.content.Context
-import com.music.innertube.YouTube
-import com.music.innertube.models.WatchEndpoint
+import vex.sonance.innertube.YouTube
+import vex.sonance.innertube.models.WatchEndpoint
 
 object YouTubeLyricsProvider : LyricsProvider {
   override val name = "YouTube Music"
@@ -19,7 +19,7 @@ object YouTubeLyricsProvider : LyricsProvider {
     val nextResult = YouTube.next(WatchEndpoint(videoId = id)).getOrThrow()
     YouTube.lyrics(
         endpoint =
-          nextResult.lyricsEndpoint ?: throw IllegalStateException("Lyrics endpoint not found"),
+          nextResult.lyricsEndpoint ?: throw IllegalStateException("Lyrics endpoint not found")
       )
       .getOrThrow() ?: throw IllegalStateException("Lyrics unavailable")
   }

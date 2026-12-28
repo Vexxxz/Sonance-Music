@@ -1,10 +1,11 @@
-package echo.music.iad1tya.lyrics
+package vex.sonance.app.lyrics
 
 import android.content.Context
-import com.music.echo.unison.Unison
-import echo.music.iad1tya.constants.UnisonLyricsEnabledKey
-import echo.music.iad1tya.utils.dataStore
-import echo.music.iad1tya.utils.get
+import vex.sonance.app.betterlyrics.TTMLParser
+import vex.sonance.app.constants.UnisonLyricsEnabledKey
+import vex.sonance.app.utils.dataStore
+import vex.sonance.app.utils.get
+import vex.sonance.unison.Unison
 
 object UnisonLyricsProvider : LyricsProvider {
   override val name: String = "Unison"
@@ -24,9 +25,9 @@ object UnisonLyricsProvider : LyricsProvider {
         title = title,
         artist = artist,
         album = album,
-        durationSeconds = duration
+        durationSeconds = duration,
       )
-      .map { convertIfTTML(it) }
+      .map(::convertIfTtml)
 
   override suspend fun getAllLyrics(
     id: String,
@@ -42,16 +43,14 @@ object UnisonLyricsProvider : LyricsProvider {
       artist = artist,
       album = album,
       durationSeconds = duration,
-      callback = { callback(convertIfTTML(it)) }
+      callback = { callback(convertIfTtml(it)) },
     )
   }
 
-  private fun convertIfTTML(content: String): String {
-    return if (content.trimStart().startsWith("<tt", ignoreCase = true)) {
-      val parsedLines = echo.music.iad1tya.betterlyrics.TTMLParser.parseTTML(content)
-      echo.music.iad1tya.betterlyrics.TTMLParser.toLRC(parsedLines)
+  private fun convertIfTtml(content: String): String =
+    if (content.trimStart().startsWith("<tt", ignoreCase = true)) {
+      TTMLParser.toLRC(TTMLParser.parseTTML(content))
     } else {
       content
     }
-  }
 }
