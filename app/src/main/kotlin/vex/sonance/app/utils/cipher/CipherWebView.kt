@@ -1,12 +1,14 @@
-package echo.music.iad1tya.utils.cipher
+package vex.sonance.app.utils.cipher
 
 import android.content.Context
+import android.os.Build
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.annotation.RequiresApi
 import java.io.File
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
@@ -19,6 +21,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import timber.log.Timber
 
+/**
+ * Sandboxed WebView wrapper that loads YouTube's `player.js` with injected export hooks and runs
+ * signature deobfuscation and `n`-parameter transformation via [CipherBridge].
+ */
 class CipherWebView
 private constructor(
   context: Context,
@@ -28,22 +34,14 @@ private constructor(
 ) {
   private val webView = WebView(context)
 
-  // Single-shot continuation slots. All resumes go through takeAndNull-style helpers so a late
-  // or duplicate JS-bridge callback (or a renderer-gone racing a normal resume) can never
-  // double-resume and crash inside a @JavascriptInterface method. The sig/n slots additionally
-  // carry a per-request id, echoed back by the JS bridge: a late result from a cancelled/
-  // abandoned request must never resume the NEXT request's continuation with the wrong value.
   private var initContinuation: Continuation<CipherWebView>? = initContinuation
   private val sigSlot = RequestSlot<String>()
   private val nSlot = RequestSlot<String>()
 
   /**
-   * Single-shot continuation slot with an id-checked take. arm() returns the request id the JS call
-   * must echo back; takeIfCurrent(id) ignores late callbacks from superseded requests (the
-   * stale-result guard); takeAny() is for renderer-gone/timeout paths, which must clear whatever is
-   * pending. Synchronized because JS-bridge callbacks arrive on a WebView-internal thread while
-   * onRenderProcessGone/timeouts run on the main thread. The distinct method names are deliberate:
-   * same-name overloads made dropping the id a silent, compile-clean way to reintroduce the race.
+   * Single-shot continuation slot with an id-checked take. `arm()` returns the request id the JS
+   * call must echo back; `takeIfCurrent(id)` ignores late callbacks from superseded requests;
+   * `takeAny()` clears pending work on renderer-gone/timeout paths.
    */
   private class RequestSlot<T> {
     private var continuation: Continuation<T>? = null
@@ -63,9 +61,8 @@ private constructor(
   }
 
   /**
-   * Set once the WebView's renderer process has died (or an evaluate timed out, which on a wedged
-   * renderer is indistinguishable). A dead instance must be discarded and recreated — per Android
-   * docs a WebView whose render process is gone cannot be reused.
+   * Set once the WebView's renderer process has died or timed out. A dead instance cannot be reused
+   * and must be discarded and recreated.
    */
   @Volatile
   var isDead: Boolean = false
@@ -100,6 +97,14 @@ private constructor(
         "  nFuncInfo: name=${nFuncInfo?.name}, arrayIdx=${nFuncInfo?.arrayIndex}, hardcoded=${nFuncInfo?.isHardcoded}"
       )
 
+    configureWebViewSettings()
+    webView.addJavascriptInterface(this, JS_INTERFACE)
+    webView.webChromeClient = createWebChromeClient()
+    webView.webViewClient = createWebViewClient()
+    Timber.tag(TAG).d("WebView settings configured")
+  }
+
+  private fun configureWebViewSettings() {
     val settings = webView.settings
     @Suppress("SetJavaScriptEnabled")
     settings.javaScriptEnabled = true
@@ -107,60 +112,38 @@ private constructor(
     @Suppress("DEPRECATION")
     settings.allowFileAccessFromFileURLs = true
     settings.blockNetworkLoads = true
-
-    webView.addJavascriptInterface(this, JS_INTERFACE)
-
-    webView.webChromeClient =
-      object : WebChromeClient() {
-        override fun onConsoleMessage(m: ConsoleMessage): Boolean {
-          val msg = m.message()
-          val src = "${m.sourceId()}:${m.lineNumber()}"
-
-          when (m.messageLevel()) {
-            ConsoleMessage.MessageLevel.ERROR -> {
-              if (!msg.contains("is not defined")) {
-                Timber.tag(TAG).e("JS ERROR: $msg at $src")
-              }
-            }
-            ConsoleMessage.MessageLevel.WARNING -> {
-              Timber.tag(TAG).w("JS WARN: $msg at $src")
-            }
-            else -> {
-              Timber.tag(TAG).v("JS LOG: $msg")
-            }
-          }
-          return super.onConsoleMessage(m)
-        }
-      }
-
-    webView.webViewClient =
-      object : WebViewClient() {
-        // API 26+ callback (never fires below 26; the withTimeout nets in create()/
-        // deobfuscateSignature()/transformN() carry recovery on providers that don't
-        // deliver it, e.g. Chromium-61-era WebViews).
-        @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.O)
-        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-          Timber.tag(TAG)
-            .e(
-              "=== RENDER PROCESS GONE === didCrash=${runCatching { detail.didCrash() }.getOrNull()}"
-            )
-          onRendererGone(
-            "WebView render process gone (didCrash=${runCatching { detail.didCrash() }.getOrNull()})"
-          )
-          // Consume the event so the framework doesn't kill the app process.
-          return true
-        }
-      }
-
-    Timber.tag(TAG).d("WebView settings configured")
   }
 
-  /**
-   * The renderer died (or is treated as dead after a timeout): fail every pending continuation with
-   * [CipherRendererGoneException] so create()/decipher fail fast instead of hanging forever on
-   * JS-bridge callbacks that will never come (and so CipherDeobfuscator's mutex is released), then
-   * destroy the WebView — it cannot be reused after a render-process crash.
-   */
+  private fun createWebChromeClient(): WebChromeClient =
+    object : WebChromeClient() {
+      override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+        val msg = m.message()
+        val src = "${m.sourceId()}:${m.lineNumber()}"
+
+        when (m.messageLevel()) {
+          ConsoleMessage.MessageLevel.ERROR -> {
+            if (!msg.contains("is not defined")) {
+              Timber.tag(TAG).e("JS ERROR: $msg at $src")
+            }
+          }
+          ConsoleMessage.MessageLevel.WARNING -> Timber.tag(TAG).w("JS WARN: $msg at $src")
+          else -> Timber.tag(TAG).v("JS LOG: $msg")
+        }
+        return super.onConsoleMessage(m)
+      }
+    }
+
+  private fun createWebViewClient(): WebViewClient =
+    object : WebViewClient() {
+      @RequiresApi(Build.VERSION_CODES.O)
+      override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+        val didCrash = runCatching { detail.didCrash() }.getOrNull()
+        Timber.tag(TAG).e("=== RENDER PROCESS GONE === didCrash=$didCrash")
+        onRendererGone("WebView render process gone (didCrash=$didCrash)")
+        return true
+      }
+    }
+
   private fun onRendererGone(reason: String) {
     isDead = true
     val e = CipherRendererGoneException(reason)
@@ -170,23 +153,15 @@ private constructor(
     destroyWebView()
   }
 
-  // Single-shot take — synchronized because JS-bridge callbacks arrive on a WebView-internal
-  // thread while onRenderProcessGone/timeouts run on the main thread.
   @Synchronized
-  private fun takeInitContinuation(): Continuation<CipherWebView>? =
-    initContinuation.also { initContinuation = null }
+  private fun takeInitContinuation(): Continuation<CipherWebView>? = initContinuation.also {
+    initContinuation = null
+  }
 
   private inline fun <T> T.resumeSafely(block: (T) -> Unit) {
-    // A continuation cancelled by withTimeout may already be completed; never let that
-    // throw out of a WebView callback.
     runCatching { block(this) }
   }
 
-  /**
-   * Loads the already-prepared player.js (written by create() on an IO dispatcher via
-   * [buildModifiedPlayerJsImpl]) into the WebView. Only the cheap WebView work happens here on
-   * Main.
-   */
   private fun loadPreparedPlayerJs(cacheDir: File) {
     usingHardcodedMode = sigInfo?.isHardcoded == true || nFuncInfo?.isHardcoded == true
 
@@ -198,7 +173,7 @@ private constructor(
       html,
       "text/html",
       "utf-8",
-      null
+      null,
     )
     Timber.tag(TAG).d("WebView loading started...")
   }
@@ -459,7 +434,7 @@ function discoverAndInit() {
         withContext(Dispatchers.Main) {
           suspendCancellableCoroutine { cont ->
             val requestId = sigSlot.arm(cont)
-            val constArgJs = if (sigInfo.constantArg != null) "${sigInfo.constantArg}" else "null"
+            val constArgJs = sigInfo.constantArg?.toString() ?: "null"
             val jsCall =
               "deobfuscateSig('${sigInfo.name}', $constArgJs, '${escapeJsString(obfuscatedSig)}', $requestId)"
             Timber.tag(TAG).d("Evaluating JS: ${jsCall.take(100)}...")
@@ -467,9 +442,7 @@ function discoverAndInit() {
           }
         }
       }
-    } catch (e: TimeoutCancellationException) {
-      // A renderer that never answers evaluateJavascript is wedged/dead — safety net for
-      // providers where onRenderProcessGone doesn't fire.
+    } catch (_: TimeoutCancellationException) {
       Timber.tag(TAG)
         .e("Sig deobfuscation timed out after ${EVAL_TIMEOUT_MS}ms — treating renderer as gone")
       failAsRendererGone("Sig deobfuscation timed out after ${EVAL_TIMEOUT_MS}ms")
@@ -516,7 +489,7 @@ function discoverAndInit() {
           }
         }
       }
-    } catch (e: TimeoutCancellationException) {
+    } catch (_: TimeoutCancellationException) {
       Timber.tag(TAG)
         .e("N-transform timed out after ${EVAL_TIMEOUT_MS}ms — treating renderer as gone")
       failAsRendererGone("N-transform timed out after ${EVAL_TIMEOUT_MS}ms")
@@ -548,7 +521,6 @@ function discoverAndInit() {
     }
   }
 
-  /** Timeout path: mark this instance dead, clear pending slots, throw renderer-gone. */
   private fun failAsRendererGone(reason: String): Nothing {
     isDead = true
     sigSlot.takeAny()
@@ -565,146 +537,121 @@ function discoverAndInit() {
   private fun destroyWebView() {
     if (destroyed) return
     destroyed = true
-    // After a render-process crash some WebView methods can throw — never let teardown crash.
     runCatching {
-        webView.clearHistory()
-        webView.clearCache(true)
-        webView.loadUrl("about:blank")
-        webView.onPause()
-        webView.removeAllViews()
-        webView.destroy()
-      }
+      webView.clearHistory()
+      webView.clearCache(true)
+      webView.loadUrl("about:blank")
+      webView.onPause()
+      webView.removeAllViews()
+      webView.destroy()
+    }
       .onFailure { Timber.tag(TAG).w("WebView teardown threw: $it") }
   }
 
-  private fun escapeJsString(s: String): String {
-    return s.replace("\\", "\\\\")
+  private fun escapeJsString(s: String): String =
+    s.replace("\\", "\\\\")
       .replace("'", "\\'")
       .replace("\"", "\\\"")
       .replace("\n", "\\n")
       .replace("\r", "\\r")
       .replace("\t", "\\t")
-  }
 
   companion object {
-    private const val TAG = "Metrolist_CipherWebView"
+    private const val TAG = "Sonance_CipherWebView"
     private const val JS_INTERFACE = "CipherBridge"
-
-    // Loading + parsing ~2.8 MB player.js on a slow device takes seconds; a renderer that
-    // hasn't answered after this long is dead or wedged (observed OOM kills happen ~1.2 s in).
     private const val CREATE_TIMEOUT_MS = 30_000L
-
-    // A live renderer answers sig/n evaluate calls in milliseconds; this only fires when the
-    // renderer died without onRenderProcessGone being delivered (old providers).
     private const val EVAL_TIMEOUT_MS = 15_000L
 
-    /**
-     * Builds the export-injected player.js. This scans and copies a ~2.8 MB string — it MUST run
-     * off the main thread (create() calls it on Dispatchers.IO before any WebView work), or every
-     * WebView (re)build would freeze the UI thread for the duration.
-     */
+    private fun buildSigExportStatement(sigInfo: FunctionNameExtractor.SigFunctionInfo?): String? {
+      if (sigInfo == null) return null
+      sigInfo.jsExpression?.let { rawExpr ->
+        val expr = rawExpr.replace("INPUT", "sig")
+        Timber.tag(TAG).d("Sig: expression-based export: $expr")
+        return "window._cipherSigFunc = function(sig) { try { return $expr; } catch(e) { return null; } };"
+      }
+
+      val sigFuncName = sigInfo.name
+      val sigConstArgs = sigInfo.constantArgs
+      val preprocessFunc = sigInfo.preprocessFunc
+      val preprocessArgs = sigInfo.preprocessArgs
+
+      return when {
+        !sigConstArgs.isNullOrEmpty() &&
+          preprocessFunc != null &&
+          !preprocessArgs.isNullOrEmpty() -> {
+          val mainArgsStr = sigConstArgs.joinToString(", ")
+          val prepArgsStr = preprocessArgs.joinToString(", ")
+          Timber.tag(TAG)
+            .d("Sig wrapper: $sigFuncName($mainArgsStr, $preprocessFunc($prepArgsStr, sig))")
+          "window._cipherSigFunc = function(sig) { return $sigFuncName($mainArgsStr, $preprocessFunc($prepArgsStr, sig)); };"
+        }
+        !sigConstArgs.isNullOrEmpty() -> {
+          val argsStr = sigConstArgs.joinToString(", ")
+          Timber.tag(TAG).d("Sig function needs wrapper with constant args: $argsStr")
+          "window._cipherSigFunc = function(sig) { return $sigFuncName($argsStr, sig); };"
+        }
+        else -> {
+          if (sigInfo.isHardcoded) {
+            Timber.tag(TAG).d("Will export sig function $sigFuncName in hardcoded mode (legacy)")
+          }
+          "window._cipherSigFunc = typeof $sigFuncName !== 'undefined' ? $sigFuncName : null;"
+        }
+      }
+    }
+
+    private fun buildNExportStatement(nFuncInfo: FunctionNameExtractor.NFunctionInfo?): String? {
+      if (nFuncInfo == null) return null
+      nFuncInfo.jsExpression?.let { rawExpr ->
+        val expr = rawExpr.replace("INPUT", "n")
+        Timber.tag(TAG).d("N: expression-based export: ${expr.take(80)}")
+        return "window._nTransformFunc = function(n) { try { return $expr; } catch(e) { return n; } };"
+      }
+
+      val nFuncName = nFuncInfo.name
+      val nConstArgs = nFuncInfo.constantArgs
+      return if (!nConstArgs.isNullOrEmpty()) {
+        val argsStr = nConstArgs.joinToString(", ")
+        Timber.tag(TAG).d("N-function needs wrapper with constant args: $argsStr")
+        "window._nTransformFunc = function(n) { return $nFuncName($argsStr, n); };"
+      } else {
+        val nExpr = nFuncInfo.arrayIndex?.let { "$nFuncName[$it]" } ?: nFuncName
+        "window._nTransformFunc = typeof $nFuncName !== 'undefined' ? $nExpr : null;"
+      }
+    }
+
     private fun buildModifiedPlayerJsImpl(
       playerJs: String,
       sigInfo: FunctionNameExtractor.SigFunctionInfo?,
       nFuncInfo: FunctionNameExtractor.NFunctionInfo?,
     ): String {
-      val sigFuncName = sigInfo?.name
-      val nFuncName = nFuncInfo?.name
-      val nArrayIdx = nFuncInfo?.arrayIndex
       val isHardcoded = sigInfo?.isHardcoded == true || nFuncInfo?.isHardcoded == true
 
       Timber.tag(TAG).d("=== PREPARING PLAYER.JS FOR WEBVIEW ===")
       Timber.tag(TAG).d("Player.js size: ${playerJs.length} chars")
       Timber.tag(TAG).d("Export mode: ${if (isHardcoded) "HARDCODED" else "EXTRACTED"}")
-      Timber.tag(TAG).d("Sig function: $sigFuncName (constantArg=${sigInfo?.constantArg})")
-      Timber.tag(TAG).d("N function: $nFuncName (arrayIdx=$nArrayIdx)")
+      Timber.tag(TAG).d("Sig function: ${sigInfo?.name} (constantArg=${sigInfo?.constantArg})")
+      Timber.tag(TAG).d("N function: ${nFuncInfo?.name} (arrayIdx=${nFuncInfo?.arrayIndex})")
 
-      val exports = buildList {
-        val sigJsExpr = sigInfo?.jsExpression
-        if (sigJsExpr != null) {
-          // Expression-based sig decipher (VM-dispatch players like 9c249f6f).
-          // INPUT is replaced with the sig argument.
-          val expr = sigJsExpr.replace("INPUT", "sig")
-          Timber.tag(TAG).d("Sig: expression-based export: $expr")
-          add(
-            "window._cipherSigFunc = function(sig) { try { return $expr; } catch(e) { return null; } };"
-          )
-        } else if (sigFuncName != null) {
-          val sigConstArgs = sigInfo?.constantArgs
-          val preprocessFunc = sigInfo?.preprocessFunc
-          val preprocessArgs = sigInfo?.preprocessArgs
-
-          if (
-            !sigConstArgs.isNullOrEmpty() &&
-              preprocessFunc != null &&
-              !preprocessArgs.isNullOrEmpty()
-          ) {
-            val mainArgsStr = sigConstArgs.joinToString(", ")
-            val prepArgsStr = preprocessArgs.joinToString(", ")
-            Timber.tag(TAG).d("Sig function needs full wrapper:")
-            Timber.tag(TAG).d("  $sigFuncName($mainArgsStr, $preprocessFunc($prepArgsStr, sig))")
-            add(
-              "window._cipherSigFunc = function(sig) { return $sigFuncName($mainArgsStr, $preprocessFunc($prepArgsStr, sig)); };"
-            )
-          } else if (!sigConstArgs.isNullOrEmpty()) {
-            val argsStr = sigConstArgs.joinToString(", ")
-            Timber.tag(TAG).d("Sig function needs wrapper with constant args: $argsStr")
-            add("window._cipherSigFunc = function(sig) { return $sigFuncName($argsStr, sig); };")
-          } else if (isHardcoded) {
-            Timber.tag(TAG).d("Will export sig function $sigFuncName in hardcoded mode (legacy)")
-            add(
-              "window._cipherSigFunc = typeof $sigFuncName !== 'undefined' ? $sigFuncName : null;"
-            )
-          } else {
-            add(
-              "window._cipherSigFunc = typeof $sigFuncName !== 'undefined' ? $sigFuncName : null;"
-            )
-          }
-        }
-        val nJsExpr = nFuncInfo?.jsExpression
-        if (nJsExpr != null) {
-          // Expression-based n-transform (VM-dispatch players).
-          val expr = nJsExpr.replace("INPUT", "n")
-          Timber.tag(TAG).d("N: expression-based export: ${expr.take(80)}")
-          add(
-            "window._nTransformFunc = function(n) { try { return $expr; } catch(e) { return n; } };"
-          )
-        } else if (nFuncName != null) {
-          val nConstArgs = nFuncInfo?.constantArgs
-          if (!nConstArgs.isNullOrEmpty()) {
-            val argsStr = nConstArgs.joinToString(", ")
-            Timber.tag(TAG).d("N-function needs wrapper with constant args: $argsStr")
-            add("window._nTransformFunc = function(n) { return $nFuncName($argsStr, n); };")
-          } else {
-            val nExpr =
-              if (nArrayIdx != null) {
-                "$nFuncName[$nArrayIdx]"
-              } else {
-                nFuncName
-              }
-            add("window._nTransformFunc = typeof $nFuncName !== 'undefined' ? $nExpr : null;")
-          }
-        }
-      }
-
+      val exports =
+        listOfNotNull(buildSigExportStatement(sigInfo), buildNExportStatement(nFuncInfo))
       Timber.tag(TAG).d("Export statements: ${exports.size}")
       exports.forEachIndexed { idx, stmt ->
         Timber.tag(TAG).v("  Export[$idx]: ${stmt.take(80)}...")
       }
 
-      return if (exports.isNotEmpty()) {
-        val exportCode = "; " + exports.joinToString(" ")
-        val modified = playerJs.replace("})(_yt_player);", "$exportCode })(_yt_player);")
-        if (modified == playerJs) {
-          Timber.tag(TAG).w("Export injection point '})(_yt_player);' not found, appending exports")
-          playerJs + "\n" + exportCode
-        } else {
-          Timber.tag(TAG).d("Exports injected into IIFE closure")
-          modified
-        }
-      } else {
+      if (exports.isEmpty()) {
         Timber.tag(TAG).w("No exports to inject")
-        playerJs
+        return playerJs
+      }
+
+      val exportCode = "; " + exports.joinToString(" ")
+      val modified = playerJs.replace("})(_yt_player);", "$exportCode })(_yt_player);")
+      return if (modified == playerJs) {
+        Timber.tag(TAG).w("Export injection point '})(_yt_player);' not found, appending exports")
+        "$playerJs\n$exportCode"
+      } else {
+        Timber.tag(TAG).d("Exports injected into IIFE closure")
+        modified
       }
     }
 
@@ -719,13 +666,10 @@ function discoverAndInit() {
       Timber.tag(TAG).d("sigInfo: $sigInfo")
       Timber.tag(TAG).d("nFuncInfo: $nFuncInfo")
 
-      // Heavy prep (multi-MB string transform + disk write) runs on IO; only WebView
-      // construction and the load call happen on the main thread below.
       val cacheDir =
         withContext(Dispatchers.IO) {
           val modifiedJs = buildModifiedPlayerJsImpl(playerJs, sigInfo, nFuncInfo)
-          val dir = File(context.cacheDir, "cipher")
-          dir.mkdirs()
+          val dir = File(context.cacheDir, "cipher").apply { mkdirs() }
           val playerJsFile = File(dir, "player.js")
           playerJsFile.writeText(modifiedJs)
           Timber.tag(TAG)
@@ -746,7 +690,7 @@ function discoverAndInit() {
             }
           }
         }
-      } catch (e: TimeoutCancellationException) {
+      } catch (_: TimeoutCancellationException) {
         Timber.tag(TAG)
           .e(
             "CipherWebView init timed out after ${CREATE_TIMEOUT_MS}ms — treating renderer as gone"
@@ -756,10 +700,6 @@ function discoverAndInit() {
           "CipherWebView init timed out after ${CREATE_TIMEOUT_MS}ms"
         )
       } catch (e: Exception) {
-        // Covers both caller cancellation (CancellationException is rethrown, never
-        // swallowed) and init failure via an error resume (e.g. onPlayerJsError ->
-        // CipherException): destroy the half-initialized WebView either way, or every
-        // failed create() leaks a live renderer that the retry path then multiplies.
         destroyQuietly(created)
         throw e
       }
@@ -769,7 +709,7 @@ function discoverAndInit() {
       if (wv == null) return
       withContext(NonCancellable + Dispatchers.Main) {
         wv.isDead = true
-        wv.takeInitContinuation() // never resume a cancelled continuation later
+        wv.takeInitContinuation()
         wv.destroyWebView()
       }
     }

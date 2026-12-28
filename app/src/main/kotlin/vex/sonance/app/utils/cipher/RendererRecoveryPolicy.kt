@@ -1,4 +1,4 @@
-package echo.music.iad1tya.utils.cipher
+package vex.sonance.app.utils.cipher
 
 /**
  * Pure (no Android deps) policy for recovering from WebView renderer deaths.
