@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.menu
+package vex.sonance.app.ui.menu
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import echo.music.iad1tya.R
+import vex.sonance.app.R
 
 @Composable
 fun LoadingScreen(
@@ -20,7 +20,7 @@ fun LoadingScreen(
     Dialog(onDismissRequest = {}) {
       Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Center,
       ) {
         Text(
           text = stringResource(R.string.progress_percent, value.toString()),
