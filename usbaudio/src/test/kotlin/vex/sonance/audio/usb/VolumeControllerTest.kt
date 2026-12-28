@@ -1,9 +1,9 @@
-package echo.music.usbaudio
+package vex.sonance.audio.usb
 
-import echo.music.usbaudio.model.VolumeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import vex.sonance.audio.usb.model.VolumeMode
 
 class VolumeControllerTest {
   @Test

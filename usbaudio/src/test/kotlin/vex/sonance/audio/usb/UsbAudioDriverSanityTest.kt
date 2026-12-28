@@ -1,4 +1,4 @@
-package echo.music.usbaudio
+package vex.sonance.audio.usb
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
