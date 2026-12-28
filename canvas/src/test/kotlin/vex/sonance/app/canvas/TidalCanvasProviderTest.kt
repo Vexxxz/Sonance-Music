@@ -1,4 +1,4 @@
-package echo.music.iad1tya.canvas
+package vex.sonance.app.canvas
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -16,9 +16,8 @@ class TidalCanvasProviderTest {
   }
 
   @Test
-  fun testCacheBehavior() =
-    runBlocking {
-      // This test would require mocking the HttpClient which is set by lazy
-      // In a real project, we'd use a test HttpClient engine
-    }
+  fun testCacheBehavior() = runBlocking {
+    // This test would require mocking the HttpClient which is set by lazy
+    // In a real project, we'd use a test HttpClient engine
+  }
 }

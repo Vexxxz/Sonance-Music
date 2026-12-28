@@ -1,4 +1,4 @@
-package echo.music.iad1tya.canvas
+package vex.sonance.app.canvas
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -17,4 +17,13 @@ data class CanvasArtwork(
 ) {
   val preferredAnimationUrl: String?
     get() = animated ?: videoUrl
+
+  val isYouTubeSnippet: Boolean
+    get() =
+      clipStartMs != null ||
+        clipEndMs != null ||
+        (videoUrl?.contains("googlevideo.com", ignoreCase = true) == true) ||
+        (videoUrl?.contains("youtube.com", ignoreCase = true) == true) ||
+        (animated?.contains("googlevideo.com", ignoreCase = true) == true) ||
+        (animated?.contains("youtube.com", ignoreCase = true) == true)
 }
