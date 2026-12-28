@@ -1,4 +1,4 @@
-package echo.music.iad1tya.constants
+package vex.sonance.app.constants
 
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
@@ -43,6 +43,22 @@ enum class HapticIntensity(val label: String, val scaleFactor: Float) {
 val DynamicThemeKey = booleanPreferencesKey("dynamicTheme")
 val SelectedThemeColorKey = intPreferencesKey("selectedThemeColor")
 val SonanceThemeKey = stringPreferencesKey("sonance_theme_preset")
+val SonanceCardStyleKey = stringPreferencesKey("sonance_card_style")
+
+enum class SonanceCardStyle(val displayName: String, val description: String) {
+  OUTLINED("Outlined", "Garis tepi rapi dan tegas"),
+  LIQUID_GLASS("Liquid Glass", "Efek kaca cair yang membiaskan latar"),
+  FLAT("Polos", "Simpel dan bersih tanpa bingkai");
+
+  companion object {
+    fun fromName(name: String?): SonanceCardStyle =
+      when {
+        name.equals("FROSTED_GLASS", ignoreCase = true) -> LIQUID_GLASS
+        else -> entries.find { it.name.equals(name, ignoreCase = true) } ?: OUTLINED
+      }
+  }
+}
+
 val DarkModeKey = stringPreferencesKey("darkMode")
 val PureBlackKey = booleanPreferencesKey("pureBlack")
 val PureBlackMiniPlayerKey = booleanPreferencesKey("pureBlackMiniPlayer")
@@ -50,7 +66,7 @@ val IsMonochromeThemeKey = booleanPreferencesKey("is_monochrome_theme")
 val MiniPlayerOutlineKey = booleanPreferencesKey("miniPlayerOutline")
 val DensityScaleKey = floatPreferencesKey("density_scale_factor")
 val CustomDensityScaleKey = floatPreferencesKey("custom_density_scale_value")
-val EchoWrappedBannerDismissedKey = booleanPreferencesKey("echo_wrapped_banner_dismissed_2026")
+val SonanceWrappedBannerDismissedKey = booleanPreferencesKey("sonance_wrapped_banner_dismissed_2026")
 
 enum class DensityScale(val value: Float, val label: String) {
   NATIVE(1.0f, "Native (100%)"),
@@ -91,14 +107,13 @@ val DeveloperModeKey = booleanPreferencesKey("developerMode")
 enum class SliderStyle {
   DEFAULT,
   WAVY,
-  SLIM
+  SLIM,
 }
 
 const val SYSTEM_DEFAULT = "SYSTEM_DEFAULT"
 val AppLanguageKey = stringPreferencesKey("appLanguage")
 val ContentLanguageKey = stringPreferencesKey("contentLanguage")
 val ContentCountryKey = stringPreferencesKey("contentCountry")
-val SuggestionRegionKey = stringPreferencesKey("suggestionRegion")
 val EnableKugouKey = booleanPreferencesKey("enableKugou")
 val FetchFasterLyricsKey = booleanPreferencesKey("fetchFasterLyrics")
 
@@ -136,22 +151,24 @@ enum class AudioQuality(
   val detail: String,
   val hourly: String,
 ) {
-  AUTO(Int.MAX_VALUE, "Auto", "Adaptive based on connection", "Variable"),
-  LOW(64, "Low", "~64 kbps · data saver", "29 MB/hr"),
-  MEDIUM(160, "Medium", "Standard · ~160 kbps Opus", "77 MB/hr"),
-  HIGH(320, "High", "Addon high bitrate, YouTube fallback", "144 MB/hr"),
-  LOSSLESS(Int.MAX_VALUE, "Lossless", "Addons bit-exact FLAC/ALAC, YouTube fallback", "300+ MB/hr"),
-  OPUS(160, "Opus", "Standard ~160 kbps Opus", "77 MB/hr");
+  AUTO(Int.MAX_VALUE, "Auto", "Adaptif sesuai koneksi", "Variabel"),
+  LOW(64, "Low (64 kbps)", "~64 kbps · Hemat data", "29 MB/hr"),
+  MEDIUM(160, "Standard (~130 kbps)", "~130 kbps Opus (YouTube Music)", "60 MB/hr"),
+  HIGH(320, "High (256 kbps)", "256 kbps (Perlu Ekstensi)", "115 MB/hr"),
+  LOSSLESS(Int.MAX_VALUE, "Lossless", "FLAC / ALAC Bit-Exact (Perlu Ekstensi)", "300+ MB/hr"),
+  OPUS(160, "Opus (~130 kbps)", "~130 kbps Opus standar", "60 MB/hr");
 
   fun permitsLossless(): Boolean = this == LOSSLESS || this == AUTO
+
   fun permitsHigh(): Boolean = this == LOSSLESS || this == AUTO || this == HIGH
+
   fun permitsAddons(): Boolean = this == LOSSLESS || this == AUTO || this == HIGH
 }
 
 val DownloadQualityKey = stringPreferencesKey("downloadQuality")
 
 enum class DownloadQuality {
-  YOUTUBE,
+  YOUTUBE
 }
 
 val DownloadOnWifiOnlyKey = booleanPreferencesKey("downloadOnWifiOnly")
@@ -207,6 +224,9 @@ val ExportedSongIdsKey = stringPreferencesKey("exportedSongIds")
 // Comma-separated "songId:percent" pairs, e.g. "abc:42,def:87"
 val ExportProgressKey = stringPreferencesKey("exportProgress")
 val EnableExportAsMp3Key = booleanPreferencesKey("enableExportAsMp3")
+val AutoBackupEnabledKey = booleanPreferencesKey("auto_backup_enabled")
+val AutoBackupDirectoryUriKey = stringPreferencesKey("auto_backup_directory_uri")
+val AutoBackupLastTimestampKey = longPreferencesKey("auto_backup_last_timestamp")
 
 val PauseListenHistoryKey = booleanPreferencesKey("pauseListenHistory")
 /** Whether podcast shows leave out the episodes already played (phone and Android Auto). */
@@ -335,19 +355,11 @@ val EnablePlayerSwipeKey = booleanPreferencesKey("enable_player_swipe")
 val ShowSpeedDialKey = booleanPreferencesKey("showSpeedDial")
 val ShowCommentButtonKey = booleanPreferencesKey("show_comment_button")
 
-val MusicFlowEnabledKey = booleanPreferencesKey("music_flow_enabled")
-val MusicFlowAutoplayKey = booleanPreferencesKey("music_flow_autoplay")
-val MusicFlowAutoNextKey = booleanPreferencesKey("music_flow_auto_next")
-val MusicFlowAnimatedBackgroundKey = booleanPreferencesKey("music_flow_animated_background")
-val MusicFlowLyricsKey = booleanPreferencesKey("music_flow_lyrics")
-val MusicFlowCellularPrefetchKey = booleanPreferencesKey("music_flow_cellular_prefetch")
-val MusicFlowHideRecentKey = booleanPreferencesKey("music_flow_hide_recent")
 val PreferExtensionAudioKey = booleanPreferencesKey("prefer_extension_audio")
 
 enum class LibraryViewType {
   LIST,
-  GRID,
-  ;
+  GRID;
 
   fun toggle() =
     when (this) {
@@ -361,18 +373,18 @@ enum class SongFilter {
   LIKED,
   DOWNLOADED,
   UPLOADED,
-  EXPORTED
+  EXPORTED,
 }
 
 enum class ArtistFilter {
   LIBRARY,
-  LIKED
+  LIKED,
 }
 
 enum class AlbumFilter {
   LIBRARY,
   LIKED,
-  UPLOADED
+  UPLOADED,
 }
 
 enum class SongSortType {
@@ -443,8 +455,7 @@ enum class MyTopFilter {
   DAY,
   WEEK,
   MONTH,
-  YEAR,
-  ;
+  YEAR;
 
   fun toTimeMillis(): Long =
     when (this) {
@@ -468,13 +479,14 @@ enum class PreferredLyricsProvider {
   SIMPMUSIC,
   YOULYPLUS,
   PAXSENIX,
-  UNISON
+  UNISON,
 }
 
 enum class PlayerButtonsStyle {
   DEFAULT,
   PRIMARY,
-  TERTIARY
+  TERTIARY,
+  MINIMAL,
 }
 
 enum class PlayerBackgroundStyle {
@@ -558,12 +570,17 @@ val SearchSourceKey = stringPreferencesKey("searchSource")
 val SwipeThumbnailKey = booleanPreferencesKey("swipeThumbnail")
 val RotatingThumbnailKey = booleanPreferencesKey("rotatingThumbnail")
 val CanvasThumbnailAnimationKey = booleanPreferencesKey("canvasThumbnailAnimation")
+val CanvasSourcePriorityKey = stringPreferencesKey("canvasSourcePriority")
 val SwipeSensitivityKey = floatPreferencesKey("swipeSensitivity")
+
+enum class CanvasSourcePriority {
+  APPLE_MUSIC,
+  SPOTIFY,
+}
 
 enum class SearchSource {
   LOCAL,
-  ONLINE,
-  ;
+  ONLINE;
 
   fun toggle() =
     when (this) {
@@ -575,6 +592,7 @@ enum class SearchSource {
 val VisitorDataKey = stringPreferencesKey("visitorData")
 val DataSyncIdKey = stringPreferencesKey("dataSyncId")
 val InnerTubeCookieKey = stringPreferencesKey("innerTubeCookie")
+val InnerTubeAuthUserKey = stringPreferencesKey("innerTubeAuthUser")
 val AccountNameKey = stringPreferencesKey("accountName")
 val AccountEmailKey = stringPreferencesKey("accountEmail")
 val AccountChannelHandleKey = stringPreferencesKey("accountChannelHandle")
@@ -775,50 +793,6 @@ val CountryCodeToName =
     "ZW" to "Zimbabwe",
   )
 
-val SuggestionRegionSlugToName =
-  mapOf(
-    "system" to "System Default",
-    "us" to "Global (USA)",
-    "in" to "India",
-    "gb" to "United Kingdom",
-    "ca" to "Canada",
-    "au" to "Australia",
-    "jp" to "Japan",
-    "kr" to "South Korea",
-    "de" to "Germany",
-    "fr" to "France",
-    "br" to "Brazil",
-    "mx" to "Mexico",
-    "ru" to "Russia",
-    "it" to "Italy",
-    "es" to "Spain",
-    "nl" to "Netherlands",
-    "se" to "Sweden",
-    "no" to "Norway",
-    "dk" to "Denmark",
-    "fi" to "Finland",
-    "pl" to "Poland",
-    "tr" to "Turkey",
-    "za" to "South Africa",
-    "ng" to "Nigeria",
-    "id" to "Indonesia",
-    "my" to "Malaysia",
-    "ph" to "Philippines",
-    "th" to "Thailand",
-    "vn" to "Vietnam",
-    "tw" to "Taiwan",
-    "hk" to "Hong Kong",
-    "sg" to "Singapore",
-    "ar" to "Argentina",
-    "co" to "Colombia",
-    "cl" to "Chile",
-    "pe" to "Peru",
-    "eg" to "Egypt",
-    "sa" to "Saudi Arabia",
-    "ae" to "United Arab Emirates",
-    "il" to "Israel"
-  )
-
 val SpatialAudioEnabledKey = booleanPreferencesKey("spatial_audio_enabled")
 val SpatialAudioStrengthKey = floatPreferencesKey("spatial_audio_strength")
 val CrossfeedEnabledKey = booleanPreferencesKey("crossfeed_enabled")
@@ -849,6 +823,8 @@ val LiquidGlassDepthEffectKey = booleanPreferencesKey("liquidGlassDepthEffect")
 val LiquidGlassPlayerEnabledKey = booleanPreferencesKey("liquidGlassPlayerEnabled")
 val LiquidGlassMiniPlayerEnabledKey = booleanPreferencesKey("liquidGlassMiniPlayerEnabled")
 val LiquidGlassNavBarEnabledKey = booleanPreferencesKey("liquidGlassNavBarEnabled")
+val LiquidGlassCardsEnabledKey = booleanPreferencesKey("liquidGlassCardsEnabled")
+val LiquidGlassControlsEnabledKey = booleanPreferencesKey("liquidGlassControlsEnabled")
 
 val UseFloatingNavBarKey = booleanPreferencesKey("useFloatingNavBar")
 val SavedAccountsKey = stringPreferencesKey("savedAccounts")
@@ -861,7 +837,6 @@ val AmbientShowArtistKey = booleanPreferencesKey("ambient_show_artist")
 val AmbientShowLyricsKey = booleanPreferencesKey("ambient_show_lyrics")
 val AmbientShowArtKey = booleanPreferencesKey("ambient_show_art")
 val AmbientFullScreenArtKey = booleanPreferencesKey("ambient_full_screen_art")
-
 
 val AmbientSpacingKey = floatPreferencesKey("ambient_spacing")
 
@@ -879,16 +854,109 @@ enum class AppFont(val value: String) {
 }
 
 val SelectedFontKey = stringPreferencesKey("selected_app_font")
-val CustomFontPathKey = androidx.datastore.preferences.core.stringPreferencesKey("custom_font_path")
-val BlockedArtistsKey =
-  androidx.datastore.preferences.core.stringSetPreferencesKey("blockedArtists")
+val CustomFontPathKey = stringPreferencesKey("custom_font_path")
+val BlockedArtistsKey = stringSetPreferencesKey("blockedArtists")
 
 val EnableBitPerfectUsbDacKey = booleanPreferencesKey("enable_bit_perfect_usb_dac")
 val UsbDacVolumeModeKey = stringPreferencesKey("usb_dac_volume_mode")
 
 enum class RecommendationSource {
-    YOUTUBE,
-    SPOTIFY
+  YOUTUBE,
+  SPOTIFY,
 }
 
 val RecommendationSourceKey = stringPreferencesKey("recommendation_source")
+
+// Dynamic Island System Overlay
+enum class DynamicIslandVisualizerStyle {
+  BARS,
+  LIQUID_WAVE,
+  DROPLETS,
+  RIPPLE;
+
+  companion object {
+    fun fromString(value: String?): DynamicIslandVisualizerStyle =
+      entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: BARS
+  }
+}
+
+val DynamicIslandEnabledKey = booleanPreferencesKey("dynamic_island_enabled")
+val DynamicIslandLiquidGlassKey = booleanPreferencesKey("dynamic_island_liquid_glass")
+val DynamicIslandOnlyOutsideAppKey = booleanPreferencesKey("dynamic_island_only_outside_app")
+val DynamicIslandOffsetXKey = intPreferencesKey("dynamic_island_offset_x")
+val DynamicIslandOffsetYKey = intPreferencesKey("dynamic_island_offset_y")
+val DynamicIslandScaleKey = floatPreferencesKey("dynamic_island_scale")
+val DynamicIslandVisualizerStyleKey = stringPreferencesKey("dynamic_island_visualizer_style")
+val GreetingNameKey = stringPreferencesKey("greeting_name")
+
+enum class MiniPlayerStyle {
+  NORMAL,
+  CAPSULE,
+}
+
+val MiniPlayerStyleKey = stringPreferencesKey("miniPlayerStyle")
+
+// Desk Buddy (Pixel Cat)
+val DeskBuddyVisibleKey = booleanPreferencesKey("desk_buddy_visible")
+val DeskBuddyCatNameKey = stringPreferencesKey("desk_buddy_cat_name")
+val DeskBuddyFurKey = stringPreferencesKey("desk_buddy_fur")
+val DeskBuddyModelStyleKey = stringPreferencesKey("desk_buddy_model_style")
+val DeskBuddyRoamModeKey = stringPreferencesKey("desk_buddy_roam_mode")
+val DeskBuddySizeKey = stringPreferencesKey("desk_buddy_size")
+val DeskBuddyHouseCornerKey = stringPreferencesKey("desk_buddy_house_corner")
+val DeskBuddyHouseStyleKey = stringPreferencesKey("desk_buddy_house_style")
+val DeskBuddyParkedKey = booleanPreferencesKey("desk_buddy_parked")
+val DeskBuddyEquippedAccessoryKey = stringPreferencesKey("desk_buddy_equipped_accessory")
+val DeskBuddyHeadAccessoryKey = stringPreferencesKey("desk_buddy_head_accessory")
+val DeskBuddyEyeAccessoryKey = stringPreferencesKey("desk_buddy_eye_accessory")
+val DeskBuddyNeckAccessoryKey = stringPreferencesKey("desk_buddy_neck_accessory")
+val DeskBuddySideAccessoryKey = stringPreferencesKey("desk_buddy_side_accessory")
+val DeskBuddyBrowseXKey = floatPreferencesKey("desk_buddy_browse_x")
+val DeskBuddyBrowseYKey = floatPreferencesKey("desk_buddy_browse_y")
+val DeskBuddyPlayerXKey = floatPreferencesKey("desk_buddy_player_x")
+val DeskBuddyPlayerYKey = floatPreferencesKey("desk_buddy_player_y")
+val DeskBuddyMiniPlayerXKey = floatPreferencesKey("desk_buddy_mini_player_x")
+val DeskBuddyXpKey = intPreferencesKey("desk_buddy_xp")
+val DeskBuddyListenMinutesKey = intPreferencesKey("desk_buddy_listen_minutes")
+val DeskBuddyLikesCountKey = intPreferencesKey("desk_buddy_likes_count")
+val DeskBuddyStreakDaysKey = intPreferencesKey("desk_buddy_streak_days")
+val DeskBuddyLastActiveDayKey = longPreferencesKey("desk_buddy_last_active_day")
+val DeskBuddyLastPetAtKey = longPreferencesKey("desk_buddy_last_pet_at")
+val DeskBuddyLastLikeAtKey = longPreferencesKey("desk_buddy_last_like_at")
+val DeskBuddyXpDayEpochKey = longPreferencesKey("desk_buddy_xp_day_epoch")
+val DeskBuddyDailyListenXpKey = intPreferencesKey("desk_buddy_daily_listen_xp")
+val DeskBuddyDailyLikeXpKey = intPreferencesKey("desk_buddy_daily_like_xp")
+val DeskBuddyDailyPetXpKey = intPreferencesKey("desk_buddy_daily_pet_xp")
+val DeskBuddyHouseHealthKey = stringPreferencesKey("desk_buddy_house_health")
+val DeskBuddyHighestEarnedHouseKey = intPreferencesKey("desk_buddy_highest_earned_house")
+val DeskBuddyActiveHouseCapKey = intPreferencesKey("desk_buddy_active_house_cap")
+val DeskBuddyPreRuinStreakKey = intPreferencesKey("desk_buddy_pre_ruin_streak")
+val DeskBuddyPreRuinStyleKey = intPreferencesKey("desk_buddy_pre_ruin_style")
+val DeskBuddyRuinedSinceDayKey = longPreferencesKey("desk_buddy_ruined_since_day")
+val DeskBuddyRenovationMinKey = intPreferencesKey("desk_buddy_renovation_min")
+val DeskBuddyRenovationDaysKey = intPreferencesKey("desk_buddy_renovation_days")
+val DeskBuddyLastRenovationDayKey = longPreferencesKey("desk_buddy_last_renovation_day")
+val DeskBuddyRenovationTodayMinKey = intPreferencesKey("desk_buddy_renovation_today_min")
+val DeskBuddyRebuildStreakKey = intPreferencesKey("desk_buddy_rebuild_streak")
+val DeskBuddyRebuildMinKey = intPreferencesKey("desk_buddy_rebuild_min")
+val DeskBuddyLastRebuildDayKey = longPreferencesKey("desk_buddy_last_rebuild_day")
+val DeskBuddyRebuildTodayMinKey = intPreferencesKey("desk_buddy_rebuild_today_min")
+val DeskBuddyRestoreRemainingKey = intPreferencesKey("desk_buddy_restore_remaining")
+val DeskBuddyRestoreEarnedKey = intPreferencesKey("desk_buddy_restore_earned")
+val DeskBuddyRestoreMinPoolKey = intPreferencesKey("desk_buddy_restore_min_pool")
+val DeskBuddyMonthlyConsecDaysKey = intPreferencesKey("desk_buddy_monthly_consec_days")
+val DeskBuddyLastMonthlyDayKey = longPreferencesKey("desk_buddy_last_monthly_day")
+val DeskBuddyRestoreMonthKey = intPreferencesKey("desk_buddy_restore_month_key")
+val DeskBuddyPendingPlaySecondsKey = intPreferencesKey("desk_buddy_pending_play_seconds")
+
+// Lyric Video Studio Preferences
+val LyricVideoCardStyleKey = stringPreferencesKey("lyric_video_card_style")
+val LyricVideoAspectRatioKey = stringPreferencesKey("lyric_video_aspect_ratio")
+val LyricVideoExportPresetKey = stringPreferencesKey("lyric_video_export_preset")
+val LyricVideoBackgroundStyleKey = stringPreferencesKey("lyric_video_background_style")
+val LyricVideoFontKey = stringPreferencesKey("lyric_video_font")
+val LyricVideoFontWeightKey = stringPreferencesKey("lyric_video_font_weight")
+val LyricVideoTextAlignKey = stringPreferencesKey("lyric_video_text_align")
+val LyricVideoTextScaleKey = stringPreferencesKey("lyric_video_text_scale")
+val LyricVideoScrubberStyleKey = stringPreferencesKey("lyric_video_scrubber_style")
+val LyricVideoShowWatermarkKey = booleanPreferencesKey("lyric_video_show_watermark")
