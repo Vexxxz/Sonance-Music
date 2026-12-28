@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ai.weather
+package vex.sonance.app.ai.weather
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -50,7 +50,7 @@ object WeatherRepository {
               humidity = humidity,
               windSpeed = windSpeed,
               isDay = isDay,
-              weatherEmoji = emoji
+              weatherEmoji = emoji,
             )
 
           Result.success(weatherInfo)

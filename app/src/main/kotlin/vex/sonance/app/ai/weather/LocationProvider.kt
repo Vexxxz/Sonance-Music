@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ai.weather
+package vex.sonance.app.ai.weather
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -24,7 +24,7 @@ object LocationProvider {
           listOf(
             LocationManager.GPS_PROVIDER,
             LocationManager.NETWORK_PROVIDER,
-            LocationManager.PASSIVE_PROVIDER
+            LocationManager.PASSIVE_PROVIDER,
           )
 
         var bestLocation: Location? = null

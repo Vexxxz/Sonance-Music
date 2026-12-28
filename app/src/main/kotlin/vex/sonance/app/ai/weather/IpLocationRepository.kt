@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ai.weather
+package vex.sonance.app.ai.weather
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -11,7 +11,7 @@ data class IpLocation(
   val latitude: Double,
   val longitude: Double,
   val city: String? = null,
-  val country: String? = null
+  val country: String? = null,
 )
 
 object IpLocationRepository {
