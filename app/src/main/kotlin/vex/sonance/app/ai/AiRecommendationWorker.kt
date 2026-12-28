@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ai
+package vex.sonance.app.ai
 
 import android.content.Context
 import androidx.work.CoroutineWorker
