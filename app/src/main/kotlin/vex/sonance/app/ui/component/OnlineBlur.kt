@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import echo.music.iad1tya.ui.utils.fadingEdge
+import vex.sonance.app.ui.utils.fadingEdge
 
 @Composable
 fun OnlineBlur(
@@ -25,7 +25,7 @@ fun OnlineBlur(
         model = thumbnailUrl,
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = Modifier.fillMaxSize().blur(50.dp).fadingEdge(bottom = 200.dp)
+        modifier = Modifier.fillMaxSize().blur(50.dp).fadingEdge(bottom = 200.dp),
       )
     }
 
