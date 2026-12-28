@@ -1,4 +1,4 @@
-package com.music.echo.unison.models
+package vex.sonance.unison.models
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

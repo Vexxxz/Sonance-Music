@@ -1,13 +1,11 @@
-package com.music.echo.unison
+package vex.sonance.unison
 
-import com.music.echo.unison.models.UnisonEntry
-import com.music.echo.unison.models.UnisonResponse
-import com.music.echo.unison.models.UnisonSearchResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
@@ -16,7 +14,12 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.Json
+import vex.sonance.metadata.cleaner.MetadataCleaner
+import vex.sonance.unison.models.UnisonEntry
+import vex.sonance.unison.models.UnisonResponse
+import vex.sonance.unison.models.UnisonSearchResponse
 
+/** Client for fetching and searching lyrics from the Unison API. */
 object Unison {
   private const val API_BASE_URL = "https://unison.boidu.dev/"
   private const val MAX_SEARCH_RESULTS = 5
@@ -34,9 +37,9 @@ object Unison {
       install(ContentNegotiation) { json(jsonFormat) }
 
       install(HttpTimeout) {
-        requestTimeoutMillis = 20000
-        connectTimeoutMillis = 15000
-        socketTimeoutMillis = 20000
+        requestTimeoutMillis = 20_000
+        connectTimeoutMillis = 15_000
+        socketTimeoutMillis = 20_000
       }
 
       defaultRequest { url(API_BASE_URL) }
@@ -56,31 +59,33 @@ object Unison {
   ): UnisonEntry? {
     if (!videoId.isNullOrBlank()) {
       logger?.invoke("Fetching Unison lyrics by videoId: $videoId")
-      val byId = fetchByVideoId(videoId)
-      if (byId != null) return byId
+      fetchByVideoId(videoId)?.let {
+        return it
+      }
       logger?.invoke("No match by videoId, falling back to metadata search")
     }
 
-    val (cleanTitle, cleanArtist) = com.music.echo.metadata.cleaner.MetadataCleaner.clean(title, artist).toSearchQuery()
+    val (cleanTitle, cleanArtist) = MetadataCleaner.clean(title, artist).toSearchQuery()
     if (cleanTitle.isBlank() || cleanArtist.isBlank()) return null
 
-    return fetchByMetadata(cleanTitle, cleanArtist, album?.trim(), durationSeconds)
+    fetchByMetadata(cleanTitle, cleanArtist, album?.trim(), durationSeconds)?.let {
+      return it
+    }
+    if (!album.isNullOrBlank()) {
+      fetchByMetadata(cleanTitle, cleanArtist, null, durationSeconds)?.let {
+        return it
+      }
+    }
+    val searched = searchEntries(cleanTitle, cleanArtist, null, durationSeconds)
+    return searched.firstOrNull {
+      it.syncType.contains("word", ignoreCase = true) ||
+        it.syncType.contains("syllable", ignoreCase = true) ||
+        it.format.equals("ttml", ignoreCase = true)
+    } ?: searched.firstOrNull()
   }
 
-  private suspend fun fetchByVideoId(videoId: String): UnisonEntry? {
-    return try {
-      val response = client.get("lyrics") { parameter("v", videoId) }
-      logger?.invoke("Unison videoId response status: ${response.status}")
-      if (!response.status.isSuccess()) return null
-      val body = response.bodyAsText()
-      logger?.invoke("Unison videoId raw response: $body")
-      val parsed = runCatching { jsonFormat.decodeFromString<UnisonResponse>(body) }.getOrNull()
-      parsed?.takeIf { it.success }?.data?.takeIf { it.lyrics.isNotBlank() }
-    } catch (e: Exception) {
-      logger?.invoke("Unison videoId fetch error: ${e.message}")
-      null
-    }
-  }
+  private suspend fun fetchByVideoId(videoId: String): UnisonEntry? =
+    fetchSingleEntry("videoId") { parameter("v", videoId) }
 
   private suspend fun fetchByMetadata(
     title: String,
@@ -91,25 +96,31 @@ object Unison {
     logger?.invoke(
       "Fetching Unison lyrics by metadata: title=$title, artist=$artist, album=$album, duration=$durationSeconds"
     )
-    return try {
-      val response =
-        client.get("lyrics") {
-          parameter("song", title)
-          parameter("artist", artist)
-          if (!album.isNullOrBlank()) parameter("album", album)
-          if (durationSeconds > 0) parameter("duration", durationSeconds)
-        }
-      logger?.invoke("Unison metadata response status: ${response.status}")
+    return fetchSingleEntry("metadata") {
+      parameter("song", title)
+      parameter("artist", artist)
+      if (!album.isNullOrBlank()) parameter("album", album)
+      if (durationSeconds > 0) parameter("duration", durationSeconds)
+    }
+  }
+
+  private suspend fun fetchSingleEntry(
+    label: String,
+    configureParams: HttpRequestBuilder.() -> Unit,
+  ): UnisonEntry? =
+    try {
+      val response = client.get("lyrics", configureParams)
+      logger?.invoke("Unison $label response status: ${response.status}")
       if (!response.status.isSuccess()) return null
+
       val body = response.bodyAsText()
-      logger?.invoke("Unison metadata raw response: $body")
+      logger?.invoke("Unison $label raw response: $body")
       val parsed = runCatching { jsonFormat.decodeFromString<UnisonResponse>(body) }.getOrNull()
       parsed?.takeIf { it.success }?.data?.takeIf { it.lyrics.isNotBlank() }
     } catch (e: Exception) {
-      logger?.invoke("Unison metadata fetch error: ${e.message}")
+      logger?.invoke("Unison $label fetch error: ${e.message}")
       null
     }
-  }
 
   private suspend fun searchEntries(
     title: String,
@@ -117,7 +128,7 @@ object Unison {
     album: String?,
     durationSeconds: Int,
   ): List<UnisonEntry> {
-    val (cleanTitle, cleanArtist) = com.music.echo.metadata.cleaner.MetadataCleaner.clean(title, artist).toSearchQuery()
+    val (cleanTitle, cleanArtist) = MetadataCleaner.clean(title, artist).toSearchQuery()
     if (cleanTitle.isBlank() || cleanArtist.isBlank()) return emptyList()
 
     logger?.invoke("Searching Unison lyrics: title=$cleanTitle, artist=$cleanArtist")
@@ -131,10 +142,13 @@ object Unison {
         }
       logger?.invoke("Unison search response status: ${response.status}")
       if (!response.status.isSuccess()) return emptyList()
+
       val body = response.bodyAsText()
       logger?.invoke("Unison search raw response: ${body.take(200)}")
-      val parsed =
-        runCatching { jsonFormat.decodeFromString<UnisonSearchResponse>(body) }.getOrNull()
+      val parsed = runCatching {
+        jsonFormat.decodeFromString<UnisonSearchResponse>(body)
+      }
+        .getOrNull()
       parsed?.takeIf { it.success }?.data?.filter { it.lyrics.isNotBlank() } ?: emptyList()
     } catch (e: Exception) {
       logger?.invoke("Unison search fetch error: ${e.message}")
@@ -167,24 +181,22 @@ object Unison {
     durationSeconds: Int = -1,
     callback: (String) -> Unit,
   ) {
-    val results = searchEntries(title, artist, album, durationSeconds)
-    var count = 0
-    for (entry in results) {
-      currentCoroutineContext().ensureActive()
-      if (count >= MAX_SEARCH_RESULTS) break
-      logger?.invoke(
-        "Unison search result ${count + 1}: format=${entry.format}, syncType=${entry.syncType}"
-      )
-      callback(entry.lyrics)
-      count++
-    }
-    if (count == 0) {
-      currentCoroutineContext().ensureActive()
-      val single = fetchEntry(videoId, title, artist, album, durationSeconds)
-      if (single != null) {
-        logger?.invoke("Unison getAllLyrics fallback to single fetch: format=${single.format}")
-        callback(single.lyrics)
+    val results = searchEntries(title, artist, album, durationSeconds).take(MAX_SEARCH_RESULTS)
+    if (results.isNotEmpty()) {
+      results.forEachIndexed { index, entry ->
+        currentCoroutineContext().ensureActive()
+        logger?.invoke(
+          "Unison search result ${index + 1}: format=${entry.format}, syncType=${entry.syncType}"
+        )
+        callback(entry.lyrics)
       }
+      return
+    }
+
+    currentCoroutineContext().ensureActive()
+    fetchEntry(videoId, title, artist, album, durationSeconds)?.let { single ->
+      logger?.invoke("Unison getAllLyrics fallback to single fetch: format=${single.format}")
+      callback(single.lyrics)
     }
   }
 }
