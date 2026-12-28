@@ -1,10 +1,11 @@
-package echo.music.iad1tya.ui.screens
+package vex.sonance.app.ui.screens
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
-import echo.music.iad1tya.R
+import vex.sonance.app.R
 
+/** Top-level navigation destinations displayed in the main navigation surfaces. */
 @Immutable
 sealed class Screens(
   @StringRes val titleId: Int,
@@ -17,7 +18,7 @@ sealed class Screens(
       titleId = R.string.home,
       iconIdInactive = R.drawable.home_outlined,
       iconIdActive = R.drawable.home_filled,
-      route = "home"
+      route = "home",
     )
 
   object Search :
@@ -25,7 +26,7 @@ sealed class Screens(
       titleId = R.string.search,
       iconIdInactive = R.drawable.search,
       iconIdActive = R.drawable.search,
-      route = "search_input"
+      route = "search_input",
     )
 
   object ListenTogether :
@@ -33,7 +34,7 @@ sealed class Screens(
       titleId = R.string.together,
       iconIdInactive = R.drawable.group_outlined,
       iconIdActive = R.drawable.group_filled,
-      route = "listen_together"
+      route = "listen_together",
     )
 
   object Library :
@@ -41,7 +42,15 @@ sealed class Screens(
       titleId = R.string.filter_library,
       iconIdInactive = R.drawable.library_music_outlined,
       iconIdActive = R.drawable.library_music_filled,
-      route = "library"
+      route = "library",
+    )
+
+  object Settings :
+    Screens(
+      titleId = R.string.settings,
+      iconIdInactive = R.drawable.settings,
+      iconIdActive = R.drawable.settings,
+      route = "settings",
     )
 
   object Generate :
@@ -49,10 +58,10 @@ sealed class Screens(
       titleId = R.string.playlists,
       iconIdInactive = R.drawable.playlist_play,
       iconIdActive = R.drawable.playlist_play,
-      route = "generate"
+      route = "generate",
     )
 
   companion object {
-    val MainScreens = listOf(Home, Search, ListenTogether, Library)
+    val MainScreens = listOf(Home, Search, ListenTogether, Library, Settings)
   }
 }
