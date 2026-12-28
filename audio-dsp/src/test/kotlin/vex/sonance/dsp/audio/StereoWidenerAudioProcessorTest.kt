@@ -1,4 +1,4 @@
-package echo.music.dsp.audio
+package vex.sonance.dsp.audio
 
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
@@ -111,8 +111,7 @@ class StereoWidenerAudioProcessorTest {
     processor.configure(format)
     assertTrue(processor.isActive)
 
-    @Suppress("DEPRECATION")
-    processor.flush()
+    @Suppress("DEPRECATION") processor.flush()
     assertFalse(processor.isEnded)
 
     processor.reset()

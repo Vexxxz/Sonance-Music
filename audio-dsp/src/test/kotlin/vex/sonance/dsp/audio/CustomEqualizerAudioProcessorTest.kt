@@ -1,11 +1,8 @@
-package echo.music.dsp.audio
+package vex.sonance.dsp.audio
 
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.UnstableApi
-import echo.music.dsp.core.models.FilterType
-import echo.music.dsp.core.models.ParametricEQ
-import echo.music.dsp.core.models.ParametricEQBand
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import org.junit.Assert.assertEquals
@@ -13,6 +10,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import vex.sonance.dsp.core.models.FilterType
+import vex.sonance.dsp.core.models.ParametricEQ
+import vex.sonance.dsp.core.models.ParametricEQBand
 
 @androidx.annotation.OptIn(UnstableApi::class)
 class CustomEqualizerAudioProcessorTest {
@@ -66,18 +66,20 @@ class CustomEqualizerAudioProcessorTest {
 
   @Test
   fun testPendingProfileAppliedOnConfigure() {
-    val eq = ParametricEQ(
-      preamp = 0.0,
-      bands = listOf(
-        ParametricEQBand(
-          frequency = 1000.0,
-          gain = 3.0,
-          q = 1.41,
-          filterType = FilterType.PK,
-          enabled = true
-        )
+    val eq =
+      ParametricEQ(
+        preamp = 0.0,
+        bands =
+          listOf(
+            ParametricEQBand(
+              frequency = 1000.0,
+              gain = 3.0,
+              q = 1.41,
+              filterType = FilterType.PK,
+              enabled = true,
+            )
+          ),
       )
-    )
 
     processor.applyProfile(eq)
     // Initially not configured, so not yet active

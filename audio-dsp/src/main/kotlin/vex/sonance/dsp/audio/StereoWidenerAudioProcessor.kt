@@ -1,10 +1,11 @@
-package echo.music.dsp.audio
+package vex.sonance.dsp.audio
 
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.UnstableApi
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.abs
 
 /**
  * Mid-side stereo widener ("spatial audio" toggle). Decomposes each frame into a mono mid component
@@ -35,6 +36,7 @@ class StereoWidenerAudioProcessor : AudioProcessor {
   companion object {
     private val EMPTY_BUFFER: ByteBuffer =
       ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder())
+    private const val PCM16_MAX = 32767.0
   }
 
   override fun configure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
@@ -59,46 +61,58 @@ class StereoWidenerAudioProcessor : AudioProcessor {
     val inputSize = inputBuffer.remaining()
     if (inputSize == 0) return
 
-    if (outputBuffer.capacity() < inputSize) {
-      outputBuffer = ByteBuffer.allocateDirect(inputSize).order(ByteOrder.nativeOrder())
+    val out = ensureOutputBuffer(inputSize)
+    val sampleCount = inputSize / 2
+
+    when (channelCount) {
+      2 -> processStereoFrames(inputBuffer, out, sampleCount / 2, width)
+      // Mono has no side component to widen — pass through unchanged.
+      else -> repeat(sampleCount) { out.putShort(inputBuffer.getShort()) }
+    }
+
+    out.flip()
+  }
+
+  private fun ensureOutputBuffer(requiredBytes: Int): ByteBuffer {
+    if (outputBuffer.capacity() < requiredBytes) {
+      outputBuffer = ByteBuffer.allocateDirect(requiredBytes).order(ByteOrder.nativeOrder())
     } else {
       outputBuffer.clear()
     }
+    return outputBuffer
+  }
 
-    val widthNow = width
-    val sampleCount = inputSize / 2
-    when (channelCount) {
-      2 ->
-        repeat(sampleCount / 2) {
-          val left = inputBuffer.getShort().toInt()
-          val right = inputBuffer.getShort().toInt()
+  private fun processStereoFrames(
+    inputBuffer: ByteBuffer,
+    output: ByteBuffer,
+    frameCount: Int,
+    widthNow: Float,
+  ) {
+    repeat(frameCount) {
+      val left = inputBuffer.getShort().toInt()
+      val right = inputBuffer.getShort().toInt()
 
-          val mid = (left + right) * 0.5
-          val side = (left - right) * 0.5 * widthNow
+      val mid = (left + right) * 0.5
+      val side = (left - right) * 0.5 * widthNow
 
-          var outLeft = mid + side
-          var outRight = mid - side
+      var outLeft = mid + side
+      var outRight = mid - side
 
-          // Boosting the side channel can push a hard-panned peak past full scale
-          // (width=1.4 on left=32767/right=-32768 overshoots by ~40%). Clamping each
-          // channel independently at that point would distort the stereo image
-          // asymmetrically; scaling both channels down together by the same factor
-          // preserves the balance the widening introduced while staying in range.
-          val peak = maxOf(kotlin.math.abs(outLeft), kotlin.math.abs(outRight))
-          if (peak > 32767.0) {
-            val scale = 32767.0 / peak
-            outLeft *= scale
-            outRight *= scale
-          }
+      // Boosting the side channel can push a hard-panned peak past full scale
+      // (width=1.4 on left=32767/right=-32768 overshoots by ~40%). Clamping each
+      // channel independently at that point would distort the stereo image
+      // asymmetrically; scaling both channels down together by the same factor
+      // preserves the balance the widening introduced while staying in range.
+      val peak = maxOf(abs(outLeft), abs(outRight))
+      if (peak > PCM16_MAX) {
+        val scale = PCM16_MAX / peak
+        outLeft *= scale
+        outRight *= scale
+      }
 
-          outputBuffer.putShort(outLeft.toInt().toShort())
-          outputBuffer.putShort(outRight.toInt().toShort())
-        }
-      // Mono has no side component to widen — pass through unchanged.
-      else -> repeat(sampleCount) { outputBuffer.putShort(inputBuffer.getShort()) }
+      output.putShort(outLeft.toInt().toShort())
+      output.putShort(outRight.toInt().toShort())
     }
-
-    outputBuffer.flip()
   }
 
   override fun getOutput(): ByteBuffer {

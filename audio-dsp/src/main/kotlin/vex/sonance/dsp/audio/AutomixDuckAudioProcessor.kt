@@ -1,4 +1,4 @@
-package echo.music.dsp.audio
+package vex.sonance.dsp.audio
 
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
@@ -33,7 +33,6 @@ class AutomixDuckAudioProcessor(
   private var encoding = C.ENCODING_INVALID
   private var isActive = false
 
-  private var inputBuffer: ByteBuffer = EMPTY_BUFFER
   private var outputBuffer: ByteBuffer = EMPTY_BUFFER
   private var inputEnded = false
 
@@ -63,6 +62,7 @@ class AutomixDuckAudioProcessor(
       ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder())
     // Time constant for the per-sample mix ease, independent of sample rate.
     private const val MIX_EASE_MS = 15.0
+    private const val PCM16_SCALE = 32768.0
   }
 
   /** Duck toward [fraction] of maxDuckDb, where 0=no duck and 1=full duck. */
@@ -85,23 +85,12 @@ class AutomixDuckAudioProcessor(
     val aMinusOne = aVal - 1.0
     val twoSqrtAAlpha = 2.0 * sqrtA * alpha
 
-    var rb0 = aVal * (aPlusOne - aMinusOne * cosOmega + twoSqrtAAlpha)
-    var rb1 = 2.0 * aVal * (aMinusOne - aPlusOne * cosOmega)
-    var rb2 = aVal * (aPlusOne - aMinusOne * cosOmega - twoSqrtAAlpha)
     val ra0 = aPlusOne + aMinusOne * cosOmega + twoSqrtAAlpha
-    var ra1 = -2.0 * (aMinusOne + aPlusOne * cosOmega)
-    var ra2 = aPlusOne + aMinusOne * cosOmega - twoSqrtAAlpha
-
-    rb0 /= ra0
-    rb1 /= ra0
-    rb2 /= ra0
-    ra1 /= ra0
-    ra2 /= ra0
-    b0 = rb0
-    b1 = rb1
-    b2 = rb2
-    a1 = ra1
-    a2 = ra2
+    b0 = aVal * (aPlusOne - aMinusOne * cosOmega + twoSqrtAAlpha) / ra0
+    b1 = 2.0 * aVal * (aMinusOne - aPlusOne * cosOmega) / ra0
+    b2 = aVal * (aPlusOne - aMinusOne * cosOmega - twoSqrtAAlpha) / ra0
+    a1 = -2.0 * (aMinusOne + aPlusOne * cosOmega) / ra0
+    a2 = (aPlusOne + aMinusOne * cosOmega - twoSqrtAAlpha) / ra0
   }
 
   override fun configure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
@@ -124,58 +113,91 @@ class AutomixDuckAudioProcessor(
     val inputSize = inputBuffer.remaining()
     if (inputSize == 0) return
 
-    if (outputBuffer.capacity() < inputSize) {
-      outputBuffer = ByteBuffer.allocateDirect(inputSize).order(ByteOrder.nativeOrder())
-    } else {
-      outputBuffer.clear()
-    }
-
+    val out = ensureOutputBuffer(inputSize)
     // Per-sample ease toward targetMix: at 44.1-48kHz this settles in a few ms, fast
     // enough to track the fade loop's ~100ms updates while never stepping abruptly.
     val easePerSample = (1000.0 / (MIX_EASE_MS * sampleRate)).toFloat().coerceIn(0f, 1f)
-
     val sampleCount = inputSize / 2
+
     when (channelCount) {
-      1 ->
-        repeat(sampleCount) {
-          currentMix += (targetMix - currentMix) * easePerSample
-          val input = inputBuffer.getShort().toDouble() / 32768.0
-          val filtered = b0 * input + b1 * x1L + b2 * x2L - a1 * y1L - a2 * y2L
-          x2L = x1L
-          x1L = input
-          y2L = y1L
-          y1L = filtered
-          val output = input + (filtered - input) * currentMix
-          outputBuffer.putShort((output * 32768.0).coerceIn(-32768.0, 32767.0).toInt().toShort())
-        }
-      2 ->
-        repeat(sampleCount / 2) {
-          currentMix += (targetMix - currentMix) * easePerSample
-          val inL = inputBuffer.getShort().toDouble() / 32768.0
-          val inR = inputBuffer.getShort().toDouble() / 32768.0
-
-          val filteredL = b0 * inL + b1 * x1L + b2 * x2L - a1 * y1L - a2 * y2L
-          x2L = x1L
-          x1L = inL
-          y2L = y1L
-          y1L = filteredL
-
-          val filteredR = b0 * inR + b1 * x1R + b2 * x2R - a1 * y1R - a2 * y2R
-          x2R = x1R
-          x1R = inR
-          y2R = y1R
-          y1R = filteredR
-
-          val outL = inL + (filteredL - inL) * currentMix
-          val outR = inR + (filteredR - inR) * currentMix
-
-          outputBuffer.putShort((outL * 32768.0).coerceIn(-32768.0, 32767.0).toInt().toShort())
-          outputBuffer.putShort((outR * 32768.0).coerceIn(-32768.0, 32767.0).toInt().toShort())
-        }
-      else -> repeat(sampleCount) { outputBuffer.putShort(inputBuffer.getShort()) }
+      1 -> processMonoSamples(inputBuffer, out, sampleCount, easePerSample)
+      2 -> processStereoFrames(inputBuffer, out, sampleCount / 2, easePerSample)
+      else -> repeat(sampleCount) { out.putShort(inputBuffer.getShort()) }
     }
 
-    outputBuffer.flip()
+    out.flip()
+  }
+
+  private fun ensureOutputBuffer(requiredBytes: Int): ByteBuffer {
+    if (outputBuffer.capacity() < requiredBytes) {
+      outputBuffer = ByteBuffer.allocateDirect(requiredBytes).order(ByteOrder.nativeOrder())
+    } else {
+      outputBuffer.clear()
+    }
+    return outputBuffer
+  }
+
+  private fun processMonoSamples(
+    inputBuffer: ByteBuffer,
+    output: ByteBuffer,
+    sampleCount: Int,
+    easePerSample: Float,
+  ) {
+    repeat(sampleCount) {
+      currentMix += (targetMix - currentMix) * easePerSample
+      val dry = inputBuffer.getShort().toDouble() / PCM16_SCALE
+      val wet = processLeftBiquad(dry)
+      output.putShort(normalizedToPcm16(dry + (wet - dry) * currentMix))
+    }
+  }
+
+  private fun processStereoFrames(
+    inputBuffer: ByteBuffer,
+    output: ByteBuffer,
+    frameCount: Int,
+    easePerSample: Float,
+  ) {
+    repeat(frameCount) {
+      currentMix += (targetMix - currentMix) * easePerSample
+      val dryL = inputBuffer.getShort().toDouble() / PCM16_SCALE
+      val dryR = inputBuffer.getShort().toDouble() / PCM16_SCALE
+      val wetL = processLeftBiquad(dryL)
+      val wetR = processRightBiquad(dryR)
+      output.putShort(normalizedToPcm16(dryL + (wetL - dryL) * currentMix))
+      output.putShort(normalizedToPcm16(dryR + (wetR - dryR) * currentMix))
+    }
+  }
+
+  private fun processLeftBiquad(input: Double): Double {
+    val filtered = b0 * input + b1 * x1L + b2 * x2L - a1 * y1L - a2 * y2L
+    x2L = x1L
+    x1L = input
+    y2L = y1L
+    y1L = filtered
+    return filtered
+  }
+
+  private fun processRightBiquad(input: Double): Double {
+    val filtered = b0 * input + b1 * x1R + b2 * x2R - a1 * y1R - a2 * y2R
+    x2R = x1R
+    x1R = input
+    y2R = y1R
+    y1R = filtered
+    return filtered
+  }
+
+  private fun normalizedToPcm16(sample: Double): Short =
+    (sample * PCM16_SCALE).coerceIn(-32768.0, 32767.0).toInt().toShort()
+
+  private fun resetDelayLines() {
+    x1L = 0.0
+    x2L = 0.0
+    y1L = 0.0
+    y2L = 0.0
+    x1R = 0.0
+    x2R = 0.0
+    y1R = 0.0
+    y2R = 0.0
   }
 
   override fun getOutput(): ByteBuffer {
@@ -190,19 +212,11 @@ class AutomixDuckAudioProcessor(
   override fun flush() {
     outputBuffer = EMPTY_BUFFER
     inputEnded = false
-    x1L = 0.0
-    x2L = 0.0
-    y1L = 0.0
-    y2L = 0.0
-    x1R = 0.0
-    x2R = 0.0
-    y1R = 0.0
-    y2R = 0.0
+    resetDelayLines()
   }
 
   override fun reset() {
     @Suppress("DEPRECATION") flush()
-    inputBuffer = EMPTY_BUFFER
     sampleRate = 0
     channelCount = 0
     encoding = C.ENCODING_INVALID
