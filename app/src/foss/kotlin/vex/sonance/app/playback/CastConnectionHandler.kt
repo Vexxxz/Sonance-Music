@@ -1,4 +1,4 @@
-package echo.music.iad1tya.playback
+package vex.sonance.app.playback
 
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
@@ -48,7 +48,7 @@ class CastConnectionHandler(context: Context, scope: CoroutineScope, musicServic
 
   fun loadCurrentMedia() {}
 
-  fun loadMedia(metadata: echo.music.iad1tya.models.MediaMetadata) {}
+  fun loadMedia(metadata: vex.sonance.app.models.MediaMetadata) {}
 
   fun play() {}
 
@@ -69,11 +69,13 @@ class CastConnectionHandler(context: Context, scope: CoroutineScope, musicServic
   fun moveItemInQueue(itemId: Int, newIndex: Int) {}
 
   fun clearQueue() {}
+
   /**
    * No-op stub for F-Droid builds (Cast requires Google Play Services). Kept in sync with the GMS
    * implementation signature.
    */
   suspend fun insertItemsAfterCurrent(items: List<androidx.media3.common.MediaItem>) = Unit
+
   /**
    * No-op stub for F-Droid builds (Cast requires Google Play Services). Kept in sync with the GMS
    * implementation signature.
