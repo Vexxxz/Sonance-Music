@@ -1,7 +1,7 @@
-package com.music.innertube
+package vex.sonance.innertube
 
-import com.music.innertube.YouTube.SearchFilter
 import kotlinx.coroutines.runBlocking
+import vex.sonance.innertube.YouTube.SearchFilter
 
 fun main() = runBlocking {
   val result = YouTube.search("fakira", SearchFilter("EgWKAQIQAWoKEAkQChAFEAMQBA%3D%3D"))

@@ -1,8 +1,8 @@
-package com.music.innertube
+package vex.sonance.innertube
 
-import com.music.innertube.YouTube.SearchFilter
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
+import vex.sonance.innertube.YouTube.SearchFilter
 
 class SearchVideoTest {
   @Test
