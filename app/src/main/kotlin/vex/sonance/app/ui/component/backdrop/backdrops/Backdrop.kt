@@ -7,7 +7,7 @@
  * scale for cheaper effect rendering. KMP expect/actual declarations were
  * merged into this single Android source set. Package renamed accordingly.
  */
-package echo.music.iad1tya.ui.component.backdrop.backdrops
+package vex.sonance.app.ui.component.backdrop.backdrops
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -16,12 +16,12 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Density
-import echo.music.iad1tya.ui.component.backdrop.Backdrop
+import vex.sonance.app.ui.component.backdrop.Backdrop
 
 @Composable
 fun rememberBackdrop(
   backdrop: Backdrop,
-  onDraw: DrawScope.(drawBackdrop: DrawScope.() -> Unit) -> Unit
+  onDraw: DrawScope.(drawBackdrop: DrawScope.() -> Unit) -> Unit,
 ): Backdrop {
   return remember(backdrop, onDraw) { Backdrop(backdrop, onDraw) }
 }
@@ -29,7 +29,7 @@ fun rememberBackdrop(
 @Immutable
 private class Backdrop(
   val backdrop: Backdrop,
-  val onDraw: DrawScope.(drawBackdrop: DrawScope.() -> Unit) -> Unit
+  val onDraw: DrawScope.(drawBackdrop: DrawScope.() -> Unit) -> Unit,
 ) : Backdrop {
 
   override val isCoordinatesDependent: Boolean = backdrop.isCoordinatesDependent
@@ -37,7 +37,7 @@ private class Backdrop(
   override fun DrawScope.drawBackdrop(
     density: Density,
     coordinates: LayoutCoordinates?,
-    layerBlock: (GraphicsLayerScope.() -> Unit)?
+    layerBlock: (GraphicsLayerScope.() -> Unit)?,
   ) {
     onDraw { with(backdrop) { drawBackdrop(density, coordinates, layerBlock) } }
   }

@@ -7,17 +7,19 @@
  * scale for cheaper effect rendering. KMP expect/actual declarations were
  * merged into this single Android source set. Package renamed accordingly.
  */
-package echo.music.iad1tya.ui.component.backdrop.backdrops
+package vex.sonance.app.ui.component.backdrop.backdrops
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
-import echo.music.iad1tya.ui.component.backdrop.internal.recordLayer
+import vex.sonance.app.ui.component.backdrop.internal.recordLayer
 
 fun Modifier.layerBackdrop(backdrop: LayerBackdrop): Modifier =
   this then LayerBackdropElement(backdrop)
@@ -59,6 +61,8 @@ private class LayerBackdropElement(val backdrop: LayerBackdrop) :
 private class LayerBackdropNode(var backdrop: LayerBackdrop) :
   DrawModifierNode, GlobalPositionAwareModifierNode, Modifier.Node() {
 
+  private var lastWindowPos: Offset = Offset.Unspecified
+
   override fun ContentDrawScope.draw() {
     drawContent()
     recordLayer(this@LayerBackdropNode, backdrop.graphicsLayer) { backdrop.onDraw(this@draw) }
@@ -66,11 +70,16 @@ private class LayerBackdropNode(var backdrop: LayerBackdrop) :
 
   override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
     if (coordinates.isAttached) {
-      backdrop.layerCoordinates = coordinates
+      val pos = coordinates.positionInWindow()
+      if (backdrop.layerCoordinates !== coordinates || lastWindowPos != pos) {
+        backdrop.layerCoordinates = coordinates
+        lastWindowPos = pos
+      }
     }
   }
 
   override fun onDetach() {
     backdrop.layerCoordinates = null
+    lastWindowPos = Offset.Unspecified
   }
 }

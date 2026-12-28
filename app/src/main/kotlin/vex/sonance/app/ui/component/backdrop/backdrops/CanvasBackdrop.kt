@@ -7,26 +7,32 @@
  * scale for cheaper effect rendering. KMP expect/actual declarations were
  * merged into this single Android source set. Package renamed accordingly.
  */
-package echo.music.iad1tya.ui.component.backdrop.backdrops
+package vex.sonance.app.ui.component.backdrop.backdrops
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Density
-import echo.music.iad1tya.ui.component.backdrop.Backdrop
+import vex.sonance.app.ui.component.backdrop.Backdrop
 
-@Stable fun emptyBackdrop(): Backdrop = EmptyBackdrop
+@Composable
+fun rememberCanvasBackdrop(onDraw: DrawScope.() -> Unit): Backdrop {
+  return remember(onDraw) { CanvasBackdrop(onDraw) }
+}
 
 @Immutable
-private object EmptyBackdrop : Backdrop {
+private class CanvasBackdrop(val onDraw: DrawScope.() -> Unit) : Backdrop {
 
   override val isCoordinatesDependent: Boolean = false
 
   override fun DrawScope.drawBackdrop(
     density: Density,
     coordinates: LayoutCoordinates?,
-    layerBlock: (GraphicsLayerScope.() -> Unit)?
-  ) {}
+    layerBlock: (GraphicsLayerScope.() -> Unit)?,
+  ) {
+    onDraw()
+  }
 }
