@@ -1,8 +1,8 @@
-package echo.music.iad1tya.utils
+package vex.sonance.app.utils
 
 import android.content.Context
-import echo.music.iad1tya.db.entities.Song
 import timber.log.Timber
+import vex.sonance.app.db.entities.Song
 
 data class ResolvedDiscordImages(
   val thumbnailOriginalUrl: String?,
@@ -86,7 +86,7 @@ object DiscordImageResolver {
           ?: song.thumbnailUrl?.asHttpUrl()
       }
       "appicon" -> {
-        "https://avatars.githubusercontent.com/u/258176326?s=200&v=4"
+        "https://sonance-web.vercel.app/assets/icon.png"
       }
       "custom" -> {
         customUrl?.asHttpUrl()
