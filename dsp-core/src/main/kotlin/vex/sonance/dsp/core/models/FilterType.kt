@@ -1,4 +1,4 @@
-package echo.music.dsp.core.models
+package vex.sonance.dsp.core.models
 
 import kotlinx.serialization.Serializable
 
@@ -8,5 +8,5 @@ enum class FilterType {
   LSC,
   HSC,
   LPQ,
-  HPQ
+  HPQ,
 }
