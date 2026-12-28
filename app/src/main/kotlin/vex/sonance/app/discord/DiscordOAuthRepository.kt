@@ -1,16 +1,8 @@
-package echo.music.iad1tya.discord
+package vex.sonance.app.discord
 
 import android.content.Context
 import android.net.Uri
 import androidx.datastore.preferences.core.edit
-import echo.music.iad1tya.BuildConfig
-import echo.music.iad1tya.constants.DiscordAvatarUrlKey
-import echo.music.iad1tya.constants.DiscordNameKey
-import echo.music.iad1tya.constants.DiscordRefreshTokenKey
-import echo.music.iad1tya.constants.DiscordTokenExpiresAtKey
-import echo.music.iad1tya.constants.DiscordTokenKey
-import echo.music.iad1tya.constants.DiscordUsernameKey
-import echo.music.iad1tya.utils.dataStore
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -25,6 +17,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import vex.sonance.app.BuildConfig
+import vex.sonance.app.constants.DiscordAvatarUrlKey
+import vex.sonance.app.constants.DiscordNameKey
+import vex.sonance.app.constants.DiscordRefreshTokenKey
+import vex.sonance.app.constants.DiscordTokenExpiresAtKey
+import vex.sonance.app.constants.DiscordTokenKey
+import vex.sonance.app.constants.DiscordUsernameKey
+import vex.sonance.app.utils.dataStore
 
 data class DiscordAuthorizationSession(
   val state: String,
@@ -47,17 +47,14 @@ data class DiscordAuthSession(
 )
 
 object DiscordAuthCoordinator {
-  val redirects =
-    MutableSharedFlow<Uri>(
-      replay = 1,
-      extraBufferCapacity = 1,
-    )
+  val redirects = MutableSharedFlow<Uri>(replay = 1, extraBufferCapacity = 1)
 
   fun emit(uri: Uri) {
     redirects.tryEmit(uri)
   }
 }
 
+/** Handles Discord OAuth2 PKCE authorization, token persistence/refresh, and account lookup. */
 object DiscordOAuthRepository {
   private const val AUTHORIZATION_ENDPOINT = "https://discord.com/oauth2/authorize"
   private const val TOKEN_ENDPOINT = "https://discord.com/api/oauth2/token"
@@ -78,12 +75,7 @@ object DiscordOAuthRepository {
     val state = randomUrlSafeString(byteCount = 32)
     val verifier = randomUrlSafeString(byteCount = 64)
     val challenge = sha256Base64Url(verifier)
-    val scopes =
-      listOf(
-          "openid",
-          "identify",
-        )
-        .joinToString(separator = " ")
+    val scopes = listOf("openid", "identify").joinToString(separator = " ")
 
     val uri =
       Uri.parse(AUTHORIZATION_ENDPOINT)
@@ -111,29 +103,7 @@ object DiscordOAuthRepository {
   ): Result<DiscordAuthSession> =
     withContext(Dispatchers.IO) {
       runCatching {
-        require(redirect.scheme == BuildConfig.DISCORD_REDIRECT_SCHEME) {
-          "Unexpected Discord redirect scheme"
-        }
-        require(
-          redirect.path == "/authorize/callback" ||
-            (redirect.host == "authorize" && redirect.path == "/callback")
-        ) {
-          "Unexpected Discord redirect target"
-        }
-        require(redirect.getQueryParameter("state") == session.state) {
-          "Discord authorization state mismatch"
-        }
-
-        redirect.getQueryParameter("error")?.let { error ->
-          val description = redirect.getQueryParameter("error_description")
-          throw IllegalStateException(description ?: error)
-        }
-
-        val code =
-          requireNotNull(redirect.getQueryParameter("code")) {
-            "Discord authorization code is missing"
-          }
-
+        val code = validateRedirectAndExtractCode(redirect, session.state)
         val token = exchangeAuthorizationCode(code, session.codeVerifier)
         val account = runCatching { fetchAccount(token.accessToken) }.getOrNull()
         val authSession = token.toAuthSession(account)
@@ -146,9 +116,7 @@ object DiscordOAuthRepository {
     withContext(Dispatchers.IO) {
       val prefs = context.dataStore.data.first()
       val currentToken = prefs[DiscordTokenKey]?.trim().orEmpty()
-      if (currentToken.isBlank()) {
-        return@withContext null
-      }
+      if (currentToken.isBlank()) return@withContext null
 
       val expiresAt = prefs[DiscordTokenExpiresAtKey] ?: 0L
       if (expiresAt == 0L || System.currentTimeMillis() + EXPIRY_SKEW_MS < expiresAt) {
@@ -156,37 +124,15 @@ object DiscordOAuthRepository {
       }
 
       val refreshToken = prefs[DiscordRefreshTokenKey]?.trim().orEmpty()
-      if (refreshToken.isBlank()) {
-        return@withContext currentToken
-      }
+      if (refreshToken.isBlank()) return@withContext currentToken
 
       refreshAccessToken(context, refreshToken).getOrNull()?.accessToken ?: currentToken
     }
 
   suspend fun fetchAccount(accessToken: String): DiscordAccount =
     withContext(Dispatchers.IO) {
-      val response =
-        getJson(
-          url = CURRENT_USER_ENDPOINT,
-          bearerToken = accessToken,
-        )
-      val userInfo = json.decodeFromString<UserInfoResponse>(response)
-      val userId = userInfo.id ?: userInfo.sub ?: ""
-      val username = userInfo.preferredUsername ?: userInfo.username ?: userId
-      val displayName = userInfo.nickname ?: userInfo.globalName ?: userInfo.name ?: username
-
-      DiscordAccount(
-        id = userId,
-        username = username,
-        displayName = displayName,
-        avatarUrl =
-          userInfo.picture?.takeIf { it.isNotBlank() }
-            ?: buildAvatarUrl(
-              userId = userId,
-              avatarHash = userInfo.avatar,
-              discriminator = userInfo.discriminator,
-            ),
-      )
+      val response = getJson(url = CURRENT_USER_ENDPOINT, bearerToken = accessToken)
+      json.decodeFromString<UserInfoResponse>(response).toDiscordAccount()
     }
 
   suspend fun clearSession(context: Context) {
@@ -202,6 +148,30 @@ object DiscordOAuthRepository {
     }
   }
 
+  private fun validateRedirectAndExtractCode(redirect: Uri, expectedState: String): String {
+    require(redirect.scheme == BuildConfig.DISCORD_REDIRECT_SCHEME) {
+      "Unexpected Discord redirect scheme"
+    }
+    require(
+      redirect.path == "/authorize/callback" ||
+        (redirect.host == "authorize" && redirect.path == "/callback")
+    ) {
+      "Unexpected Discord redirect target"
+    }
+    require(redirect.getQueryParameter("state") == expectedState) {
+      "Discord authorization state mismatch"
+    }
+
+    redirect.getQueryParameter("error")?.let { error ->
+      val description = redirect.getQueryParameter("error_description")
+      throw IllegalStateException(description ?: error)
+    }
+
+    return requireNotNull(redirect.getQueryParameter("code")) {
+      "Discord authorization code is missing"
+    }
+  }
+
   private suspend fun refreshAccessToken(
     context: Context,
     refreshToken: String,
@@ -209,17 +179,13 @@ object DiscordOAuthRepository {
     withContext(Dispatchers.IO) {
       runCatching {
         val token =
-          postForm(
-              url = TOKEN_ENDPOINT,
-              params =
-                mapOf(
-                  "client_id" to BuildConfig.DISCORD_APPLICATION_ID,
-                  "grant_type" to "refresh_token",
-                  "refresh_token" to refreshToken,
-                ),
+          requestToken(
+            mapOf(
+              "client_id" to BuildConfig.DISCORD_APPLICATION_ID,
+              "grant_type" to "refresh_token",
+              "refresh_token" to refreshToken,
             )
-            .let { json.decodeFromString<TokenResponse>(it) }
-
+          )
         val account = runCatching { fetchAccount(token.accessToken) }.getOrNull()
         val session = token.toAuthSession(account, fallbackRefreshToken = refreshToken)
         storeSession(context, session)
@@ -227,27 +193,21 @@ object DiscordOAuthRepository {
       }
     }
 
-  private fun exchangeAuthorizationCode(
-    code: String,
-    codeVerifier: String,
-  ): TokenResponse =
-    postForm(
-        url = TOKEN_ENDPOINT,
-        params =
-          mapOf(
-            "client_id" to BuildConfig.DISCORD_APPLICATION_ID,
-            "grant_type" to "authorization_code",
-            "code" to code,
-            "redirect_uri" to redirectUri,
-            "code_verifier" to codeVerifier,
-          ),
+  private fun exchangeAuthorizationCode(code: String, codeVerifier: String): TokenResponse =
+    requestToken(
+      mapOf(
+        "client_id" to BuildConfig.DISCORD_APPLICATION_ID,
+        "grant_type" to "authorization_code",
+        "code" to code,
+        "redirect_uri" to redirectUri,
+        "code_verifier" to codeVerifier,
       )
-      .let { json.decodeFromString(it) }
+    )
 
-  private suspend fun storeSession(
-    context: Context,
-    session: DiscordAuthSession,
-  ) {
+  private fun requestToken(params: Map<String, String>): TokenResponse =
+    postForm(url = TOKEN_ENDPOINT, params = params).let { json.decodeFromString(it) }
+
+  private suspend fun storeSession(context: Context, session: DiscordAuthSession) {
     context.dataStore.edit { prefs ->
       prefs[DiscordTokenKey] = session.accessToken
       session.refreshToken?.takeIf { it.isNotBlank() }?.let { prefs[DiscordRefreshTokenKey] = it }
@@ -260,19 +220,33 @@ object DiscordOAuthRepository {
     }
   }
 
+  private fun UserInfoResponse.toDiscordAccount(): DiscordAccount {
+    val userId = id ?: sub ?: ""
+    val resolvedUsername = preferredUsername ?: username ?: userId
+    val displayName = nickname ?: globalName ?: name ?: resolvedUsername
+    val resolvedAvatar =
+      picture?.takeIf { it.isNotBlank() }
+        ?: buildAvatarUrl(userId = userId, avatarHash = avatar, discriminator = discriminator)
+
+    return DiscordAccount(
+      id = userId,
+      username = resolvedUsername,
+      displayName = displayName,
+      avatarUrl = resolvedAvatar,
+    )
+  }
+
   private fun buildAvatarUrl(
     userId: String,
     avatarHash: String?,
     discriminator: String?,
   ): String? {
-    if (userId.isBlank()) {
-      return null
-    }
+    if (userId.isBlank()) return null
 
-    val normalizedAvatarHash = avatarHash?.takeIf { it.isNotBlank() }
-    if (normalizedAvatarHash != null) {
-      val extension = if (normalizedAvatarHash.startsWith("a_")) "gif" else "png"
-      return "https://cdn.discordapp.com/avatars/$userId/$normalizedAvatarHash.$extension?size=256"
+    val normalizedHash = avatarHash?.takeIf { it.isNotBlank() }
+    if (normalizedHash != null) {
+      val extension = if (normalizedHash.startsWith("a_")) "gif" else "png"
+      return "https://cdn.discordapp.com/avatars/$userId/$normalizedHash.$extension?size=256"
     }
 
     val defaultIndex =
@@ -287,13 +261,7 @@ object DiscordOAuthRepository {
     fallbackRefreshToken: String? = null,
   ): DiscordAuthSession {
     val expiresInMillis = expiresInSeconds.coerceAtLeast(0L) * 1000L
-    val expiresAt =
-      if (expiresInMillis > 0L) {
-        System.currentTimeMillis() + expiresInMillis
-      } else {
-        0L
-      }
-
+    val expiresAt = if (expiresInMillis > 0L) System.currentTimeMillis() + expiresInMillis else 0L
     return DiscordAuthSession(
       accessToken = accessToken,
       refreshToken = refreshToken ?: fallbackRefreshToken,
@@ -302,45 +270,35 @@ object DiscordOAuthRepository {
     )
   }
 
-  private fun postForm(
-    url: String,
-    params: Map<String, String>,
-  ): String {
+  private fun postForm(url: String, params: Map<String, String>): String {
     val body =
       params.entries.joinToString(separator = "&") { (key, value) ->
         "${key.urlEncode()}=${value.urlEncode()}"
       }
     val connection =
-      (URL(url).openConnection() as HttpURLConnection).apply {
-        requestMethod = "POST"
-        connectTimeout = REQUEST_TIMEOUT_MS
-        readTimeout = REQUEST_TIMEOUT_MS
+      openConnection(url, method = "POST").apply {
         doOutput = true
         setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
-        setRequestProperty("Accept", "application/json")
       }
-
     connection.outputStream.use { output -> output.write(body.toByteArray(Charsets.UTF_8)) }
-
     return connection.readResponse()
   }
 
-  private fun getJson(
-    url: String,
-    bearerToken: String,
-  ): String {
+  private fun getJson(url: String, bearerToken: String): String {
     val connection =
-      (URL(url).openConnection() as HttpURLConnection).apply {
-        requestMethod = "GET"
-        connectTimeout = REQUEST_TIMEOUT_MS
-        readTimeout = REQUEST_TIMEOUT_MS
-        val authHeader = if (bearerToken.contains(".")) bearerToken else "Bearer $bearerToken"
-        setRequestProperty("Authorization", authHeader)
-        setRequestProperty("Accept", "application/json")
+      openConnection(url, method = "GET").apply {
+        setRequestProperty("Authorization", formatDiscordAuthHeader(bearerToken))
       }
-
     return connection.readResponse()
   }
+
+  private fun openConnection(url: String, method: String): HttpURLConnection =
+    (URL(url).openConnection() as HttpURLConnection).apply {
+      requestMethod = method
+      connectTimeout = REQUEST_TIMEOUT_MS
+      readTimeout = REQUEST_TIMEOUT_MS
+      setRequestProperty("Accept", "application/json")
+    }
 
   private fun HttpURLConnection.readResponse(): String {
     val status = responseCode
@@ -351,7 +309,6 @@ object DiscordOAuthRepository {
     if (status !in 200..299) {
       throw IOException("Discord OAuth request failed with HTTP $status: $body")
     }
-
     return body
   }
 
@@ -389,3 +346,6 @@ object DiscordOAuthRepository {
     @SerialName("global_name") val globalName: String? = null,
   )
 }
+
+internal fun formatDiscordAuthHeader(token: String): String =
+  if (token.contains(".")) token else "Bearer $token"

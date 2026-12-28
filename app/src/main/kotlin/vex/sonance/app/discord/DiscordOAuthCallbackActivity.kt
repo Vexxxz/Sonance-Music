@@ -1,4 +1,4 @@
-package echo.music.iad1tya.discord
+package vex.sonance.app.discord
 
 import android.app.Activity
 import android.content.Intent
