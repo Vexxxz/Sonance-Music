@@ -1,6 +1,5 @@
-package echo.music.iad1tya.playback
+package vex.sonance.app.playback
 
-import echo.music.iad1tya.constants.AudioQuality
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -14,13 +13,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import vex.sonance.app.constants.AudioQuality
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], manifest = Config.NONE)
 class PlaybackThreadingRegressionTest {
 
-  @Volatile
-  private var currentPlayingMediaId: String? = null
+  @Volatile private var currentPlayingMediaId: String? = null
 
   @Test
   fun testBackgroundThreadPlaybackResolutionDoesNotThrow() {
@@ -34,31 +33,38 @@ class PlaybackThreadingRegressionTest {
     val qualityRef = AtomicReference<AudioQuality?>(null)
 
     val latch = CountDownLatch(1)
-    // Run on a separate background thread with no Looper, mimicking ExoPlayer:Loader:ProgressiveMediaPeriod
-    val backgroundThread = Thread({
-      try {
-        // Background thread simulated resolving data source
-        val mediaId = activeSongId
-        val activeQualityInCache =
-          songUrlCache.keys
-            .find { it.startsWith("${mediaId}_") }
-            ?.substringAfterLast("_")
-            ?.let { runCatching { AudioQuality.valueOf(it) }.getOrNull() }
+    // Run on a separate background thread with no Looper, mimicking
+    // ExoPlayer:Loader:ProgressiveMediaPeriod
+    val backgroundThread =
+      Thread(
+        {
+          try {
+            // Background thread simulated resolving data source
+            val mediaId = activeSongId
+            val activeQualityInCache =
+              songUrlCache.keys
+                .find { it.startsWith("${mediaId}_") }
+                ?.substringAfterLast("_")
+                ?.let { runCatching { AudioQuality.valueOf(it) }.getOrNull() }
 
-        val currentEffectiveQuality = AudioQuality.LOSSLESS
-        // This is the thread-safe resolution pattern:
-        val resolvedPlayingId = currentPlayingMediaId
-        val isCurrentlyPlaying = resolvedPlayingId == mediaId
-        val lockedQuality = if (isCurrentlyPlaying) (activeQualityInCache ?: currentEffectiveQuality) else currentEffectiveQuality
+            val currentEffectiveQuality = AudioQuality.LOSSLESS
+            // This is the thread-safe resolution pattern:
+            val resolvedPlayingId = currentPlayingMediaId
+            val isCurrentlyPlaying = resolvedPlayingId == mediaId
+            val lockedQuality =
+              if (isCurrentlyPlaying) (activeQualityInCache ?: currentEffectiveQuality)
+              else currentEffectiveQuality
 
-        resultRef.set(isCurrentlyPlaying)
-        qualityRef.set(lockedQuality)
-      } catch (t: Throwable) {
-        exceptionRef.set(t)
-      } finally {
-        latch.countDown()
-      }
-    }, "ExoPlayer:Loader:ProgressiveMediaPeriod")
+            resultRef.set(isCurrentlyPlaying)
+            qualityRef.set(lockedQuality)
+          } catch (t: Throwable) {
+            exceptionRef.set(t)
+          } finally {
+            latch.countDown()
+          }
+        },
+        "ExoPlayer:Loader:ProgressiveMediaPeriod",
+      )
 
     backgroundThread.start()
     assertTrue(latch.await(3, TimeUnit.SECONDS))
@@ -88,7 +94,8 @@ class PlaybackThreadingRegressionTest {
         } finally {
           latch.countDown()
         }
-      }.start()
+      }
+        .start()
     }
 
     assertTrue(latch.await(5, TimeUnit.SECONDS))
@@ -101,9 +108,11 @@ class PlaybackThreadingRegressionTest {
     val songUrlCache = ConcurrentHashMap<String, String>()
 
     // Simulate different qualities in cache
-    for (quality in listOf(AudioQuality.LOW, AudioQuality.MEDIUM, AudioQuality.HIGH, AudioQuality.LOSSLESS)) {
+    for (quality in
+      listOf(AudioQuality.LOW, AudioQuality.MEDIUM, AudioQuality.HIGH, AudioQuality.LOSSLESS)) {
       songUrlCache.clear()
-      songUrlCache["${songId}_${quality.name}"] = "https://example.com/audio_${quality.name.lowercase()}"
+      songUrlCache["${songId}_${quality.name}"] =
+        "https://example.com/audio_${quality.name.lowercase()}"
 
       val resolvedQuality =
         songUrlCache.keys

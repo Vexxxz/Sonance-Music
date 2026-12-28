@@ -1,4 +1,4 @@
-package echo.music.iad1tya.playback
+package vex.sonance.app.playback
 
 import android.content.Context
 import androidx.media3.common.C
@@ -6,41 +6,44 @@ import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.common.Tracks
 import androidx.media3.common.Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM
 import androidx.media3.common.Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM
 import androidx.media3.common.Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM
 import androidx.media3.common.Player.REPEAT_MODE_OFF
 import androidx.media3.common.Player.STATE_ENDED
 import androidx.media3.common.Timeline
+import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.ExoPlayer
-import echo.music.iad1tya.constants.SponsorBlockEnabledKey
-import echo.music.iad1tya.data.SponsorBlockRepository
-import echo.music.iad1tya.db.MusicDatabase
-import echo.music.iad1tya.extensions.currentMetadata
-import echo.music.iad1tya.extensions.getCurrentQueueIndex
-import echo.music.iad1tya.extensions.getQueueWindows
-import echo.music.iad1tya.extensions.metadata
-import echo.music.iad1tya.extensions.togglePlayPause
-import echo.music.iad1tya.models.SponsorBlockSegment
-import echo.music.iad1tya.playback.MusicService.MusicBinder
-import echo.music.iad1tya.playback.queues.Queue
-import echo.music.iad1tya.utils.PlaybackLogLevel
-import echo.music.iad1tya.utils.PlaybackLogManager
-import echo.music.iad1tya.utils.dataStore
-import echo.music.iad1tya.utils.reportException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import vex.sonance.app.constants.SponsorBlockEnabledKey
+import vex.sonance.app.data.SponsorBlockRepository
+import vex.sonance.app.db.MusicDatabase
+import vex.sonance.app.extensions.currentMetadata
+import vex.sonance.app.extensions.getCurrentQueueIndex
+import vex.sonance.app.extensions.getQueueWindows
+import vex.sonance.app.extensions.metadata
+import vex.sonance.app.extensions.togglePlayPause
+import vex.sonance.app.models.SponsorBlockSegment
+import vex.sonance.app.playback.MusicService.MusicBinder
+import vex.sonance.app.playback.queues.Queue
+import vex.sonance.app.utils.PlaybackLogLevel
+import vex.sonance.app.utils.PlaybackLogManager
+import vex.sonance.app.utils.dataStore
+import vex.sonance.app.utils.reportException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlayerConnection(
@@ -72,7 +75,7 @@ class PlayerConnection(
       Timber.tag(TAG).e(e, "Fatal: player property accessed but not initialized")
       throw IllegalStateException(
         "MusicService.player not initialized; possible race condition in service startup",
-        e
+        e,
       )
     }
   }
@@ -95,7 +98,7 @@ class PlayerConnection(
         Triple(
           initialPlayer.playbackState,
           initialPlayer.playWhenReady,
-          initialPlayer.playWhenReady && initialPlayer.playbackState != STATE_ENDED
+          initialPlayer.playWhenReady && initialPlayer.playbackState != STATE_ENDED,
         )
       } catch (e: Exception) {
         Timber.tag(TAG).e(e, "Error during PlayerConnection initialization, using defaults")
@@ -124,34 +127,43 @@ class PlayerConnection(
     combine(
         isPlaying,
         service.castConnectionHandler?.isCasting ?: MutableStateFlow(false),
-        service.castConnectionHandler?.castIsPlaying ?: MutableStateFlow(false)
+        service.castConnectionHandler?.castIsPlaying ?: MutableStateFlow(false),
       ) { localPlaying, isCasting, castPlaying ->
         if (isCasting) castPlaying else localPlaying
       }
       .stateIn(
         scope,
         SharingStarted.Lazily,
-        player.playbackState != STATE_ENDED && player.playWhenReady
+        player.playbackState != STATE_ENDED && player.playWhenReady,
       )
 
   val mediaMetadata = MutableStateFlow(player.currentMetadata)
   val currentSong = mediaMetadata.flatMapLatest { database.song(it?.id) }
-  val currentLyrics =
-    mediaMetadata.flatMapLatest { mediaMetadata -> database.lyrics(mediaMetadata?.id) }
-  val currentFormat =
-    mediaMetadata.flatMapLatest { mediaMetadata -> database.format(mediaMetadata?.id) }
+  val currentLyrics = mediaMetadata.flatMapLatest { mediaMetadata ->
+    database.lyrics(mediaMetadata?.id)
+  }
+  val currentFormat = mediaMetadata.flatMapLatest { mediaMetadata ->
+    database.format(mediaMetadata?.id)
+  }
   val currentLiveAudioFormat = MutableStateFlow<Format?>(null)
-  val isCurrentStreamFromExtension: kotlinx.coroutines.flow.StateFlow<Boolean> = service.currentStreamIsFromExtension
+  val isCurrentStreamFromExtension: kotlinx.coroutines.flow.StateFlow<Boolean> =
+    service.currentStreamIsFromExtension
 
   val duration: kotlinx.coroutines.flow.StateFlow<Long> =
-    combine(mediaMetadata, playbackState) { meta, _ ->
-      val playerDur = try {
-        player.duration
-      } catch (_: Exception) {
-        androidx.media3.common.C.TIME_UNSET
+    combine(mediaMetadata, playbackState) { meta, state ->
+        val playerDur =
+          try {
+            player.duration
+          } catch (_: Exception) {
+            androidx.media3.common.C.TIME_UNSET
+          }
+        vex.sonance.app.playback.PlaybackCutoffGuard.computeEffectiveDuration(
+          canonicalDurationSeconds = meta?.duration,
+          playerDurationMs = playerDur,
+          isPlayerReady = state == Player.STATE_READY,
+        )
       }
-      echo.music.iad1tya.playback.PlaybackCutoffGuard.computeEffectiveDuration(meta?.duration, playerDur)
-    }.stateIn(scope, SharingStarted.Lazily, 0L)
+      .stateIn(scope, SharingStarted.Lazily, 0L)
 
   val queueTitle = MutableStateFlow<String?>(null)
   val queueWindows = MutableStateFlow<List<Timeline.Window>>(emptyList())
@@ -201,6 +213,16 @@ class PlayerConnection(
         service.currentMediaMetadata.collect { newMeta ->
           if (newMeta != null) {
             mediaMetadata.value = newMeta
+          }
+        }
+      }
+
+      scope.launch {
+        service.shuffleOrderVersion.collect {
+          if (playerReadinessFlow.value && player.shuffleModeEnabled) {
+            queueWindows.value = player.getQueueWindows()
+            currentWindowIndex.value = player.getCurrentQueueIndex()
+            updateCanSkipPreviousAndNext()
           }
         }
       }
@@ -416,8 +438,20 @@ class PlayerConnection(
         castHandler.skipToNext()
         return
       }
+      val isBoundedQueue = service.currentQueue.isBoundedCollectionQueue()
+
       if (player.hasNextMediaItem()) {
         player.seekToNext()
+      } else if (isBoundedQueue) {
+        if (player.mediaItemCount > 0) {
+          val firstWindow =
+            player.currentTimeline
+              .getFirstWindowIndex(player.shuffleModeEnabled)
+              .takeIf { it != C.INDEX_UNSET } ?: 0
+          player.seekToDefaultPosition(firstWindow)
+        } else {
+          return
+        }
       } else if (service.automixItems.value.isNotEmpty()) {
         service.addToQueueAutomix(service.automixItems.value[0], 0)
         player.seekToNext()
@@ -602,50 +636,61 @@ class PlayerConnection(
         player.isCommandAvailable(COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) ||
           !window.isLive ||
           player.isCommandAvailable(COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+      val isBoundedQueue = service.currentQueue.isBoundedCollectionQueue()
       canSkipNext.value =
-        window.isLive && window.isDynamic ||
-          player.isCommandAvailable(COMMAND_SEEK_TO_NEXT_MEDIA_ITEM) ||
-          service.automixItems.value.isNotEmpty() ||
-          mediaMetadata.value != null ||
-          player.mediaItemCount > 0
+        if (isBoundedQueue) {
+          player.hasNextMediaItem() || player.mediaItemCount > 1
+        } else {
+          window.isLive && window.isDynamic ||
+            player.isCommandAvailable(COMMAND_SEEK_TO_NEXT_MEDIA_ITEM) ||
+            service.automixItems.value.isNotEmpty() ||
+            mediaMetadata.value != null ||
+            player.mediaItemCount > 0
+        }
     } else {
       canSkipPrevious.value = false
       canSkipNext.value = false
     }
   }
 
+  fun reshuffle() {
+    service.reshuffle()
+  }
+
   private fun startSponsorBlockPolling() {
     sponsorBlockJob?.cancel()
-    sponsorBlockJob =
-      scope.launch {
-        val sponsorBlockEnabledFlow =
-          context.dataStore.data.map {
-            (try {
-              it[SponsorBlockEnabledKey]
-            } catch (e: Exception) {
-              null
-            }) ?: false
-          }
-
-        launch {
-          combine(mediaMetadata, sponsorBlockEnabledFlow) { metadata, enabled ->
-              Pair(metadata, enabled)
-            }
-            .collect { (metadata, enabled) ->
-              if (enabled && metadata != null) {
-                val videoId = metadata.id
-                sponsorBlockSegments.value = sponsorBlockRepository.getSkipSegments(videoId)
-              } else {
-                sponsorBlockSegments.value = emptyList()
-              }
-            }
+    sponsorBlockJob = scope.launch {
+      val sponsorBlockEnabledFlow =
+        context.dataStore.data.map {
+          (try {
+            it[SponsorBlockEnabledKey]
+          } catch (e: Exception) {
+            null
+          }) ?: false
         }
 
-        launch {
-          while (true) {
-            if (player.isPlaying) {
-              val currentSegments = sponsorBlockSegments.value
-              if (currentSegments.isNotEmpty()) {
+      launch {
+        combine(mediaMetadata, sponsorBlockEnabledFlow.distinctUntilChanged()) { metadata, enabled ->
+            metadata?.id to enabled
+          }
+          .distinctUntilChanged()
+          .collect { (videoId, enabled) ->
+            if (enabled && videoId != null) {
+              sponsorBlockSegments.value = sponsorBlockRepository.getSkipSegments(videoId)
+            } else {
+              sponsorBlockSegments.value = emptyList()
+            }
+          }
+      }
+
+      launch {
+        combine(sponsorBlockSegments, isPlaying) { segments, playing ->
+            segments to playing
+          }
+          .collectLatest { (currentSegments, playing) ->
+            if (!playing || currentSegments.isEmpty()) return@collectLatest
+            while (isActive) {
+              if (player.isPlaying) {
                 val currentPosSec = player.currentPosition / 1000f
                 for (segment in currentSegments) {
                   if (currentPosSec >= segment.segment[0] && currentPosSec < segment.segment[1]) {
@@ -657,11 +702,11 @@ class PlayerConnection(
                   }
                 }
               }
+              delay(500)
             }
-            delay(500)
           }
-        }
       }
+    }
   }
 
   fun dispose() {
