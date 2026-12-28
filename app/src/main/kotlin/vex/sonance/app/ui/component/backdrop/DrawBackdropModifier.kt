@@ -7,12 +7,10 @@
  * scale for cheaper effect rendering. KMP expect/actual declarations were
  * merged into this single Android source set. Package renamed accordingly.
  */
-package echo.music.iad1tya.ui.component.backdrop
+package vex.sonance.app.ui.component.backdrop
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -28,26 +26,28 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.ObserverModifierNode
+import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.observeReads
 import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import echo.music.iad1tya.ui.component.backdrop.backdrops.LayerBackdrop
-import echo.music.iad1tya.ui.component.backdrop.highlight.Highlight
-import echo.music.iad1tya.ui.component.backdrop.highlight.HighlightElement
-import echo.music.iad1tya.ui.component.backdrop.internal.ShapeProvider
-import echo.music.iad1tya.ui.component.backdrop.internal.recordLayer
-import echo.music.iad1tya.ui.component.backdrop.shadow.InnerShadow
-import echo.music.iad1tya.ui.component.backdrop.shadow.InnerShadowElement
-import echo.music.iad1tya.ui.component.backdrop.shadow.Shadow
-import echo.music.iad1tya.ui.component.backdrop.shadow.ShadowElement
+import vex.sonance.app.ui.component.backdrop.backdrops.LayerBackdrop
+import vex.sonance.app.ui.component.backdrop.highlight.Highlight
+import vex.sonance.app.ui.component.backdrop.highlight.HighlightElement
+import vex.sonance.app.ui.component.backdrop.internal.ShapeProvider
+import vex.sonance.app.ui.component.backdrop.internal.recordLayer
+import vex.sonance.app.ui.component.backdrop.shadow.InnerShadow
+import vex.sonance.app.ui.component.backdrop.shadow.InnerShadowElement
+import vex.sonance.app.ui.component.backdrop.shadow.Shadow
+import vex.sonance.app.ui.component.backdrop.shadow.ShadowElement
 
 private val DefaultHighlight = { Highlight.Default }
 private val DefaultShadow = { Shadow.Default }
@@ -62,7 +62,7 @@ fun Modifier.drawPlainBackdrop(
   onDrawBehind: (DrawScope.() -> Unit)? = null,
   onDrawBackdrop: DrawScope.(drawBackdrop: DrawScope.() -> Unit) -> Unit = DefaultOnDrawBackdrop,
   onDrawSurface: (DrawScope.() -> Unit)? = null,
-  onDrawFront: (DrawScope.() -> Unit)? = null
+  onDrawFront: (DrawScope.() -> Unit)? = null,
 ): Modifier {
   val shapeProvider = ShapeProvider(shape)
   return this.then(
@@ -83,7 +83,7 @@ fun Modifier.drawPlainBackdrop(
         onDrawBackdrop = onDrawBackdrop,
         onDrawSurface = onDrawSurface,
         onDrawFront = onDrawFront,
-        backdropScale = 1f
+        backdropScale = 1f,
       )
     )
 }
@@ -106,7 +106,7 @@ fun Modifier.drawBackdrop(
   // processes far fewer pixels. Pixel-sized effect parameters (blur radius, lens
   // refraction) must be pre-multiplied by the same factor by the caller; the blur
   // hides the upscaling. 1f keeps the original full resolution behavior.
-  backdropScale: Float = 1f
+  backdropScale: Float = 1f,
 ): Modifier {
   val shapeProvider = ShapeProvider(shape)
   return this.then(
@@ -148,7 +148,7 @@ fun Modifier.drawBackdrop(
         onDrawBackdrop = onDrawBackdrop,
         onDrawSurface = onDrawSurface,
         onDrawFront = onDrawFront,
-        backdropScale = backdropScale.coerceIn(0.05f, 1f)
+        backdropScale = backdropScale.coerceIn(0.05f, 1f),
       )
     )
 }
@@ -163,7 +163,7 @@ private class DrawBackdropElement(
   val onDrawBackdrop: DrawScope.(drawBackdrop: DrawScope.() -> Unit) -> Unit,
   val onDrawSurface: (DrawScope.() -> Unit)?,
   val onDrawFront: (DrawScope.() -> Unit)?,
-  val backdropScale: Float
+  val backdropScale: Float,
 ) : ModifierNodeElement<DrawBackdropNode>() {
 
   override fun create(): DrawBackdropNode {
@@ -177,7 +177,7 @@ private class DrawBackdropElement(
       onDrawBackdrop = onDrawBackdrop,
       onDrawSurface = onDrawSurface,
       onDrawFront = onDrawFront,
-      backdropScale = backdropScale
+      backdropScale = backdropScale,
     )
   }
 
@@ -254,7 +254,7 @@ private class DrawBackdropNode(
   var onDrawBackdrop: DrawScope.(drawBackdrop: DrawScope.() -> Unit) -> Unit,
   var onDrawSurface: (DrawScope.() -> Unit)?,
   var onDrawFront: (DrawScope.() -> Unit)?,
-  var backdropScale: Float
+  var backdropScale: Float,
 ) :
   LayoutModifierNode,
   DrawModifierNode,
@@ -274,10 +274,10 @@ private class DrawBackdropNode(
   private val layoutLayerBlock: GraphicsLayerScope.() -> Unit = {
     clip = true
     shape = shapeProvider.shape
-    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
   }
 
-  private var layoutCoordinates: LayoutCoordinates? by mutableStateOf(null, neverEqualPolicy())
+  private var layoutCoordinates: LayoutCoordinates? = null
+  private var lastWindowPos: Offset = Offset.Unspecified
 
   private var padding by mutableFloatStateOf(0f)
 
@@ -299,7 +299,7 @@ private class DrawBackdropNode(
         drawBackdrop(
           density = effectScope,
           coordinates = layoutCoordinates,
-          layerBlock = layerBlock
+          layerBlock = layerBlock,
         )
       }
     }
@@ -312,37 +312,40 @@ private class DrawBackdropNode(
   }
 
   private val drawBackdropLayer: DrawScope.() -> Unit = {
-    val layer = graphicsLayer
-    if (layer != null) {
-      val padding = padding
-      val scale = backdropScale
+    val layer =
+      graphicsLayer
+        ?: requireGraphicsContext().createGraphicsLayer().also {
+          graphicsLayer = it
+          it.renderEffect = effectScope.renderEffect
+        }
+    val padding = padding
+    val scale = backdropScale
 
-      recordLayer(
-        this@DrawBackdropNode,
-        layer,
-        size =
-          IntSize(
-            ((size.width * scale).toInt() + padding.toInt() * 2).coerceAtLeast(1),
-            ((size.height * scale).toInt() + padding.toInt() * 2).coerceAtLeast(1)
-          ),
-        block = recordBackdropBlock
-      )
+    recordLayer(
+      this@DrawBackdropNode,
+      layer,
+      size =
+        IntSize(
+          ((size.width * scale).toInt() + padding.toInt() * 2).coerceAtLeast(1),
+          ((size.height * scale).toInt() + padding.toInt() * 2).coerceAtLeast(1),
+        ),
+      block = recordBackdropBlock,
+    )
 
-      layer.topLeft =
-        if (padding != 0f) IntOffset(-padding.toInt(), -padding.toInt()) else IntOffset.Zero
-      if (scale != 1f) {
-        // Vendored addition: stretch the low resolution layer back over the
-        // full surface; the blur in the effect chain masks the upscaling.
-        scale(1f / scale, pivot = Offset.Zero) { drawLayer(layer) }
-      } else {
-        drawLayer(layer)
-      }
+    layer.topLeft =
+      if (padding != 0f) IntOffset(-padding.toInt(), -padding.toInt()) else IntOffset.Zero
+    if (scale != 1f) {
+      // Vendored addition: stretch the low resolution layer back over the
+      // full surface; the blur in the effect chain masks the upscaling.
+      scale(1f / scale, pivot = Offset.Zero) { drawLayer(layer) }
+    } else {
+      drawLayer(layer)
     }
   }
 
   override fun MeasureScope.measure(
     measurable: Measurable,
-    constraints: Constraints
+    constraints: Constraints,
   ): MeasureResult {
     val placeable = measurable.measure(constraints)
     return layout(placeable.width, placeable.height) {
@@ -374,10 +377,17 @@ private class DrawBackdropNode(
   override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
     if (coordinates.isAttached) {
       if (backdrop.isCoordinatesDependent) {
-        layoutCoordinates = coordinates
+        val pos = coordinates.positionInWindow()
+        if (layoutCoordinates !== coordinates || lastWindowPos != pos) {
+          layoutCoordinates = coordinates
+          lastWindowPos = pos
+          invalidateDraw()
+        }
       } else {
         if (layoutCoordinates != null) {
           layoutCoordinates = null
+          lastWindowPos = Offset.Unspecified
+          invalidateDraw()
         }
       }
       exportedBackdrop?.layerCoordinates = coordinates
@@ -405,9 +415,6 @@ private class DrawBackdropNode(
   }
 
   override fun onAttach() {
-    val graphicsContext = requireGraphicsContext()
-    graphicsLayer = graphicsContext.createGraphicsLayer()
-
     observeEffects()
   }
 
@@ -420,6 +427,7 @@ private class DrawBackdropNode(
 
     effectScope.reset()
     layoutCoordinates = null
+    lastWindowPos = Offset.Unspecified
     exportedBackdrop?.layerCoordinates = null
   }
 }

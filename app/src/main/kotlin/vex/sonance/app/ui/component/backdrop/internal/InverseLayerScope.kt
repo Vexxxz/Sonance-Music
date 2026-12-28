@@ -7,7 +7,7 @@
  * scale for cheaper effect rendering. KMP expect/actual declarations were
  * merged into this single Android source set. Package renamed accordingly.
  */
-package echo.music.iad1tya.ui.component.backdrop.internal
+package vex.sonance.app.ui.component.backdrop.internal
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -98,7 +98,7 @@ internal class InverseLayerScope : GraphicsLayerScope {
   private fun DrawTransform.inverseTransformAtTopLeft(
     rotationZ: Float = 0f,
     scaleX: Float = 1f,
-    scaleY: Float = 1f
+    scaleY: Float = 1f,
   ) {
     if (rotationZ == 0f) {
       if (scaleX != 0f && scaleY != 0f) {

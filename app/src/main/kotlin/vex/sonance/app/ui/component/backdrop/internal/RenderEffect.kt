@@ -7,7 +7,7 @@
  * scale for cheaper effect rendering. KMP expect/actual declarations were
  * merged into this single Android source set. Package renamed accordingly.
  */
-package echo.music.iad1tya.ui.component.backdrop.internal
+package vex.sonance.app.ui.component.backdrop.internal
 
 import android.os.Build
 import androidx.annotation.RequiresApi
@@ -15,15 +15,15 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.asAndroidColorFilter
 import androidx.compose.ui.graphics.asComposeRenderEffect
-import echo.music.iad1tya.ui.component.backdrop.RuntimeShader
-import echo.music.iad1tya.ui.component.backdrop.asAndroidRuntimeShader
+import vex.sonance.app.ui.component.backdrop.RuntimeShader
+import vex.sonance.app.ui.component.backdrop.asAndroidRuntimeShader
 
 @RequiresApi(Build.VERSION_CODES.S)
 internal fun RenderEffect?.chain(other: RenderEffect): RenderEffect {
   return if (this != null) {
     android.graphics.RenderEffect.createChainEffect(
         other.asAndroidRenderEffect(),
-        this.asAndroidRenderEffect()
+        this.asAndroidRenderEffect(),
       )
       .asComposeRenderEffect()
   } else {
@@ -34,11 +34,11 @@ internal fun RenderEffect?.chain(other: RenderEffect): RenderEffect {
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal fun RuntimeShaderEffect(
   runtimeShader: RuntimeShader,
-  uniformShaderName: String
+  uniformShaderName: String,
 ): RenderEffect {
   return android.graphics.RenderEffect.createRuntimeShaderEffect(
       runtimeShader.asAndroidRuntimeShader(),
-      uniformShaderName
+      uniformShaderName,
     )
     .asComposeRenderEffect()
 }
@@ -46,18 +46,16 @@ internal fun RuntimeShaderEffect(
 @RequiresApi(Build.VERSION_CODES.S)
 internal fun ColorFilterEffect(
   renderEffect: RenderEffect?,
-  colorFilter: ColorFilter
+  colorFilter: ColorFilter,
 ): RenderEffect {
   return if (renderEffect != null) {
     android.graphics.RenderEffect.createColorFilterEffect(
         colorFilter.asAndroidColorFilter(),
-        renderEffect.asAndroidRenderEffect()
+        renderEffect.asAndroidRenderEffect(),
       )
       .asComposeRenderEffect()
   } else {
-    android.graphics.RenderEffect.createColorFilterEffect(
-        colorFilter.asAndroidColorFilter(),
-      )
+    android.graphics.RenderEffect.createColorFilterEffect(colorFilter.asAndroidColorFilter())
       .asComposeRenderEffect()
   }
 }

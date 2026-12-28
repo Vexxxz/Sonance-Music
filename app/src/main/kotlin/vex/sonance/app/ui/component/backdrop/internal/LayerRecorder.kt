@@ -7,7 +7,7 @@
  * scale for cheaper effect rendering. KMP expect/actual declarations were
  * merged into this single Android source set. Package renamed accordingly.
  */
-package echo.music.iad1tya.ui.component.backdrop.internal
+package vex.sonance.app.ui.component.backdrop.internal
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -24,7 +24,7 @@ internal fun DrawScope.recordLayer(
   node: DelegatableNode,
   layer: GraphicsLayer,
   size: IntSize = this.size.toIntSize(),
-  block: DrawScope.() -> Unit
+  block: DrawScope.() -> Unit,
 ) {
   val density = node.requireDensity()
   layer.record(size) {

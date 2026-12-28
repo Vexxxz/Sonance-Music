@@ -7,7 +7,7 @@
  * scale for cheaper effect rendering. KMP expect/actual declarations were
  * merged into this single Android source set. Package renamed accordingly.
  */
-package echo.music.iad1tya.ui.component.backdrop
+package vex.sonance.app.ui.component.backdrop
 
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RenderEffect
@@ -37,6 +37,9 @@ internal abstract class BackdropEffectScopeImpl : BackdropEffectScope, RuntimeSh
   override var layoutDirection: LayoutDirection = LayoutDirection.Ltr
   override var padding: Float = 0f
   override var renderEffect: RenderEffect? = null
+  var appliedBlurPx: Float = 0f
+  var appliedSaturation: Float = 1f
+  var hasPositionDependentEffect: Boolean = false
 
   private val runtimeShaderCache = RuntimeShaderCacheImpl()
 
@@ -72,6 +75,9 @@ internal abstract class BackdropEffectScopeImpl : BackdropEffectScope, RuntimeSh
   fun apply(effects: BackdropEffectScope.() -> Unit) {
     padding = 0f
     renderEffect = null
+    appliedBlurPx = 0f
+    appliedSaturation = 1f
+    hasPositionDependentEffect = false
     effects()
   }
 
@@ -82,6 +88,9 @@ internal abstract class BackdropEffectScopeImpl : BackdropEffectScope, RuntimeSh
     layoutDirection = LayoutDirection.Ltr
     padding = 0f
     renderEffect = null
+    appliedBlurPx = 0f
+    appliedSaturation = 1f
+    hasPositionDependentEffect = false
     runtimeShaderCache.clear()
   }
 }
