@@ -1,15 +1,15 @@
-package com.music.innertube.pages
+package vex.sonance.innertube.pages
 
-import com.music.echo.metadata.cleaner.ApiText
-import com.music.innertube.models.Album
-import com.music.innertube.models.Artist
-import com.music.innertube.models.BrowseEndpoint
-import com.music.innertube.models.PlaylistPanelVideoRenderer
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint
-import com.music.innertube.models.oddElements
-import com.music.innertube.models.splitBySeparator
-import com.music.innertube.utils.parseTime
+import vex.sonance.innertube.models.Album
+import vex.sonance.innertube.models.Artist
+import vex.sonance.innertube.models.BrowseEndpoint
+import vex.sonance.innertube.models.PlaylistPanelVideoRenderer
+import vex.sonance.innertube.models.SongItem
+import vex.sonance.innertube.models.WatchEndpoint
+import vex.sonance.innertube.models.oddElements
+import vex.sonance.innertube.models.splitBySeparator
+import vex.sonance.innertube.utils.parseTime
+import vex.sonance.metadata.cleaner.ApiText
 
 data class NextResult(
   val title: String? = null,
@@ -58,7 +58,7 @@ object NextPage {
           it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
         } != null,
       libraryAddToken = libraryTokens.addToken,
-      libraryRemoveToken = libraryTokens.removeToken
+      libraryRemoveToken = libraryTokens.removeToken,
     )
   }
 }

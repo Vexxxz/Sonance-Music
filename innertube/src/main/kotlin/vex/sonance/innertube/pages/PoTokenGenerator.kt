@@ -1,4 +1,4 @@
-package com.music.innertube.pages
+package vex.sonance.innertube.pages
 
 import org.schabi.newpipe.extractor.services.youtube.PoTokenProvider
 import org.schabi.newpipe.extractor.services.youtube.PoTokenResult
