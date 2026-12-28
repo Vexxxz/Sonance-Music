@@ -1,4 +1,4 @@
-package echo.music.iad1tya.echomusic.shapes
+package vex.sonance.app.system.shapes
 
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
@@ -28,7 +28,7 @@ class RoundedStarShape(
   override fun createOutline(
     size: Size,
     layoutDirection: LayoutDirection,
-    density: Density
+    density: Density,
   ): Outline =
     Outline.Generic(
       Path().apply {
