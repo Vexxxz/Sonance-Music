@@ -1,19 +1,17 @@
-package echo.music.iad1tya.extensions
+package vex.sonance.app.extensions
 
 import androidx.sqlite.db.SimpleSQLiteQuery
 import java.net.InetSocketAddress
 import java.net.InetSocketAddress.createUnresolved
 
-inline fun <reified T : Enum<T>> String?.toEnum(defaultValue: T): T =
-  if (this == null) {
+inline fun <reified T : Enum<T>> String?.toEnum(defaultValue: T): T {
+  val name = this ?: return defaultValue
+  return try {
+    enumValueOf(name)
+  } catch (_: IllegalArgumentException) {
     defaultValue
-  } else {
-    try {
-      enumValueOf(this)
-    } catch (e: IllegalArgumentException) {
-      defaultValue
-    }
   }
+}
 
 fun String.toSQLiteQuery(): SimpleSQLiteQuery = SimpleSQLiteQuery(this)
 
