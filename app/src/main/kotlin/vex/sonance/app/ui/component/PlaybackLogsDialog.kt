@@ -1,6 +1,7 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,30 +14,28 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import echo.music.iad1tya.R
-import echo.music.iad1tya.utils.PlaybackLogEntry
-import echo.music.iad1tya.utils.PlaybackLogLevel
+import vex.sonance.app.R
+import vex.sonance.app.ui.theme.SonanceStageTokens
+import vex.sonance.app.utils.PlaybackLogEntry
+import vex.sonance.app.utils.PlaybackLogLevel
 
 @Composable
 fun PlaybackLogsDialog(logs: List<PlaybackLogEntry>, onClear: () -> Unit, onDismiss: () -> Unit) {
+  val stage = SonanceStageTokens.colors
   val listState = rememberLazyListState()
 
   LaunchedEffect(logs.size) {
@@ -49,10 +48,23 @@ fun PlaybackLogsDialog(logs: List<PlaybackLogEntry>, onClear: () -> Unit, onDism
 
   DefaultDialog(
     onDismiss = onDismiss,
-    icon = { Icon(painterResource(R.drawable.bug_report), contentDescription = null) },
-    title = { Text(stringResource(R.string.playback_logs_title)) },
+    icon = {
+      Icon(
+        painter = painterResource(R.drawable.bug_report),
+        contentDescription = null,
+        tint = stage.accent,
+      )
+    },
+    title = {
+      Text(
+        text = stringResource(R.string.playback_logs_title),
+        style = SonanceStageTokens.type.sectionTitle,
+        color = stage.inkPrimary,
+      )
+    },
     buttons = {
-      TextButton(
+      StageActionButton(
+        label = stringResource(R.string.copy),
         onClick = {
           val textToCopy =
             logs.joinToString("\n") { log ->
@@ -72,21 +84,28 @@ fun PlaybackLogsDialog(logs: List<PlaybackLogEntry>, onClear: () -> Unit, onDism
           cm.setPrimaryClip(clip)
           Toast.makeText(context, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
         },
-        enabled = logs.isNotEmpty()
-      ) {
-        Text(stringResource(R.string.copy))
-      }
-      TextButton(onClick = onClear) { Text(stringResource(R.string.clear)) }
-      Spacer(modifier = Modifier.width(8.dp))
-      Button(onClick = onDismiss) { Text(stringResource(android.R.string.ok)) }
-    }
+        enabled = logs.isNotEmpty(),
+        tone = StageButtonTone.Ghost,
+      )
+      StageActionButton(
+        label = stringResource(R.string.clear),
+        onClick = onClear,
+        tone = StageButtonTone.Ghost,
+      )
+      Spacer(modifier = Modifier.width(4.dp))
+      StageActionButton(
+        label = stringResource(android.R.string.ok),
+        onClick = onDismiss,
+      )
+    },
   ) {
     Box(modifier = Modifier.fillMaxWidth().height(400.dp)) {
       if (logs.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
           Text(
             text = stringResource(R.string.no_playback_logs),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = SonanceStageTokens.type.body,
+            color = stage.inkSecondary,
           )
         }
       } else {
@@ -100,58 +119,51 @@ fun PlaybackLogsDialog(logs: List<PlaybackLogEntry>, onClear: () -> Unit, onDism
 
 @Composable
 private fun PlaybackLogEntryItem(log: PlaybackLogEntry) {
-  Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+  val stage = SonanceStageTokens.colors
+  val (badgeBg, badgeFg) =
+    when (log.level) {
+      PlaybackLogLevel.ERROR -> stage.error.copy(alpha = 0.16f) to stage.error
+      PlaybackLogLevel.WARNING -> stage.warning.copy(alpha = 0.16f) to stage.warning
+      PlaybackLogLevel.BOT -> stage.secondary.copy(alpha = 0.16f) to stage.secondary
+      PlaybackLogLevel.INFO -> stage.accent.copy(alpha = 0.16f) to stage.accent
+      PlaybackLogLevel.DEBUG -> stage.tray to stage.inkSecondary
+    }
+  Column(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
       Text(
         text = log.timestamp,
-        style = MaterialTheme.typography.labelSmall,
-        fontFamily = FontFamily.Monospace,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        style = SonanceStageTokens.type.microTag.copy(fontFamily = FontFamily.Monospace),
+        color = stage.inkMuted,
       )
       Spacer(modifier = Modifier.width(8.dp))
       Surface(
-        shape = RoundedCornerShape(8.dp),
-        color =
-          when (log.level) {
-            PlaybackLogLevel.ERROR -> MaterialTheme.colorScheme.errorContainer
-            PlaybackLogLevel.WARNING -> Color(0xFFFFF3CD)
-            PlaybackLogLevel.BOT -> MaterialTheme.colorScheme.secondaryContainer
-            PlaybackLogLevel.INFO -> MaterialTheme.colorScheme.primaryContainer
-            PlaybackLogLevel.DEBUG -> MaterialTheme.colorScheme.surfaceVariant
-          }
+        shape = SonanceStageTokens.shapes.tag,
+        color = badgeBg,
+        border = BorderStroke(1.dp, badgeFg.copy(alpha = 0.3f)),
       ) {
         Text(
           text = log.level.name,
-          style = MaterialTheme.typography.labelSmall,
-          modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
-          color =
-            when (log.level) {
-              PlaybackLogLevel.ERROR -> MaterialTheme.colorScheme.onErrorContainer
-              PlaybackLogLevel.WARNING -> Color(0xFF856404)
-              PlaybackLogLevel.BOT -> MaterialTheme.colorScheme.onSecondaryContainer
-              PlaybackLogLevel.INFO -> MaterialTheme.colorScheme.onPrimaryContainer
-              PlaybackLogLevel.DEBUG -> MaterialTheme.colorScheme.onSurfaceVariant
-            }
+          style = SonanceStageTokens.type.microTag.copy(fontFamily = FontFamily.Monospace),
+          modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+          color = badgeFg,
+          fontWeight = FontWeight.Bold,
         )
       }
     }
 
     Text(
       text = log.message,
-      style = MaterialTheme.typography.bodySmall,
-      fontFamily = FontFamily.Monospace,
-      fontWeight =
-        if (log.level == PlaybackLogLevel.BOT) androidx.compose.ui.text.font.FontWeight.Bold
-        else null
+      style = SonanceStageTokens.type.microTag.copy(fontFamily = FontFamily.Monospace),
+      color = stage.inkPrimary,
+      fontWeight = if (log.level == PlaybackLogLevel.BOT) FontWeight.Bold else null,
     )
     log.details?.let { details ->
       Text(
         text = details,
-        style = MaterialTheme.typography.bodySmall,
-        fontFamily = FontFamily.Monospace,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = SonanceStageTokens.type.microTag.copy(fontFamily = FontFamily.Monospace),
+        color = stage.inkSecondary,
         maxLines = 3,
-        overflow = TextOverflow.Ellipsis
+        overflow = TextOverflow.Ellipsis,
       )
     }
   }
