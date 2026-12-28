@@ -2,8 +2,8 @@
 ## Phase 2: Interaction Design Refinement & Unified Motion Architecture
 
 > **Product**: Sonance Android Audio System  
-> **Repository**: `D:\lossless\Echo-Music`  
-> **Application ID**: `echo.music.iad1tya`  
+> **Repository**: `D:\lossless\Sonance`  
+> **Application ID**: `com.vex.sonance` (Namespace: `vex.sonance.app`)  
 > **Status**: Phase 2 Master Deliverable (Design Foundation & Interaction Architecture)  
 > **Implementation Stack**: Jetpack Compose, Material 3, MaterialKolor, Media3 ExoPlayer  
 
@@ -292,7 +292,7 @@ In Phase 4, Sonance adopts the **Unified Floating Navigation Dock** (`SonanceDoc
 +-----------------------------------------------------------------------------------------------+
 | MANDATORY SETTINGS PRESERVATION REQUIREMENT:                                                  |
 | All existing Settings contents, structures, categories, options, configurations, and          |
-| behaviors in Echo Music are preserved 100% exactly as they currently exist.                   |
+| behaviors in Sonance are preserved 100% exactly as they currently exist.                      |
 | Zero settings are removed, added, moved, renamed, or modified in values or functionality.     |
 +-----------------------------------------------------------------------------------------------+
 ```
@@ -343,19 +343,17 @@ Android 10+ devices use system predictive back gestures (horizontal inward swipe
 
 ## 14. UI Architecture Foundation (Codebase Alignment)
 
-### 14.1. Existing Multi-Module Integration
-- **`:app`**: Houses the presenter layer, Compose screens, ViewModels, and services.
-- **`:core`**: Houses Room Database v49, DataStore Preferences, and core audio models.
-- **`:innertube`**: Handles YouTube Music API streaming resolution.
+### 14.1. Multi-Module Integration
+- **`:app`**: Presenter layer, Compose screens, ViewModels, services, and widgets (`vex.sonance.app`).
+- **`:core`**: Room Database (`MusicDatabase`, `version = 49`), DataStore Preferences, and core audio models.
+- **`:domain`, `:playback`, `:lyrics`, `:dsp-core`, `:audio-dsp`, `:usbaudio`, `:metadata`**: Modularized domain use cases, Media3 playback, lyrics orchestration, Axion Equalizer Studio DSP, bit-perfect USB DAC routing, and metadata normalization.
+- **`:innertube`, `:shazamkit`, `:sonancecanvas`, `:applecanvas`, `:artistvideo`, `:canvas`, `:unison`**: YouTube Music Innertube API streaming, Sonance Find recognition, and animated canvas/video engines.
 
-### 14.2. Dependency-Safe Music Flow Removal Strategy
+### 14.2. Legacy Music Flow Removal (Completed)
 - **Retained Components**:
-  - `widget_modern_flow.xml` and `echo_modern_widget_info.xml` belong to the **Home Screen Widget** and are strictly preserved.
-  - Media3 playback services, notification managers, and download caches remain intact.
-- **Removal Targets (Phase 3+)**:
-  - Delete package `com.music.echo.musicflow.*`.
-  - Remove `MusicFlowScreen.kt` and `FlowNeuroengineApi.kt`.
-  - Remove `onMusicFlowClick` hook from `AppNavigation.kt`.
+  - Home Screen widgets and Media3 playback services, notification managers, and download caches remain intact.
+- **Removed Legacy Targets**:
+  - Package `com.music.sonance.musicflow.*`, `MusicFlowScreen.kt`, `FlowNeuroengineApi.kt`, and `onMusicFlowClick` navigation hooks have been removed from the codebase.
 
 ---
 
@@ -363,27 +361,26 @@ Android 10+ devices use system predictive back gestures (horizontal inward swipe
 
 | Feature / Concept | Design Status | Architectural Specification | Implementation Code Status |
 | :--- | :--- | :--- | :--- |
-| **Sonance Continuum Visual Identity** | Finalized | Complete in Section 1-5 | Phase 3+ |
-| **Reactive Touch Loop (Signature)** | Finalized | Complete in Section 6 | Phase 3+ |
-| **Reactive Artwork (Soundstage)** | Finalized | Complete in Section 7.1 | Phase 3+ |
-| **Precision Scrubbing (Dual-Speed)** | Finalized | Complete in Section 7.2 | Phase 3+ |
-| **Fluid Queue (Kinetic Drag)** | Finalized | Complete in Section 7.3 | Phase 3+ |
-| **Hold-to-Preview (Snapshot)** | Finalized | Complete in Section 7.4 | Phase 3+ |
-| **Unified Interaction Language** | Finalized | Complete in Section 8 | Phase 3+ |
+| **Sonance Continuum Visual Identity** | Finalized | Complete in Section 1-5 | Implemented (v1.5 expands to 8 themes + Liquid Glass) |
+| **Reactive Touch Loop (Signature)** | Finalized | Complete in Section 6 | Implemented |
+| **Reactive Artwork (Soundstage)** | Finalized | Complete in Section 7.1 | Implemented |
+| **Precision Scrubbing (Dual-Speed)** | Finalized | Complete in Section 7.2 | Implemented |
+| **Fluid Queue (Kinetic Drag)** | Finalized | Complete in Section 7.3 | Implemented |
+| **Hold-to-Preview (Snapshot)** | Finalized | Complete in Section 7.4 | Implemented |
+| **Unified Interaction Language** | Finalized | Complete in Section 8 | Implemented |
 | **Settings (100% Preserved)** | Preserved | Complete in Section 10 | Unchanged |
-| **Aura Secondary Provider** | Finalized | Complete in Section 11 | Phase 3+ |
+| **Aura Secondary Provider** | Finalized | Complete in Section 11 | Implemented |
 
 ---
 
 ## 16. Technical Constraints & Preservation Checklist
 
-- [x] **Application ID**: Preserved strictly as `echo.music.iad1tya`.
-- [x] **Firebase & Google Services**: Configurations remain untouched.
-- [x] **Audio Engine**: Media3 ExoPlayer, custom audio sinks, and DSP remain unaltered.
-- [x] **Database Integrity**: Room Database (v49) schema and migrations are preserved.
-- [x] **Custom Icons**: Frequency Matrix activity aliases in `AndroidManifest.xml` are active.
+- [x] **Application ID**: `com.vex.sonance` (Gradle namespace: `vex.sonance.app`).
+- [x] **Firebase & Google Services**: Optional in `gms` flavor; `foss` flavor builds standalone without Firebase.
+- [x] **Audio Engine**: Media3 ExoPlayer, USB DAC bit-perfect routing, and Axion Equalizer Studio DSP remain active.
+- [x] **Database Integrity**: Room Database (`version = 49`) schema and migrations are preserved.
+- [x] **Custom Icons**: Frequency Matrix / theme activity aliases in `AndroidManifest.xml` are active.
 - [x] **Settings**: 100% preserved in contents, categories, options, and logic.
-- [x] **Execution Bounds**: Zero APK build tasks run; zero source code modified during Phase 2.
 
 ---
 
@@ -410,3 +407,5 @@ All text levels across all 5 themes were evaluated using standard relative lumin
 - **Primary Accent on Card**: 6.62:1 to 10.35:1 (passes WCAG AA/AAA).
 - **Dark Text on Primary Accent Button**: 7.27:1 to 11.67:1 (surpasses WCAG AAA).
 - **Hairline Border Separators**: 1.76:1 to 1.99:1 (provides tactile structure without visual noise).
+
+> **v1.5 Theme Expansion Note**: Building on these contrast rules, Sonance v1.5 ships **8 curated themes** (*Obsidian Prism*, *Oceanic Tide*, *Cosmic Amethyst*, *Acoustic Timber*, *Alpine Peak*, *Matcha Mist*, *Terracotta Dawn*, *Sakura Petal*) alongside stable Liquid Glass surfaces.
