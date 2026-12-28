@@ -1,16 +1,17 @@
-package echo.music.iad1tya.ui.screens.settings
+package vex.sonance.app.ui.screens.settings
 
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import echo.music.iad1tya.utils.RingtoneHelper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import vex.sonance.app.utils.RingtoneHelper
 
+/** UI state for the song-to-ringtone trimmer and export progress workflow. */
 data class RingtoneUiState(
   val showTrimmer: Boolean = false,
   val showProgress: Boolean = false,
@@ -22,9 +23,10 @@ data class RingtoneUiState(
   val statusMessage: String = "",
   val isComplete: Boolean = false,
   val isSuccess: Boolean = false,
-  val ringtoneUri: Uri? = null
+  val ringtoneUri: Uri? = null,
 )
 
+/** Coordinates trimming, exporting, and assigning a track segment as the device ringtone. */
 class RingtoneViewModel : ViewModel() {
   private val _uiState = MutableStateFlow(RingtoneUiState())
   val uiState: StateFlow<RingtoneUiState> = _uiState.asStateFlow()
@@ -36,7 +38,7 @@ class RingtoneViewModel : ViewModel() {
         targetSongId = songId,
         targetSongTitle = title,
         targetSongArtist = artist,
-        targetSongDuration = durationSeconds * 1000L
+        targetSongDuration = durationSeconds * 1000L,
       )
     }
   }
@@ -45,9 +47,8 @@ class RingtoneViewModel : ViewModel() {
     _uiState.update { it.copy(showTrimmer = false) }
   }
 
-  suspend fun getStreamUrl(context: Context, songId: String): String? {
-    return RingtoneHelper.getStreamUrl(context, songId)
-  }
+  suspend fun getStreamUrl(context: Context, songId: String): String? =
+    RingtoneHelper.getStreamUrl(context, songId)
 
   fun setAsRingtone(context: Context, startMs: Long, endMs: Long) {
     val state = _uiState.value
@@ -55,16 +56,15 @@ class RingtoneViewModel : ViewModel() {
     val title = state.targetSongTitle ?: "Unknown"
     val artist = state.targetSongArtist ?: "Unknown"
 
-    hideTrimmer()
-
     _uiState.update {
       it.copy(
+        showTrimmer = false,
         showProgress = true,
         progress = 0f,
         statusMessage = "Starting...",
         isComplete = false,
         isSuccess = false,
-        ringtoneUri = null
+        ringtoneUri = null,
       )
     }
 
@@ -85,10 +85,10 @@ class RingtoneViewModel : ViewModel() {
               isComplete = true,
               isSuccess = success,
               statusMessage = message,
-              ringtoneUri = uri
+              ringtoneUri = uri,
             )
           }
-        }
+        },
       )
     }
   }
@@ -102,11 +102,9 @@ class RingtoneViewModel : ViewModel() {
     dismissProgress()
   }
 
-  fun hasSettingsPermission(context: Context): Boolean {
-    return RingtoneHelper.hasSettingsPermission(context)
-  }
+  fun hasSettingsPermission(context: Context): Boolean =
+    RingtoneHelper.hasSettingsPermission(context)
 
-  fun requestSettingsPermission(context: Context) {
+  fun requestSettingsPermission(context: Context) =
     RingtoneHelper.requestSettingsPermission(context)
-  }
 }
