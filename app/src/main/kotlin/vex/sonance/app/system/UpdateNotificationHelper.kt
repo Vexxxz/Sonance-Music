@@ -1,4 +1,4 @@
-package echo.music.iad1tya.echomusic
+package vex.sonance.app.system
 
 import android.Manifest
 import android.app.NotificationChannel
@@ -12,8 +12,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
-import echo.music.iad1tya.MainActivity
-import echo.music.iad1tya.R
+import vex.sonance.app.MainActivity
+import vex.sonance.app.R
 
 object UpdateNotificationHelper {
   private const val CHANNEL_ID = "updates"
@@ -27,21 +27,22 @@ object UpdateNotificationHelper {
         NotificationChannel(
           CHANNEL_ID,
           context.getString(R.string.app_updates_title),
-          NotificationManager.IMPORTANCE_DEFAULT
+          NotificationManager.IMPORTANCE_DEFAULT,
         )
       nm.createNotificationChannel(channel)
     }
 
     val intent =
       Intent(
-        Intent.ACTION_VIEW,
-        "echomusic://settings/update".toUri(),
-        context,
-        MainActivity::class.java
-      ).apply {
-        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        putExtra("navigate_to", "settings/update")
-      }
+          Intent.ACTION_VIEW,
+          "sonance://settings/about".toUri(),
+          context,
+          MainActivity::class.java,
+        )
+        .apply {
+          flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+          putExtra("navigate_to", "settings/about")
+        }
 
     val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     val pending = PendingIntent.getActivity(context, NOTIFICATION_ID, intent, flags)
