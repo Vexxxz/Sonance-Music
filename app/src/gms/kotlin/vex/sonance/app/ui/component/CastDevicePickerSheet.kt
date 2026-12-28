@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
@@ -43,8 +43,10 @@ import androidx.compose.ui.unit.dp
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
 import com.google.android.gms.cast.CastMediaControlIntent
-import echo.music.iad1tya.R
+import kotlinx.coroutines.delay
 import timber.log.Timber
+import vex.sonance.app.R
+import vex.sonance.app.playback.CastDeviceKind
 
 /** Heuristic Cast device type based on route name/description keywords. */
 internal enum class CastDeviceType(val icon: Int, val connectedIcon: Int) {
@@ -54,12 +56,12 @@ internal enum class CastDeviceType(val icon: Int, val connectedIcon: Int) {
   UNKNOWN(R.drawable.cast, R.drawable.cast_connected);
 
   companion object {
-    fun fromKind(kind: echo.music.iad1tya.playback.CastDeviceKind): CastDeviceType =
+    fun fromKind(kind: CastDeviceKind): CastDeviceType =
       when (kind) {
-        echo.music.iad1tya.playback.CastDeviceKind.TV -> TV
-        echo.music.iad1tya.playback.CastDeviceKind.SPEAKER -> SPEAKER
-        echo.music.iad1tya.playback.CastDeviceKind.CHROMECAST -> CHROMECAST
-        echo.music.iad1tya.playback.CastDeviceKind.UNKNOWN -> UNKNOWN
+        CastDeviceKind.TV -> TV
+        CastDeviceKind.SPEAKER -> SPEAKER
+        CastDeviceKind.CHROMECAST -> CHROMECAST
+        CastDeviceKind.UNKNOWN -> UNKNOWN
       }
 
     private val TV_KEYWORDS =
@@ -85,7 +87,7 @@ internal enum class CastDeviceType(val icon: Int, val connectedIcon: Int) {
         "toshiba tv",
         "jvc",
         "philips tv",
-        "androidtv"
+        "androidtv",
       )
     private val SPEAKER_KEYWORDS =
       listOf(
@@ -112,15 +114,13 @@ internal enum class CastDeviceType(val icon: Int, val connectedIcon: Int) {
         "amplifier",
         "amp",
         "hifi",
-        "stereo"
+        "stereo",
       )
     private val CHROMECAST_KEYWORDS = listOf("chromecast", "ecast")
 
     fun fromName(name: String, description: String?): CastDeviceType {
       val text = "$name ${description ?: ""}".lowercase()
       return when {
-        // Check the specific "Chromecast with Google TV" phrasing before the
-        // generic Chromecast match so it classifies as a TV.
         TV_KEYWORDS.any { text.contains(it) } -> TV
         CHROMECAST_KEYWORDS.any { text.contains(it) } -> CHROMECAST
         SPEAKER_KEYWORDS.any { text.contains(it) } -> SPEAKER
@@ -134,19 +134,16 @@ internal enum class CastDeviceType(val icon: Int, val connectedIcon: Int) {
  * Custom Cast device picker bottom sheet with Material3 design.
  *
  * Uses MediaRouter callbacks for real-time device discovery and connects via
- * MediaRouter.selectRoute() with fresh route references — same mechanism the system
- * MediaRouteChooserDialog uses internally.
+ * `MediaRouter.selectRoute()` with fresh route references.
  */
 @Composable
 fun CastDevicePickerSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
   val context = LocalContext.current
 
-  // MediaRouter setup for device discovery
   var mediaRouter by remember { mutableStateOf<MediaRouter?>(null) }
   val discoveredRoutes = remember { mutableStateListOf<MediaRouter.RouteInfo>() }
   var isScanning by remember { mutableStateOf(true) }
 
-  // Build the route selector once
   val selector = remember {
     MediaRouteSelector.Builder()
       .addControlCategory(
@@ -157,7 +154,6 @@ fun CastDevicePickerSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier) 
       .build()
   }
 
-  // Set up MediaRouter callback for real-time discovery
   DisposableEffect(Unit) {
     val router = MediaRouter.getInstance(context)
     mediaRouter = router
@@ -191,8 +187,6 @@ fun CastDevicePickerSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier) 
       }
 
     router.addCallback(selector, callback, MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY)
-
-    // Initial scan
     router.routes
       .filter { it.matchesSelector(selector) && !it.isDefault }
       .forEach { route ->
@@ -204,112 +198,45 @@ fun CastDevicePickerSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier) 
     onDispose { router.removeCallback(callback) }
   }
 
-  // Keep scanning for a discovery window before showing empty state
   LaunchedEffect(Unit) {
-    kotlinx.coroutines.delay(5000L)
+    delay(5000L)
     isScanning = false
   }
 
   Column(modifier = modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-    // ── Header ──────────────────────────────────────────────────
-    Row(
-      verticalAlignment = Alignment.CenterVertically,
-      modifier = Modifier.padding(horizontal = 4.dp)
-    ) {
-      Icon(
-        painter = painterResource(R.drawable.cast),
-        contentDescription = null,
-        modifier = Modifier.size(28.dp),
-        tint = MaterialTheme.colorScheme.primary
-      )
-      Spacer(modifier = Modifier.width(12.dp))
-      Text(
-        text = "Cast to",
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.Bold
-      )
-    }
-
+    CastPickerHeader()
     Spacer(modifier = Modifier.height(16.dp))
+    CastScanningBar(visible = isScanning)
 
-    // ── Scanning indicator ──────────────────────────────────────
-    AnimatedVisibility(visible = isScanning) {
-      Column {
-        LinearProgressIndicator(
-          modifier = Modifier.fillMaxWidth().height(2.dp).clip(RoundedCornerShape(1.dp)),
-          strokeCap = StrokeCap.Round
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-      }
-    }
-
-    // ── Content ─────────────────────────────────────────────────
     when {
       isScanning && discoveredRoutes.isEmpty() -> {
-        // Scanning state
         Box(
           modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
-          contentAlignment = Alignment.Center
+          contentAlignment = Alignment.Center,
         ) {
           CircularProgressIndicator(
             modifier = Modifier.size(32.dp),
             strokeWidth = 3.dp,
-            color = MaterialTheme.colorScheme.primary
+            color = MaterialTheme.colorScheme.primary,
           )
         }
       }
-      discoveredRoutes.isEmpty() -> {
-        // No devices found
-        Column(
-          modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
-          horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-          Box(
-            modifier =
-              Modifier.size(64.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-            contentAlignment = Alignment.Center
-          ) {
-            Icon(
-              painter = painterResource(R.drawable.cast),
-              contentDescription = null,
-              modifier = Modifier.size(32.dp),
-              tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-            )
-          }
-          Spacer(modifier = Modifier.height(16.dp))
-          Text(
-            text = "No devices found",
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface
-          )
-          Spacer(modifier = Modifier.height(6.dp))
-          Text(
-            text = "Make sure your device is on the same Wi-Fi network",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-          )
-        }
-      }
+      discoveredRoutes.isEmpty() -> CastEmptyState()
       else -> {
-        // Device list
         LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
           items(items = discoveredRoutes, key = { it.id }) { route ->
             CastDeviceItem(
               route = route,
               onClick = {
                 Timber.d("User selected Cast route: ${route.name} (${route.id})")
-                // Find the freshest route reference and select it
-                val freshRoute = mediaRouter?.routes?.firstOrNull { r -> r.id == route.id } ?: route
+                val freshRoute = mediaRouter?.routes?.firstOrNull { it.id == route.id } ?: route
                 try {
                   mediaRouter?.selectRoute(freshRoute)
                   onDismiss()
                 } catch (e: Exception) {
                   Timber.e(e, "Failed to select Cast route")
                 }
-              }
+              },
             )
           }
         }
@@ -319,10 +246,80 @@ fun CastDevicePickerSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier) 
 }
 
 @Composable
+private fun CastPickerHeader() {
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    modifier = Modifier.padding(horizontal = 4.dp),
+  ) {
+    Icon(
+      painter = painterResource(R.drawable.cast),
+      contentDescription = null,
+      modifier = Modifier.size(28.dp),
+      tint = MaterialTheme.colorScheme.primary,
+    )
+    Spacer(modifier = Modifier.width(12.dp))
+    Text(
+      text = "Cast to",
+      style = MaterialTheme.typography.titleLarge,
+      fontWeight = FontWeight.Bold,
+    )
+  }
+}
+
+@Composable
+private fun CastScanningBar(visible: Boolean) {
+  AnimatedVisibility(visible = visible) {
+    Column {
+      LinearProgressIndicator(
+        modifier = Modifier.fillMaxWidth().height(2.dp).clip(RoundedCornerShape(1.dp)),
+        strokeCap = StrokeCap.Round,
+      )
+      Spacer(modifier = Modifier.height(12.dp))
+    }
+  }
+}
+
+@Composable
+private fun CastEmptyState() {
+  Column(
+    modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    Box(
+      modifier =
+        Modifier.size(64.dp)
+          .clip(CircleShape)
+          .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        painter = painterResource(R.drawable.cast),
+        contentDescription = null,
+        modifier = Modifier.size(32.dp),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+      )
+    }
+    Spacer(modifier = Modifier.height(16.dp))
+    Text(
+      text = "No devices found",
+      style = MaterialTheme.typography.bodyLarge,
+      fontWeight = FontWeight.Medium,
+      color = MaterialTheme.colorScheme.onSurface,
+    )
+    Spacer(modifier = Modifier.height(6.dp))
+    Text(
+      text = "Make sure your device is on the same Wi-Fi network",
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+  }
+}
+
+@Composable
 private fun CastDeviceItem(
   route: MediaRouter.RouteInfo,
   onClick: () -> Unit,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
 ) {
   val isSelected = route.isSelected
   val deviceType =
@@ -337,9 +334,8 @@ private fun CastDeviceItem(
         .fillMaxWidth()
         .clip(RoundedCornerShape(12.dp))
         .clickable(onClick = onClick)
-        .padding(horizontal = 12.dp, vertical = 14.dp)
+        .padding(horizontal = 12.dp, vertical = 14.dp),
   ) {
-    // Device icon with background
     Box(
       modifier =
         Modifier.size(44.dp)
@@ -348,7 +344,7 @@ private fun CastDeviceItem(
             if (isSelected) MaterialTheme.colorScheme.primaryContainer
             else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
           ),
-      contentAlignment = Alignment.Center
+      contentAlignment = Alignment.Center,
     ) {
       Image(
         painter = painterResource(if (isSelected) deviceType.connectedIcon else deviceType.icon),
@@ -359,7 +355,6 @@ private fun CastDeviceItem(
 
     Spacer(modifier = Modifier.width(14.dp))
 
-    // Device info
     Column(modifier = Modifier.weight(1f)) {
       Text(
         text = route.name,
@@ -367,7 +362,7 @@ private fun CastDeviceItem(
         fontWeight = FontWeight.Medium,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        color = MaterialTheme.colorScheme.onSurface
+        color = MaterialTheme.colorScheme.onSurface,
       )
       if (!route.description.isNullOrBlank()) {
         Text(
@@ -375,19 +370,18 @@ private fun CastDeviceItem(
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           maxLines = 1,
-          overflow = TextOverflow.Ellipsis
+          overflow = TextOverflow.Ellipsis,
         )
       }
     }
 
-    // Status indicator
     if (isSelected) {
       Spacer(modifier = Modifier.width(8.dp))
       Text(
         text = "Connected",
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.primary,
-        fontWeight = FontWeight.Medium
+        fontWeight = FontWeight.Medium,
       )
     }
   }

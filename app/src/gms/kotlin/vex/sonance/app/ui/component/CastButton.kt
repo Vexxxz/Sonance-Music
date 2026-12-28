@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,11 +27,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import echo.music.iad1tya.LocalPlayerConnection
-import echo.music.iad1tya.R
-import echo.music.iad1tya.constants.EnableGoogleCastKey
-import echo.music.iad1tya.playback.CastConnectionHandler
-import echo.music.iad1tya.utils.rememberPreference
+import vex.sonance.app.LocalPlayerConnection
+import vex.sonance.app.R
+import vex.sonance.app.constants.EnableGoogleCastKey
+import vex.sonance.app.playback.CastConnectionHandler
+import vex.sonance.app.utils.rememberPreference
 
 /**
  * Cast button that shows a custom [CastDevicePickerSheet] bottom sheet.
@@ -66,7 +66,7 @@ fun CastButton(
     castHandler?.castDeviceName?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
   val deviceKind by
     castHandler?.deviceType?.collectAsStateWithLifecycle()
-      ?: remember { mutableStateOf(echo.music.iad1tya.playback.CastDeviceKind.UNKNOWN) }
+      ?: remember { mutableStateOf(vex.sonance.app.playback.CastDeviceKind.UNKNOWN) }
   val deviceType = CastDeviceType.fromKind(deviceKind)
 
   val showPicker: () -> Unit = {
@@ -90,7 +90,7 @@ fun CastButton(
             }
           }
           .padding(horizontal = 16.dp, vertical = 12.dp),
-      verticalAlignment = Alignment.CenterVertically
+      verticalAlignment = Alignment.CenterVertically,
     ) {
       Image(
         painter = painterResource(if (isCasting) deviceType.connectedIcon else R.drawable.cast),
@@ -100,7 +100,7 @@ fun CastButton(
           ColorFilter.tint(
             if (isCasting) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.onSurface
-          )
+          ),
       )
       Spacer(modifier = Modifier.width(16.dp))
       Text(
@@ -110,7 +110,7 @@ fun CastButton(
           } else {
             "Cast to..."
           },
-        style = MaterialTheme.typography.titleMedium
+        style = MaterialTheme.typography.titleMedium,
       )
     }
   } else {
@@ -138,14 +138,14 @@ fun CastButton(
             } else {
               showPicker()
             }
-          }
+          },
       ) {
         Image(
           painter = painterResource(if (isCasting) deviceType.connectedIcon else R.drawable.cast),
           contentDescription = if (isCasting) "Stop casting" else "Cast",
           colorFilter =
             ColorFilter.tint(if (isCasting) MaterialTheme.colorScheme.primary else tintColor),
-          modifier = Modifier.size(24.dp)
+          modifier = Modifier.size(24.dp),
         )
       }
     }
