@@ -1,16 +1,17 @@
-package echo.music.iad1tya.viewmodels
+package vex.sonance.app.viewmodels
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.music.innertube.YouTube
-import com.music.innertube.models.YTItem
 import dagger.hilt.android.lifecycle.HiltViewModel
-import echo.music.iad1tya.utils.reportException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import vex.sonance.app.utils.reportException
+import vex.sonance.innertube.YouTube
+import vex.sonance.innertube.models.YTItem
 
+/** Loads items and title for a generic YouTube browse endpoint. */
 @HiltViewModel
 class BrowseViewModel @Inject constructor(savedStateHandle: SavedStateHandle) : ViewModel() {
   private val browseId: String? = savedStateHandle.get<String>("browseId")
@@ -19,17 +20,17 @@ class BrowseViewModel @Inject constructor(savedStateHandle: SavedStateHandle) : 
   val title = MutableStateFlow<String?>("")
 
   init {
-    viewModelScope.launch {
-      browseId?.let {
-        YouTube.browse(browseId, null)
-          .onSuccess { result ->
-            title.value = result.title
-
-            val allItems = result.items.flatMap { it.items }
-            items.value = allItems
-          }
-          .onFailure { reportException(it) }
-      }
+    browseId?.let { id ->
+      viewModelScope.launch { loadBrowsePage(id) }
     }
+  }
+
+  private suspend fun loadBrowsePage(id: String) {
+    YouTube.browse(id, null)
+      .onSuccess { result ->
+        title.value = result.title
+        items.value = result.items.flatMap { it.items }
+      }
+      .onFailure { reportException(it) }
   }
 }
