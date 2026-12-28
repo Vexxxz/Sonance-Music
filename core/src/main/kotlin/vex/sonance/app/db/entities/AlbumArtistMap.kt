@@ -1,18 +1,18 @@
-package echo.music.iad1tya.db.entities
+package vex.sonance.app.db.entities
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 
 @Entity(
-  tableName = "song_artist_map",
-  primaryKeys = ["songId", "artistId"],
+  tableName = "album_artist_map",
+  primaryKeys = ["albumId", "artistId"],
   foreignKeys =
     [
       ForeignKey(
-        entity = SongEntity::class,
+        entity = AlbumEntity::class,
         parentColumns = ["id"],
-        childColumns = ["songId"],
+        childColumns = ["albumId"],
         onDelete = ForeignKey.CASCADE,
       ),
       ForeignKey(
@@ -23,8 +23,8 @@ import androidx.room.ForeignKey
       ),
     ],
 )
-data class SongArtistMap(
-  @ColumnInfo(index = true) val songId: String,
+data class AlbumArtistMap(
+  @ColumnInfo(index = true) val albumId: String,
   @ColumnInfo(index = true) val artistId: String,
-  val position: Int,
+  val order: Int,
 )

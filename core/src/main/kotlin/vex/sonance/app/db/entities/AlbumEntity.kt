@@ -1,14 +1,14 @@
-package echo.music.iad1tya.db.entities
+package vex.sonance.app.db.entities
 
 import androidx.compose.runtime.Immutable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.music.innertube.YouTube
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import vex.sonance.innertube.YouTube
 
 @Immutable
 @Entity(tableName = "album")
@@ -30,17 +30,20 @@ data class AlbumEntity(
   @ColumnInfo(name = "isLocal", defaultValue = false.toString()) val isLocal: Boolean = false,
   @ColumnInfo(name = "isUploaded", defaultValue = false.toString()) val isUploaded: Boolean = false,
 ) {
-  fun localToggleLike() =
+  fun localToggleLike(): AlbumEntity =
     copy(bookmarkedAt = if (bookmarkedAt != null) null else LocalDateTime.now())
 
-  fun toggleUploaded() = copy(isUploaded = !isUploaded)
+  fun toggleUploaded(): AlbumEntity = copy(isUploaded = !isUploaded)
 
-  fun toggleLibrary() = copy(inLibrary = if (inLibrary != null) null else LocalDateTime.now())
+  fun toggleLibrary(): AlbumEntity =
+    copy(inLibrary = if (inLibrary != null) null else LocalDateTime.now())
 
-  fun toggleLike() =
+  fun toggleLike(): AlbumEntity =
     localToggleLike().also {
-      CoroutineScope(Dispatchers.IO).launch {
-        if (playlistId != null) YouTube.likePlaylist(playlistId, bookmarkedAt == null)
+      if (playlistId != null) {
+        CoroutineScope(Dispatchers.IO).launch {
+          YouTube.likePlaylist(playlistId, bookmarkedAt == null)
+        }
       }
     }
 }

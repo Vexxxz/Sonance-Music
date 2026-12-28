@@ -1,7 +1,7 @@
-package echo.music.iad1tya.db.entities
+package vex.sonance.app.db.entities
 
-import com.music.echo.metadata.cleaner.MetadataCleaner
-import com.music.echo.metadata.models.CleanedMetadata
+import vex.sonance.metadata.cleaner.MetadataCleaner
+import vex.sonance.metadata.models.CleanedMetadata
 
 val SongEntity.cleanedMetadata: CleanedMetadata
   get() = MetadataCleaner.clean(title, "")

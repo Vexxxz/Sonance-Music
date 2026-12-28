@@ -1,15 +1,15 @@
-package echo.music.iad1tya.db.entities
+package vex.sonance.app.db.entities
 
 import androidx.compose.runtime.Immutable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import com.music.innertube.YouTube
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import vex.sonance.innertube.YouTube
 
 @Immutable
 @Entity(tableName = "song", indices = [Index(value = ["albumId"])])
@@ -37,36 +37,35 @@ data class SongEntity(
   @ColumnInfo(defaultValue = "0") val isDownloaded: Boolean = false,
   @ColumnInfo(name = "isUploaded", defaultValue = false.toString()) val isUploaded: Boolean = false,
   @ColumnInfo(name = "isVideo", defaultValue = false.toString()) val isVideo: Boolean = false,
-  @ColumnInfo(defaultValue = "0") val hideFromQuickPicks: Boolean = false
+  @ColumnInfo(defaultValue = "0") val hideFromQuickPicks: Boolean = false,
 ) {
-  fun localToggleLike() =
+  fun localToggleLike(): SongEntity =
     copy(
       liked = !liked,
-      likedDate = if (!liked) LocalDateTime.now() else null,
+      likedDate = if (liked) null else LocalDateTime.now(),
     )
 
-  fun toggleLike() =
+  fun toggleLike(): SongEntity =
     copy(
         liked = !liked,
-        likedDate = if (!liked) LocalDateTime.now() else null,
-        inLibrary = if (!liked) inLibrary ?: LocalDateTime.now() else inLibrary
+        likedDate = if (liked) null else LocalDateTime.now(),
+        inLibrary = if (liked) inLibrary else inLibrary ?: LocalDateTime.now(),
       )
       .also { CoroutineScope(Dispatchers.IO).launch { YouTube.likeVideo(id, !liked) } }
 
-  fun toggleLibrary(syncToYouTube: Boolean = true) =
-    copy(
-        liked = if (inLibrary == null) liked else false,
-        inLibrary = if (inLibrary == null) LocalDateTime.now() else null,
-        likedDate = if (inLibrary == null) likedDate else null
+  fun toggleLibrary(syncToYouTube: Boolean = true): SongEntity {
+    val addToLibrary = inLibrary == null
+    return copy(
+        liked = if (addToLibrary) liked else false,
+        inLibrary = if (addToLibrary) LocalDateTime.now() else null,
+        likedDate = if (addToLibrary) likedDate else null,
       )
       .also {
         if (syncToYouTube) {
-          CoroutineScope(Dispatchers.IO).launch {
-            val addToLibrary = inLibrary == null
-            YouTube.toggleSongLibrary(id, addToLibrary)
-          }
+          CoroutineScope(Dispatchers.IO).launch { YouTube.toggleSongLibrary(id, addToLibrary) }
         }
       }
+  }
 
   fun toggleUploaded() = copy(isUploaded = !isUploaded)
 

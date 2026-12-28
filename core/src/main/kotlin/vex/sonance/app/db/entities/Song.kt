@@ -1,4 +1,4 @@
-package echo.music.iad1tya.db.entities
+package vex.sonance.app.db.entities
 
 import androidx.compose.runtime.Immutable
 import androidx.room.Embedded
@@ -44,14 +44,13 @@ constructor(
 
   override val thumbnailUrl: String?
     get() {
-      if (song.isLocal) {
-        val mediaStoreAlbumId = song.albumId?.removePrefix("LOCAL_ALBUM_")?.toLongOrNull()
-        if (mediaStoreAlbumId != null && mediaStoreAlbumId > 0) {
-          return "content://media/external/audio/albumart/$mediaStoreAlbumId"
-        }
-        return song.thumbnailUrl ?: song.id
+      if (!song.isLocal) return song.thumbnailUrl
+      val mediaStoreAlbumId = song.albumId?.removePrefix("LOCAL_ALBUM_")?.toLongOrNull()
+      return if (mediaStoreAlbumId != null && mediaStoreAlbumId > 0) {
+        "content://media/external/audio/albumart/$mediaStoreAlbumId"
+      } else {
+        song.thumbnailUrl ?: song.id
       }
-      return song.thumbnailUrl
     }
 
   val romanizeLyrics: Boolean
