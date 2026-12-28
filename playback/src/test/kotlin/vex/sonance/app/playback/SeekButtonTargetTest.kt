@@ -1,4 +1,4 @@
-package echo.music.iad1tya.playback
+package vex.sonance.app.playback
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
