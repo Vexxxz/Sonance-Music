@@ -1,10 +1,13 @@
-package echo.music.iad1tya.playback.queues
+package vex.sonance.app.playback.queues
 
 import androidx.media3.common.MediaItem
-import com.music.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_PODCAST_EPISODE
-import echo.music.iad1tya.extensions.metadata
-import echo.music.iad1tya.models.MediaMetadata
+import vex.sonance.app.extensions.metadata
+import vex.sonance.app.models.MediaMetadata
+import vex.sonance.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_PODCAST_EPISODE
 
+/**
+ * Abstraction for paginated playback queues that provide initial items and optional radio pages.
+ */
 interface Queue {
   val preloadItem: MediaMetadata?
 
@@ -21,21 +24,15 @@ interface Queue {
     val position: Long = 0L,
   ) {
     fun filterExplicit(enabled: Boolean = true): Status {
+      if (!enabled) return this
       val currentMediaId = items.getOrNull(mediaItemIndex)?.mediaId
-      return if (enabled) {
-        withFilteredItems(items.filterExplicit(true, keepMediaId = currentMediaId))
-      } else {
-        this
-      }
+      return withFilteredItems(items.filterExplicit(true, keepMediaId = currentMediaId))
     }
 
     fun filterVideoSongs(disableVideos: Boolean = false): Status {
+      if (!disableVideos) return this
       val currentMediaId = items.getOrNull(mediaItemIndex)?.mediaId
-      return if (disableVideos) {
-        withFilteredItems(items.filterVideoSongs(true, keepMediaId = currentMediaId))
-      } else {
-        this
-      }
+      return withFilteredItems(items.filterVideoSongs(true, keepMediaId = currentMediaId))
     }
 
     /**
@@ -49,25 +46,25 @@ interface Queue {
      * always snapping to the first one.
      */
     private fun withFilteredItems(newItems: List<MediaItem>): Status {
-      val currentItem = items.getOrNull(mediaItemIndex)
-      val newIndex =
-        if (currentItem != null) {
-          val occurrence =
-            items.take(mediaItemIndex + 1).count { it.mediaId == currentItem.mediaId } - 1
-          newItems
-            .withIndex()
-            .filter { (_, item) -> item.mediaId == currentItem.mediaId }
-            .getOrNull(occurrence)
-            ?.index ?: -1
+      val mappedIndex = findMappedIndex(newItems)
+      val resolvedIndex =
+        if (mappedIndex >= 0) {
+          mappedIndex
         } else {
-          -1
+          mediaItemIndex.coerceIn(0, (newItems.size - 1).coerceAtLeast(0))
         }
-      return copy(
-        items = newItems,
-        mediaItemIndex =
-          if (newIndex >= 0) newIndex
-          else mediaItemIndex.coerceIn(0, (newItems.size - 1).coerceAtLeast(0)),
-      )
+      return copy(items = newItems, mediaItemIndex = resolvedIndex)
+    }
+
+    private fun findMappedIndex(newItems: List<MediaItem>): Int {
+      val currentItem = items.getOrNull(mediaItemIndex) ?: return -1
+      val occurrence =
+        items.take(mediaItemIndex + 1).count { it.mediaId == currentItem.mediaId } - 1
+      return newItems
+        .withIndex()
+        .filter { (_, item) -> item.mediaId == currentItem.mediaId }
+        .getOrNull(occurrence)
+        ?.index ?: -1
     }
   }
 }
