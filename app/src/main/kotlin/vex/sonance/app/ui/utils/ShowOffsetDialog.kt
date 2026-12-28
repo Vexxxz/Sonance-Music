@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.utils
+package vex.sonance.app.ui.utils
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,10 +35,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import echo.music.iad1tya.LocalDatabase
-import echo.music.iad1tya.R
-import echo.music.iad1tya.db.entities.SongEntity
 import kotlinx.coroutines.FlowPreview
+import vex.sonance.app.LocalDatabase
+import vex.sonance.app.R
+import vex.sonance.app.db.entities.SongEntity
 
 @OptIn(FlowPreview::class)
 @Composable
@@ -56,20 +56,25 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
   }
 
   LaunchedEffect(lyricsOffset) {
-    songProvider()?.let { song ->
-      database.query { upsert(song.copy(lyricsOffset = lyricsOffset)) }
+    songProvider()?.let { activeSong ->
+      database.query { upsert(activeSong.copy(lyricsOffset = lyricsOffset)) }
     }
+  }
+
+  fun updateOffset(newValue: Int) {
+    lyricsOffset = newValue
+    textFieldValue = newValue.toString()
   }
 
   Column(
     horizontalAlignment = Alignment.CenterHorizontally,
-    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp)
+    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
   ) {
     Icon(
       painter = painterResource(R.drawable.fast_forward),
       contentDescription = null,
       modifier = Modifier.size(40.dp),
-      tint = MaterialTheme.colorScheme.primary
+      tint = MaterialTheme.colorScheme.primary,
     )
 
     Spacer(modifier = Modifier.height(12.dp))
@@ -77,7 +82,7 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
     Text(
       text = stringResource(R.string.lyrics_offset),
       style = MaterialTheme.typography.headlineSmall,
-      fontWeight = FontWeight.Bold
+      fontWeight = FontWeight.Bold,
     )
 
     Spacer(modifier = Modifier.height(16.dp))
@@ -85,50 +90,20 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.Center,
-      modifier = Modifier.fillMaxWidth()
+      modifier = Modifier.fillMaxWidth(),
     ) {
       TextField(
         value = textFieldValue,
         onValueChange = { newText ->
-          val sanitized =
-            newText.filter { it.isDigit() || (it == '-' && newText.indexOf('-') == 0) }
-
-          val limited =
-            if (sanitized.startsWith('-')) {
-              sanitized.take(6)
-            } else {
-              sanitized.take(5)
-            }
-
-          textFieldValue = limited
-
-          when {
-            limited.isEmpty() -> {
-              lyricsOffset = 0
-              textFieldValue = "0"
-            }
-            limited == "-" -> {}
-            else -> {
-              limited.toIntOrNull()?.let { parsedValue ->
-                val clampedValue = parsedValue.coerceIn(-9999, 9999)
-                lyricsOffset = clampedValue
-
-                if (parsedValue != clampedValue) {
-                  textFieldValue = clampedValue.toString()
-                }
-
-                if (clampedValue == 0 && limited.startsWith('-')) {
-                  textFieldValue = "0"
-                }
-              }
-            }
-          }
+          val (display, parsed) = parseOffsetTextInput(newText)
+          textFieldValue = display
+          if (parsed != null) lyricsOffset = parsed
         },
         singleLine = true,
         textStyle =
           MaterialTheme.typography.displaySmall.copy(
             textAlign = TextAlign.Center,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
           ),
         modifier = Modifier.widthIn(min = 120.dp, max = 160.dp),
         colors =
@@ -139,10 +114,10 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
             focusedIndicatorColor = MaterialTheme.colorScheme.primary,
             unfocusedIndicatorColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
             disabledIndicatorColor = Color.Transparent,
-            errorIndicatorColor = MaterialTheme.colorScheme.error
+            errorIndicatorColor = MaterialTheme.colorScheme.error,
           ),
         keyboardOptions =
-          KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done)
+          KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
       )
 
       Spacer(modifier = Modifier.width(8.dp))
@@ -151,22 +126,16 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
         text = "ms",
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontWeight = FontWeight.Medium
+        fontWeight = FontWeight.Medium,
       )
 
       if (lyricsOffset != 0) {
         Spacer(Modifier.width(8.dp))
-
-        IconButton(
-          onClick = {
-            lyricsOffset = 0
-            textFieldValue = "0"
-          }
-        ) {
+        IconButton(onClick = { updateOffset(0) }) {
           Icon(
             painter = painterResource(R.drawable.replay),
             tint = MaterialTheme.colorScheme.primary,
-            contentDescription = "Reset"
+            contentDescription = "Reset",
           )
         }
       }
@@ -175,33 +144,19 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
     Spacer(modifier = Modifier.height(16.dp))
 
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-      IconButton(
-        onClick = {
-          lyricsOffset = (lyricsOffset - 50).coerceIn(-3000, 3000)
-          textFieldValue = lyricsOffset.toString()
-        }
-      ) {
+      IconButton(onClick = { updateOffset((lyricsOffset - 50).coerceIn(-3000, 3000)) }) {
         Icon(painter = painterResource(R.drawable.remove), contentDescription = "Decrease")
       }
 
       Slider(
         value = lyricsOffset.toFloat(),
-        onValueChange = { newValue ->
-          val rounded = (newValue / 100).toInt() * 100
-          lyricsOffset = rounded
-          textFieldValue = rounded.toString()
-        },
+        onValueChange = { newValue -> updateOffset((newValue / 100).toInt() * 100) },
         valueRange = -3000f..3000f,
         steps = 59,
-        modifier = Modifier.weight(1f)
+        modifier = Modifier.weight(1f),
       )
 
-      IconButton(
-        onClick = {
-          lyricsOffset = (lyricsOffset + 50).coerceIn(-3000, 3000)
-          textFieldValue = lyricsOffset.toString()
-        }
-      ) {
+      IconButton(onClick = { updateOffset((lyricsOffset + 50).coerceIn(-3000, 3000)) }) {
         Icon(painter = painterResource(R.drawable.add), contentDescription = "Increase")
       }
     }
@@ -210,18 +165,35 @@ fun ShowOffsetDialog(songProvider: () -> SongEntity?) {
 
     Row(
       horizontalArrangement = Arrangement.SpaceBetween,
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp)
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
     ) {
       Text(
         text = "-3000ms",
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       Text(
         text = "+3000ms",
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
   }
+}
+
+private fun parseOffsetTextInput(newText: String): Pair<String, Int?> {
+  val sanitized = newText.filter { it.isDigit() || (it == '-' && newText.indexOf('-') == 0) }
+  val limited = sanitized.take(if (sanitized.startsWith('-')) 6 else 5)
+  if (limited.isEmpty()) return "0" to 0
+  if (limited == "-") return "-" to null
+
+  val parsedValue = limited.toIntOrNull() ?: return limited to null
+  val clampedValue = parsedValue.coerceIn(-9999, 9999)
+  val displayText =
+    when {
+      parsedValue != clampedValue -> clampedValue.toString()
+      clampedValue == 0 && limited.startsWith('-') -> "0"
+      else -> limited
+    }
+  return displayText to clampedValue
 }

@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.utils
+package vex.sonance.app.ui.utils
 
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize

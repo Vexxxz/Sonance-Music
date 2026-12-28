@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.utils
+package vex.sonance.app.ui.utils
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -12,7 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
-import echo.music.iad1tya.echomusic.updater.ChangelogSection
+import vex.sonance.app.system.updater.ChangelogSection
 
 /**
  * Parses markdown formatted text into an [AnnotatedString] supporting:
@@ -67,7 +67,7 @@ fun parseSimpleMarkdown(text: String, primaryColor: Color = Color.Unspecified): 
           withStyle(
             SpanStyle(
               fontWeight = FontWeight.SemiBold,
-              color = if (primaryColor != Color.Unspecified) primaryColor else Color.Unspecified
+              color = if (primaryColor != Color.Unspecified) primaryColor else Color.Unspecified,
             )
           ) {
             append(match.groups[7]!!.value)
@@ -82,7 +82,7 @@ fun parseSimpleMarkdown(text: String, primaryColor: Color = Color.Unspecified): 
                 SpanStyle(
                   color =
                     if (primaryColor != Color.Unspecified) primaryColor else Color.Unspecified,
-                  textDecoration = TextDecoration.Underline
+                  textDecoration = TextDecoration.Underline,
                 )
             )
           withLink(LinkAnnotation.Url(linkUrl, styles = linkStyle)) { append(linkText) }

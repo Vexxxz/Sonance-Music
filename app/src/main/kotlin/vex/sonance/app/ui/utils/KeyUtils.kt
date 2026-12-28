@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.utils
+package vex.sonance.app.ui.utils
 
 import java.util.concurrent.atomic.AtomicLong
 
