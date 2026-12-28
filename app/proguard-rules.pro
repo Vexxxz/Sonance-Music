@@ -6,20 +6,23 @@
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
 # WEB_REMIX Streaming - WebView JavaScript interfaces
--keepclassmembers class echo.music.iad1tya.utils.sabr.EjsNTransformSolver$SolverWebView {
+-keepclassmembers class vex.sonance.app.utils.sabr.EjsNTransformSolver$SolverWebView {
     @android.webkit.JavascriptInterface public *;
 }
--keepclassmembers class echo.music.iad1tya.utils.cipher.CipherWebView {
+-keepclassmembers class vex.sonance.app.utils.cipher.CipherWebView {
     @android.webkit.JavascriptInterface public *;
 }
--keepclassmembers class echo.music.iad1tya.utils.potoken.PoTokenWebView {
+-keepclassmembers class vex.sonance.app.utils.potoken.PoTokenWebView {
+    @android.webkit.JavascriptInterface public *;
+}
+-keepclassmembers class vex.sonance.app.ui.screens.settings.DiscordTokenBridge {
     @android.webkit.JavascriptInterface public *;
 }
 
 # Keep streaming utility classes
--keep class echo.music.iad1tya.utils.cipher.** { *; }
--keep class echo.music.iad1tya.utils.sabr.** { *; }
--keep class echo.music.iad1tya.utils.potoken.** { *; }
+-keep class vex.sonance.app.utils.cipher.** { *; }
+-keep class vex.sonance.app.utils.sabr.** { *; }
+-keep class vex.sonance.app.utils.potoken.** { *; }
 
 # Keep coroutine continuation for WebView callbacks
 -keepclassmembers class * {
@@ -117,11 +120,11 @@
 
 ## Queue Persistence Rules
 # Keep queue-related classes to prevent serialization issues in release builds
--keep class echo.music.iad1tya.models.PersistQueue { *; }
--keep class echo.music.iad1tya.models.PersistPlayerState { *; }
--keep class echo.music.iad1tya.models.QueueData { *; }
--keep class echo.music.iad1tya.models.QueueType { *; }
--keep class echo.music.iad1tya.playback.queues.** { *; }
+-keep class vex.sonance.app.models.PersistQueue { *; }
+-keep class vex.sonance.app.models.PersistPlayerState { *; }
+-keep class vex.sonance.app.models.QueueData { *; }
+-keep class vex.sonance.app.models.QueueType { *; }
+-keep class vex.sonance.app.playback.queues.** { *; }
 
 # Keep serialization methods for queue persistence
 -keepclassmembers class * implements java.io.Serializable {
@@ -135,7 +138,7 @@
 -keep interface com.yalantis.ucrop** { *; }
 
 ## Google Cast Rules
--keep class echo.music.iad1tya.cast.** { *; }
+-keep class vex.sonance.app.cast.** { *; }
 -keep class com.google.android.gms.cast.** { *; }
 -keep class androidx.mediarouter.** { *; }
 
@@ -143,8 +146,8 @@
 -dontwarn com.google.re2j.**
 
 # Vibra fingerprint library
--keep class echo.music.iad1tya.recognition.VibraSignature { *; }
--keepclassmembers class echo.music.iad1tya.recognition.VibraSignature {
+-keep class vex.sonance.app.recognition.VibraSignature { *; }
+-keepclassmembers class vex.sonance.app.recognition.VibraSignature {
     native <methods>;
 }
 
@@ -159,28 +162,28 @@
 -dontwarn io.ktor.**
 
 ## Shazam Models
--keep class com.music.shazamkit.models.** { *; }
--keepclassmembers class com.music.shazamkit.models.** {
+-keep class vex.sonance.shazamkit.models.** { *; }
+-keepclassmembers class vex.sonance.shazamkit.models.** {
     *;
 }
 
 ## Kotlinx Serialization
 -keepattributes *Annotation*
--keepclassmembers class com.music.shazamkit.models.** {
+-keepclassmembers class vex.sonance.shazamkit.models.** {
     *** Companion;
 }
--keepclasseswithmembers class com.music.shazamkit.models.** {
+-keepclasseswithmembers class vex.sonance.shazamkit.models.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
 
 ## Listen Together Serialization
--keep class echo.music.iad1tya.listentogether.** { *; }
--keepclassmembers class echo.music.iad1tya.listentogether.** {
+-keep class vex.sonance.app.listentogether.** { *; }
+-keepclassmembers class vex.sonance.app.listentogether.** {
     *;
 }
--keepclassmembers class echo.music.iad1tya.listentogether.** {
+-keepclassmembers class vex.sonance.app.listentogether.** {
     *** Companion;
 }
--keepclasseswithmembers class echo.music.iad1tya.listentogether.** {
+-keepclasseswithmembers class vex.sonance.app.listentogether.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
