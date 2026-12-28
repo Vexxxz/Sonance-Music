@@ -1,10 +1,20 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -19,7 +29,6 @@ import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -30,7 +39,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
@@ -41,6 +55,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import vex.sonance.app.ui.theme.SonanceStageTokens
 
 @Composable
 fun AnimatedActionButton(
@@ -49,16 +64,17 @@ fun AnimatedActionButton(
   modifier: Modifier = Modifier,
   isOutlined: Boolean = false,
   enabled: Boolean = true,
-  buttonHeight: androidx.compose.ui.unit.Dp = 56.dp
+  buttonHeight: androidx.compose.ui.unit.Dp = 52.dp,
 ) {
+  val stage = SonanceStageTokens.colors
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
 
   val cornerPercent by
     animateIntAsState(
-      targetValue = if (isPressed) 15 else 50,
-      animationSpec = tween(durationMillis = 200),
-      label = "btnMorph"
+      targetValue = if (isPressed) 14 else 26,
+      animationSpec = tween(durationMillis = 180),
+      label = "btnMorph",
     )
 
   if (isOutlined) {
@@ -68,9 +84,14 @@ fun AnimatedActionButton(
       shape = RoundedCornerShape(cornerPercent),
       enabled = enabled,
       interactionSource = interactionSource,
-      colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
+      border = BorderStroke(1.dp, stage.borderStrong),
+      colors =
+        ButtonDefaults.outlinedButtonColors(
+          containerColor = stage.tray,
+          contentColor = stage.inkPrimary,
+        ),
     ) {
-      Text(text = text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+      Text(text = text, fontWeight = FontWeight.SemiBold, style = SonanceStageTokens.type.sectionTitle)
     }
   } else {
     Button(
@@ -81,11 +102,13 @@ fun AnimatedActionButton(
       interactionSource = interactionSource,
       colors =
         ButtonDefaults.buttonColors(
-          containerColor = MaterialTheme.colorScheme.primary,
-          contentColor = MaterialTheme.colorScheme.onPrimary
-        )
+          containerColor = stage.accent,
+          contentColor = stage.onAccent,
+          disabledContainerColor = stage.disabledSurface,
+          disabledContentColor = stage.disabledInk,
+        ),
     ) {
-      Text(text = text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+      Text(text = text, fontWeight = FontWeight.SemiBold, style = SonanceStageTokens.type.sectionTitle)
     }
   }
 }
@@ -98,15 +121,16 @@ fun ExpressiveIconButton(
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
   containerColor: Color = Color.Transparent,
-  contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
+  contentColor: Color = SonanceStageTokens.colors.inkSecondary,
 ) {
+  val stage = SonanceStageTokens.colors
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val cornerPercent by
     animateIntAsState(
-      targetValue = if (isPressed) 20 else 50,
-      animationSpec = tween(durationMillis = 200),
-      label = "corner"
+      targetValue = if (isPressed) 18 else 28,
+      animationSpec = tween(durationMillis = 180),
+      label = "corner",
     )
 
   Surface(
@@ -114,15 +138,16 @@ fun ExpressiveIconButton(
     enabled = enabled,
     modifier = modifier.size(44.dp),
     shape = RoundedCornerShape(cornerPercent),
-    color = containerColor,
+    color = if (containerColor == Color.Transparent) stage.tray else containerColor,
     contentColor = contentColor,
-    interactionSource = interactionSource
+    border = BorderStroke(1.dp, stage.border),
+    interactionSource = interactionSource,
   ) {
     Box(contentAlignment = Alignment.Center) {
       Icon(
         painter = painter,
         contentDescription = contentDescription,
-        modifier = Modifier.size(24.dp)
+        modifier = Modifier.size(22.dp),
       )
     }
   }
@@ -130,14 +155,15 @@ fun ExpressiveIconButton(
 
 @Composable
 fun ErrorSnackbar(hostState: SnackbarHostState, modifier: Modifier = Modifier) {
+  val stage = SonanceStageTokens.colors
   SnackbarHost(hostState = hostState, modifier = modifier) { data ->
     Snackbar(
       snackbarData = data,
-      containerColor = MaterialTheme.colorScheme.inverseSurface,
-      contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-      actionColor = MaterialTheme.colorScheme.inversePrimary,
-      actionContentColor = MaterialTheme.colorScheme.inversePrimary,
-      dismissActionContentColor = MaterialTheme.colorScheme.inverseOnSurface
+      containerColor = stage.elevated,
+      contentColor = stage.inkPrimary,
+      actionColor = stage.accent,
+      actionContentColor = stage.accent,
+      dismissActionContentColor = stage.inkSecondary,
     )
   }
 }
@@ -150,7 +176,7 @@ fun leadingItemShape(): RoundedCornerShape =
     topStart = EndCornerRadius.dp,
     topEnd = EndCornerRadius.dp,
     bottomStart = ConnectedCornerRadius.dp,
-    bottomEnd = ConnectedCornerRadius.dp
+    bottomEnd = ConnectedCornerRadius.dp,
   )
 
 fun middleItemShape(): RoundedCornerShape = RoundedCornerShape(ConnectedCornerRadius.dp)
@@ -160,7 +186,7 @@ fun endItemShape(): RoundedCornerShape =
     topStart = ConnectedCornerRadius.dp,
     topEnd = ConnectedCornerRadius.dp,
     bottomStart = EndCornerRadius.dp,
-    bottomEnd = EndCornerRadius.dp
+    bottomEnd = EndCornerRadius.dp,
   )
 
 fun detachedItemShape(): RoundedCornerShape = RoundedCornerShape(EndCornerRadius.dp)
@@ -178,8 +204,9 @@ fun String.parseMarkdown(): androidx.compose.ui.text.AnnotatedString {
       .replace(Regex("\\[\\[([^\\]]+)\\]\\(([^)]+)\\)\\](?:\\([^)]+\\))?"), "[$1]($2)")
   val builder = androidx.compose.ui.text.AnnotatedString.Builder()
   var currentIndex = 0
-  val primaryColor = MaterialTheme.colorScheme.primary
-  val codeBgColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+  val stage = SonanceStageTokens.colors
+  val primaryColor = stage.accent
+  val codeBgColor = stage.tray
 
   val pattern =
     Regex(
@@ -252,27 +279,29 @@ fun String.parseMarkdown(): androidx.compose.ui.text.AnnotatedString {
 fun ChangelogItem(
   text: String,
   shape: androidx.compose.ui.graphics.Shape,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
 ) {
+  val stage = SonanceStageTokens.colors
   Surface(
     modifier = modifier.fillMaxWidth(),
     shape = shape,
-    color = MaterialTheme.colorScheme.surfaceContainerHigh
+    color = stage.sleeve,
+    border = BorderStroke(1.dp, stage.border),
   ) {
     val context = LocalContext.current
     val annotatedText = text.parseMarkdown()
 
     androidx.compose.foundation.layout.Row(
-      modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-      verticalAlignment = Alignment.Top
+      modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+      verticalAlignment = Alignment.Top,
     ) {
       Box(
         modifier =
-          Modifier.padding(top = 7.dp)
-            .size(6.dp)
-            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
+          Modifier.padding(top = 4.dp)
+            .size(width = 2.5.dp, height = 12.dp)
+            .background(stage.accent, RoundedCornerShape(2.dp))
       )
-      androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(16.dp))
+      androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(14.dp))
       ClickableText(
         text = annotatedText,
         onClick = { offset ->
@@ -280,13 +309,103 @@ fun ChangelogItem(
             ContextCompat.startActivity(
               context,
               Intent(Intent.ACTION_VIEW, Uri.parse(it.item)),
-              null
+              null,
             )
           }
         },
         style =
-          MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface)
+          SonanceStageTokens.type.body.copy(color = stage.inkPrimary),
       )
+    }
+  }
+}
+
+/** Smooth download progress bar with a moving luminous shimmer pulse and glowing leading tip. */
+@Composable
+fun AnimatedDownloadProgressBar(
+  progress: Float,
+  accentColor: Color,
+  trackColor: Color,
+  modifier: Modifier = Modifier,
+) {
+  val isKnown = progress >= 0f
+  val animatedFraction by
+    animateFloatAsState(
+      targetValue = if (isKnown) progress.coerceIn(0f, 1f) else 0f,
+      animationSpec = tween(durationMillis = 110, easing = LinearEasing),
+      label = "download_bar_fraction",
+    )
+
+  val infiniteTransition = rememberInfiniteTransition(label = "download_bar_motion")
+  val shimmerPhase by
+    infiniteTransition.animateFloat(
+      initialValue = -0.35f,
+      targetValue = 1.35f,
+      animationSpec =
+        infiniteRepeatable(
+          animation = tween(durationMillis = 1150, easing = LinearEasing),
+          repeatMode = RepeatMode.Restart,
+        ),
+      label = "download_bar_shimmer",
+    )
+
+  Canvas(modifier = modifier.fillMaxWidth().height(6.dp)) {
+    val w = size.width
+    val h = size.height
+    val corner = CornerRadius(h / 2f, h / 2f)
+
+    drawRoundRect(
+      color = trackColor,
+      size = size,
+      cornerRadius = corner,
+    )
+
+    if (isKnown) {
+      val fillW = (w * animatedFraction).coerceIn(0f, w)
+      if (fillW > 0f) {
+        val barRectWidth = maxOf(fillW, h)
+        clipRect(left = 0f, top = 0f, right = fillW, bottom = h) {
+          drawRoundRect(
+            color = accentColor,
+            size = Size(barRectWidth, h),
+            cornerRadius = corner,
+          )
+          val bandW = (fillW * 0.42f).coerceIn(28f, 110f)
+          val bandCenter = fillW * shimmerPhase
+          drawRoundRect(
+            brush =
+              Brush.horizontalGradient(
+                colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.45f), Color.Transparent),
+                startX = bandCenter - bandW / 2f,
+                endX = bandCenter + bandW / 2f,
+              ),
+            size = Size(barRectWidth, h),
+            cornerRadius = corner,
+          )
+        }
+      }
+    } else {
+      val segW = (w * 0.34f).coerceAtLeast(36f)
+      val segStart = (w + segW) * ((shimmerPhase + 0.35f) / 1.7f) - segW
+      clipRect(left = 0f, top = 0f, right = w, bottom = h) {
+        drawRoundRect(
+          brush =
+            Brush.horizontalGradient(
+              colors =
+                listOf(
+                  accentColor.copy(alpha = 0.25f),
+                  accentColor,
+                  Color.White.copy(alpha = 0.75f),
+                  accentColor,
+                ),
+              startX = segStart,
+              endX = segStart + segW,
+            ),
+          topLeft = Offset(segStart, 0f),
+          size = Size(segW, h),
+          cornerRadius = corner,
+        )
+      }
     }
   }
 }
