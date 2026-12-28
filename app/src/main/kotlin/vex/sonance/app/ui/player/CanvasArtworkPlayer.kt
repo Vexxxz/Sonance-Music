@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.player
+package vex.sonance.app.ui.player
 
 import android.graphics.Matrix
 import android.view.TextureView
@@ -29,11 +29,51 @@ import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import com.music.innertube.YouTube
-import com.music.innertube.models.YouTubeClient
-import echo.music.iad1tya.LocalPlayerConnection
-import java.util.Locale
+import java.io.IOException
+import java.net.Proxy
+import java.net.ProxySelector
+import java.net.SocketAddress
+import java.net.URI
 import okhttp3.OkHttpClient
+import vex.sonance.app.LocalPlayerConnection
+import vex.sonance.innertube.YouTube
+
+private val sharedCanvasOkHttpClient: OkHttpClient by lazy {
+  OkHttpClient.Builder()
+    .proxySelector(
+      object : ProxySelector() {
+        override fun select(uri: URI?): List<Proxy> =
+          listOf(YouTube.proxy ?: Proxy.NO_PROXY)
+
+        override fun connectFailed(uri: URI?, sa: SocketAddress?, ioe: IOException?) = Unit
+      }
+    )
+    .addInterceptor { chain ->
+      val request = chain.request()
+      val host = request.url.host
+      val isYouTubeMediaHost =
+        host.endsWith("googlevideo.com") ||
+          host.endsWith("googleusercontent.com") ||
+          host.endsWith("youtube.com") ||
+          host.endsWith("youtube-nocookie.com") ||
+          host.endsWith("ytimg.com")
+
+      if (!isYouTubeMediaHost) return@addInterceptor chain.proceed(request)
+
+      val url = request.url.toString()
+      val extraHeaders =
+        vex.sonance.app.utils.InnerTubeXResolver.headersFor(url)
+          ?: vex.sonance.app.utils.PlayerClient.forStreamUrl(url).mediaHeaders()
+
+      val builder = request.newBuilder()
+      for ((k, v) in extraHeaders) {
+        builder.header(k, v)
+      }
+
+      chain.proceed(builder.build())
+    }
+    .build()
+}
 
 private fun updateTextureTransform(
   textureView: TextureView,
@@ -88,47 +128,21 @@ fun CanvasArtworkPlayer(
   var currentVideoWidth by remember { mutableIntStateOf(0) }
   var currentVideoHeight by remember { mutableIntStateOf(0) }
 
-  val okHttpClient = remember {
-    OkHttpClient.Builder()
-      .proxy(YouTube.proxy)
-      .addInterceptor { chain ->
-        val request = chain.request()
-        val host = request.url.host
-        val isYouTubeMediaHost =
-          host.endsWith("googlevideo.com") ||
-            host.endsWith("googleusercontent.com") ||
-            host.endsWith("youtube.com") ||
-            host.endsWith("youtube-nocookie.com") ||
-            host.endsWith("ytimg.com")
-
-        if (!isYouTubeMediaHost) return@addInterceptor chain.proceed(request)
-
-        val url = request.url.toString()
-        val extraHeaders =
-          echo.music.iad1tya.utils.InnerTubeXResolver.headersFor(url)
-            ?: echo.music.iad1tya.utils.PlayerClient.forStreamUrl(url).mediaHeaders()
-
-        val builder = request.newBuilder()
-        for ((k, v) in extraHeaders) {
-          builder.header(k, v)
-        }
-
-        chain.proceed(builder.build())
-      }
-      .build()
-  }
-  val downloadCache = LocalPlayerConnection.current?.service?.downloadCache
+  val okHttpClient = sharedCanvasOkHttpClient
+  val playerService = LocalPlayerConnection.current?.service
+  val canvasCache =
+    playerService?.playerCache?.takeIf { playerService.playerCacheEvictor.maxBytes > 0L }
   val mediaSourceFactory =
-    remember(okHttpClient, downloadCache) {
+    remember(okHttpClient, canvasCache) {
       val upstreamFactory =
         DefaultDataSource.Factory(
           context,
           OkHttpDataSource.Factory(okHttpClient),
         )
       val dataSourceFactory =
-        if (downloadCache != null) {
+        if (canvasCache != null) {
           CacheDataSource.Factory()
-            .setCache(downloadCache as androidx.media3.datasource.cache.Cache)
+            .setCache(canvasCache as androidx.media3.datasource.cache.Cache)
             .setUpstreamDataSourceFactory(upstreamFactory)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
         } else {
@@ -210,7 +224,8 @@ fun CanvasArtworkPlayer(
           normalized.contains("mp4", ignoreCase = true) -> MimeTypes.VIDEO_MP4
         normalized.contains(".m3u8", ignoreCase = true) ||
           normalized.contains("m3u8", ignoreCase = true) -> MimeTypes.APPLICATION_M3U8
-        normalized.contains("apple.com") || normalized.contains("music.apple") -> MimeTypes.APPLICATION_M3U8
+        normalized.contains("apple.com") || normalized.contains("music.apple") ->
+          MimeTypes.APPLICATION_M3U8
         else -> MimeTypes.VIDEO_MP4
       }
 
@@ -239,7 +254,7 @@ fun CanvasArtworkPlayer(
     animateFloatAsState(
       targetValue = if (isVideoReady) 1f else 0f,
       animationSpec = tween(durationMillis = 300),
-      label = "canvasAlpha"
+      label = "canvasAlpha",
     )
 
   AndroidView(
