@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -57,7 +57,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import echo.music.iad1tya.constants.AppBarHeight
+import vex.sonance.app.constants.AppBarHeight
 
 @ExperimentalMaterial3Api
 @Composable
@@ -105,7 +105,7 @@ fun TopSearch(
               disabledContainerColor = Color.Transparent,
               cursorColor = MaterialTheme.colorScheme.primary,
               focusedIndicatorColor = Color.Transparent,
-              unfocusedIndicatorColor = Color.Transparent
+              unfocusedIndicatorColor = Color.Transparent,
             ),
           interactionSource = interactionSource,
           focusRequester = focusRequester,
@@ -123,7 +123,7 @@ fun TopSearch(
       },
       colors = colors,
       scrollBehavior = scrollBehavior,
-      windowInsets = windowInsets
+      windowInsets = windowInsets,
     )
 
     if (active) {

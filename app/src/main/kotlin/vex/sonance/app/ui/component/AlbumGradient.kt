@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -21,9 +21,9 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
-import echo.music.iad1tya.ui.theme.PlayerColorExtractor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import vex.sonance.app.ui.theme.PlayerColorExtractor
 
 @Composable
 fun AlbumGradient(
@@ -57,7 +57,7 @@ fun AlbumGradient(
             val colors =
               PlayerColorExtractor.extractGradientColors(
                 palette = palette,
-                fallbackColor = fallbackColorInt
+                fallbackColor = fallbackColorInt,
               )
             extractedColors = colors
           }
@@ -72,13 +72,13 @@ fun AlbumGradient(
     animateColorAsState(
       targetValue = extractedColors.getOrNull(0)?.copy(alpha = 0.5f) ?: surfaceColor,
       animationSpec = tween(durationMillis = 800),
-      label = "AlbumGradientColor1"
+      label = "AlbumGradientColor1",
     )
   val color2 by
     animateColorAsState(
       targetValue = extractedColors.getOrNull(1)?.copy(alpha = 0.3f) ?: surfaceColor,
       animationSpec = tween(durationMillis = 800),
-      label = "AlbumGradientColor2"
+      label = "AlbumGradientColor2",
     )
 
   Box(

@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -24,7 +24,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import echo.music.iad1tya.ui.theme.LocalSonancePalette
+import vex.sonance.app.ui.theme.LocalSonancePalette
 
 @Composable
 fun AutoPlaylistButton(
@@ -32,7 +32,7 @@ fun AutoPlaylistButton(
   icon: Int,
   iconTint: Color,
   onClick: () -> Unit,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
 ) {
   val palette = LocalSonancePalette.current
 
@@ -40,41 +40,39 @@ fun AutoPlaylistButton(
     shape = RoundedCornerShape(20.dp),
     color = palette.card,
     border = BorderStroke(1.dp, palette.border),
-    modifier = modifier
-      .height(40.dp)
-      .reactiveTouchLoop(accentColor = iconTint)
-      .clickable(onClick = onClick)
+    modifier =
+      modifier.height(40.dp).reactiveTouchLoop(accentColor = iconTint).clickable(onClick = onClick),
   ) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(8.dp),
-      modifier = Modifier
-        .padding(horizontal = 12.dp, vertical = 4.dp)
+      modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
     ) {
       Box(
-        modifier = Modifier
-          .size(24.dp)
-          .clip(RoundedCornerShape(6.dp))
-          .background(iconTint.copy(alpha = 0.15f))
-          .border(0.5.dp, iconTint.copy(alpha = 0.3f), RoundedCornerShape(6.dp)),
-        contentAlignment = Alignment.Center
+        modifier =
+          Modifier.size(24.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(iconTint.copy(alpha = 0.15f))
+            .border(0.5.dp, iconTint.copy(alpha = 0.3f), RoundedCornerShape(6.dp)),
+        contentAlignment = Alignment.Center,
       ) {
         Icon(
           painter = painterResource(id = icon),
           contentDescription = null,
           tint = iconTint,
-          modifier = Modifier.size(14.dp)
+          modifier = Modifier.size(14.dp),
         )
       }
       Text(
         text = title,
-        style = MaterialTheme.typography.labelMedium.copy(
-          fontWeight = FontWeight.SemiBold,
-          fontSize = 12.5.sp
-        ),
+        style =
+          MaterialTheme.typography.labelMedium.copy(
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 12.5.sp,
+          ),
         color = palette.textHigh,
         maxLines = 1,
-        softWrap = false
+        softWrap = false,
       )
     }
   }

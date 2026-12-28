@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -27,7 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import echo.music.iad1tya.R
+import vex.sonance.app.R
 
 data class LinkSegment(
   val text: String,
@@ -88,7 +88,7 @@ fun ExpandableText(
         if (hasOverflow) {
           isExpanded = !isExpanded
         }
-      }
+      },
     )
 
     if (hasOverflow) {
@@ -104,7 +104,7 @@ fun ExpandableText(
           text = stringResource(if (isExpanded) R.string.show_less else R.string.show_more),
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSecondaryContainer,
-          fontWeight = FontWeight.Bold
+          fontWeight = FontWeight.Bold,
         )
       }
     }
