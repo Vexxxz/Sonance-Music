@@ -1,7 +1,7 @@
-package com.music.innertube.models
+package vex.sonance.innertube.models
 
-import com.music.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
-import com.music.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_PODCAST_EPISODE
+import vex.sonance.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
+import vex.sonance.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_PODCAST_EPISODE
 
 sealed class YTItem {
   abstract val id: String
@@ -51,7 +51,7 @@ data class SongItem(
     get() = musicVideoType == MUSIC_VIDEO_TYPE_PODCAST_EPISODE
 
   override val shareLink: String
-    get() = "https://share.echomusic.fun/watch?v=$id"
+    get() = "https://music.youtube.com/watch?v=$id"
 }
 
 data class AlbumItem(
@@ -66,7 +66,7 @@ data class AlbumItem(
   val description: String? = null,
 ) : YTItem() {
   override val shareLink: String
-    get() = "https://share.echomusic.fun/playlist?list=$playlistId"
+    get() = "https://music.youtube.com/playlist?list=$playlistId"
 }
 
 data class PlaylistItem(
@@ -86,7 +86,7 @@ data class PlaylistItem(
     get() = false
 
   override val shareLink: String
-    get() = "https://share.echomusic.fun/playlist?list=$id"
+    get() = "https://music.youtube.com/playlist?list=$id"
 }
 
 data class ArtistItem(
@@ -102,59 +102,44 @@ data class ArtistItem(
     get() = false
 
   override val shareLink: String
-    get() = "https://share.echomusic.fun/channel/$id"
+    get() = "https://music.youtube.com/channel/$id"
 }
 
-fun <T : YTItem> List<T>.filterExplicit(enabled: Boolean = true) =
-  if (enabled) {
-    filter { !it.explicit }
-  } else {
-    this
-  }
+fun <T : YTItem> List<T>.filterExplicit(enabled: Boolean = true): List<T> =
+  if (enabled) filter { !it.explicit } else this
 
-fun <T : YTItem> List<T>.filterVideoSongs(disableVideos: Boolean = false) =
+fun <T : YTItem> List<T>.filterVideoSongs(disableVideos: Boolean = false): List<T> =
   if (disableVideos) {
-    // Podcast episodes are video-typed but are audio content, so keep them.
+    // Keep podcast episodes, which carry a video type despite being audio content.
     filterNot { it is SongItem && it.isVideoSong && !it.isPodcastEpisode }
   } else {
     this
   }
 
-/** Drops podcast episodes and shows, which have their own place apart from music. */
-fun <T : YTItem> List<T>.filterPodcasts() =
-  filterNot { (it is SongItem && it.isPodcastEpisode) || (it is PlaylistItem && it.isPodcast) }
+/** Drops podcast episodes and shows so music-only views remain clean. */
+fun <T : YTItem> List<T>.filterPodcasts(): List<T> = filterNot {
+  (it is SongItem && it.isPodcastEpisode) || (it is PlaylistItem && it.isPodcast)
+}
 
-fun <T : YTItem> List<T>.filterYoutubeShorts(enabled: Boolean = false) =
-  if (enabled) {
-    filterNot { it is PlaylistItem && it.id.startsWith("SS") }
-  } else {
-    this
-  }
+fun <T : YTItem> List<T>.filterYoutubeShorts(enabled: Boolean = false): List<T> =
+  if (enabled) filterNot { it is PlaylistItem && it.id.startsWith("SS") } else this
 
 fun <T : YTItem> List<T>.filterBlockedArtists(
-  blockedArtists: Set<String> = com.music.innertube.YouTube.blockedArtists
-): List<T> =
-  if (blockedArtists.isNotEmpty()) {
-    val blockedIds = blockedArtists.map { it.substringBefore("||") }.toSet()
-    val blockedNames =
-      blockedArtists.mapNotNull { if (it.contains("||")) it.substringAfter("||") else null }.toSet()
+  blockedArtists: Set<String> = vex.sonance.innertube.YouTube.blockedArtists
+): List<T> {
+  if (blockedArtists.isEmpty()) return this
 
-    filterNot { item ->
-      when (item) {
-        is ArtistItem ->
-          blockedIds.contains(item.id) ||
-            blockedIds.contains(item.channelId) ||
-            blockedNames.contains(item.title)
-        is SongItem ->
-          item.artists.any { blockedIds.contains(it.id) || blockedNames.contains(it.name) }
-        is AlbumItem ->
-          item.artists?.any { blockedIds.contains(it.id) || blockedNames.contains(it.name) }
-            ?: false
-        is PlaylistItem ->
-          blockedIds.contains(item.author?.id) || blockedNames.contains(item.author?.name)
-        else -> false
-      }
+  val blockedIds = blockedArtists.map { it.substringBefore("||") }.toSet()
+  val blockedNames =
+    blockedArtists.mapNotNull { if (it.contains("||")) it.substringAfter("||") else null }.toSet()
+
+  return filterNot { item ->
+    when (item) {
+      is ArtistItem ->
+        item.id in blockedIds || item.channelId in blockedIds || item.title in blockedNames
+      is SongItem -> item.artists.any { it.id in blockedIds || it.name in blockedNames }
+      is AlbumItem -> item.artists?.any { it.id in blockedIds || it.name in blockedNames } == true
+      is PlaylistItem -> item.author?.id in blockedIds || item.author?.name in blockedNames
     }
-  } else {
-    this
   }
+}

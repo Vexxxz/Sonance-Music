@@ -1,11 +1,8 @@
-package com.music.innertube.models
+package vex.sonance.innertube.models
 
 import kotlinx.serialization.Serializable
 
-@Serializable
-data class Thumbnails(
-  val thumbnails: List<Thumbnail>,
-)
+@Serializable data class Thumbnails(val thumbnails: List<Thumbnail>)
 
 @Serializable
 data class Thumbnail(

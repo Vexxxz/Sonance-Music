@@ -1,4 +1,4 @@
-package com.music.innertube.models
+package vex.sonance.innertube.models
 
 data class SearchSuggestions(
   val queries: List<String>,

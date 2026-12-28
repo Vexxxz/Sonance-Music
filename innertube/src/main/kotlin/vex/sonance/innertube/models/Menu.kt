@@ -1,11 +1,9 @@
-package com.music.innertube.models
+package vex.sonance.innertube.models
 
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class Menu(
-  val menuRenderer: MenuRenderer,
-) {
+data class Menu(val menuRenderer: MenuRenderer) {
   @Serializable
   data class MenuRenderer(
     val items: List<Item>?,
@@ -35,14 +33,12 @@ data class Menu(
       data class ToggleMenuServiceRenderer(
         val defaultIcon: Icon,
         val defaultServiceEndpoint: DefaultServiceEndpoint,
-        val toggledServiceEndpoint: ToggledServiceEndpoint?
+        val toggledServiceEndpoint: ToggledServiceEndpoint?,
       )
     }
 
     @Serializable
-    data class TopLevelButton(
-      val buttonRenderer: ButtonRenderer?,
-    ) {
+    data class TopLevelButton(val buttonRenderer: ButtonRenderer?) {
       @Serializable
       data class ButtonRenderer(
         val icon: Icon,

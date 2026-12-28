@@ -1,11 +1,9 @@
-package com.music.innertube.models
+package vex.sonance.innertube.models
 
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class SubscriptionButton(
-  val subscribeButtonRenderer: SubscribeButtonRenderer,
-) {
+data class SubscriptionButton(val subscribeButtonRenderer: SubscribeButtonRenderer) {
   @Serializable
   data class SubscribeButtonRenderer(
     val subscribed: Boolean,
