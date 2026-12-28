@@ -1,4 +1,4 @@
-package com.music.kugou.models
+package vex.sonance.kugou.models
 
 import kotlinx.serialization.Serializable
 
@@ -10,9 +10,7 @@ data class SearchSongResponse(
   val data: Data,
 ) {
   @Serializable
-  data class Data(
-    val info: List<Info>,
-  ) {
+  data class Data(val info: List<Info>) {
     @Serializable
     data class Info(
       val duration: Int,

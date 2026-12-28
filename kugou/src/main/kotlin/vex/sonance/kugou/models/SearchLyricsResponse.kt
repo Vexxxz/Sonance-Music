@@ -1,4 +1,4 @@
-package com.music.kugou.models
+package vex.sonance.kugou.models
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
