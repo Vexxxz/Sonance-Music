@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.theme
+package vex.sonance.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -18,7 +18,7 @@ object PlayerColorExtractor {
           palette.lightVibrantSwatch,
           palette.mutedSwatch,
           palette.darkMutedSwatch,
-          palette.lightMutedSwatch
+          palette.lightMutedSwatch,
         )
 
       val bestSwatch = colorCandidates.maxByOrNull { calculateColorWeight(it) }
@@ -31,13 +31,13 @@ object PlayerColorExtractor {
           val bestColor = Color(bestSwatch.rgb)
 
           if (isColorVibrant(bestColor)) {
-            enhanceColorEchodness(bestColor, 1.3f)
+            enhanceColorVividness(bestColor, 1.3f)
           } else {
 
-            enhanceColorEchodness(fallbackDominant, 1.1f)
+            enhanceColorVividness(fallbackDominant, 1.1f)
           }
         } else {
-          enhanceColorEchodness(fallbackDominant, 1.1f)
+          enhanceColorVividness(fallbackDominant, 1.1f)
         }
 
       listOf(
@@ -45,10 +45,27 @@ object PlayerColorExtractor {
         primaryColor.copy(
           red = (primaryColor.red * 0.6f).coerceAtLeast(0f),
           green = (primaryColor.green * 0.6f).coerceAtLeast(0f),
-          blue = (primaryColor.blue * 0.6f).coerceAtLeast(0f)
+          blue = (primaryColor.blue * 0.6f).coerceAtLeast(0f),
         ),
-        Color.Black
+        Color.Black,
       )
+    }
+
+  suspend fun extractGlowAnimatedColors(palette: Palette, fallbackColor: Int): List<Color> =
+    withContext(Dispatchers.Default) {
+      val swatchColors =
+        listOfNotNull(
+            palette.vibrantSwatch,
+            palette.lightVibrantSwatch,
+            palette.darkVibrantSwatch,
+            palette.dominantSwatch,
+            palette.mutedSwatch,
+            palette.darkMutedSwatch,
+          )
+          .map { enhanceColorVividness(Color(it.rgb), 1.25f) }
+          .distinct()
+      if (swatchColors.isNotEmpty()) swatchColors
+      else extractGradientColors(palette = palette, fallbackColor = fallbackColor)
     }
 
   private fun isColorVibrant(color: Color): Boolean {
@@ -61,7 +78,7 @@ object PlayerColorExtractor {
     return saturation > 0.25f && brightness > 0.2f && brightness < 0.9f
   }
 
-  private fun enhanceColorEchodness(color: Color, saturationFactor: Float = 1.4f): Color {
+  private fun enhanceColorVividness(color: Color, saturationFactor: Float = 1.4f): Color {
     val argb = color.toArgb()
     val hsv = FloatArray(3)
     android.graphics.Color.colorToHSV(argb, hsv)
