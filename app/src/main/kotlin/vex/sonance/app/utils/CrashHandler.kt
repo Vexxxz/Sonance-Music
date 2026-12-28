@@ -1,14 +1,14 @@
-package echo.music.iad1tya.utils
+package vex.sonance.app.utils
 
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import echo.music.iad1tya.BuildConfig
-import echo.music.iad1tya.ui.screens.CrashActivity
 import java.io.PrintWriter
 import java.io.StringWriter
 import kotlin.system.exitProcess
 import timber.log.Timber
+import vex.sonance.app.BuildConfig
+import vex.sonance.app.ui.screens.CrashActivity
 
 class CrashHandler private constructor(private val applicationContext: Context) :
   Thread.UncaughtExceptionHandler {
@@ -33,7 +33,7 @@ class CrashHandler private constructor(private val applicationContext: Context) 
             ) {
               Timber.e(
                 e,
-                "Suppressed another ForegroundServiceStartNotAllowedException in CrashHandler"
+                "Suppressed another ForegroundServiceStartNotAllowedException in CrashHandler",
               )
             } else {
               uncaughtException(thread, e)
