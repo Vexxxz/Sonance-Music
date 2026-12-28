@@ -1,9 +1,9 @@
-package com.music.innertube.models.comment
+package vex.sonance.innertube.models.comment
 
-import com.music.innertube.models.NavigationEndpoint
-import com.music.innertube.models.Runs
-import com.music.innertube.models.Thumbnails
 import kotlinx.serialization.Serializable
+import vex.sonance.innertube.models.NavigationEndpoint
+import vex.sonance.innertube.models.Runs
+import vex.sonance.innertube.models.Thumbnails
 
 @Serializable
 data class CommentThreadRenderer(
@@ -12,9 +12,7 @@ data class CommentThreadRenderer(
   val replies: Replies? = null,
 ) {
   @Serializable
-  data class CommentViewModelWrapper(
-    val commentViewModel: CommentViewModel? = null,
-  ) {
+  data class CommentViewModelWrapper(val commentViewModel: CommentViewModel? = null) {
     @Serializable
     data class CommentViewModel(
       val commentId: String? = null,
@@ -22,25 +20,18 @@ data class CommentThreadRenderer(
     )
   }
 
-  @Serializable
-  data class Comment(
-    val commentRenderer: CommentRenderer? = null,
-  )
+  @Serializable data class Comment(val commentRenderer: CommentRenderer? = null)
 
   @Serializable
-  data class Replies(
-    val commentRepliesRenderer: CommentRepliesRenderer? = null,
-  ) {
+  data class Replies(val commentRepliesRenderer: CommentRepliesRenderer? = null) {
     @Serializable
     data class CommentRepliesRenderer(
       val contents: List<Content>? = null,
-      val viewReplies: com.music.innertube.models.Button? = null,
-      val hideReplies: com.music.innertube.models.Button? = null,
+      val viewReplies: vex.sonance.innertube.models.Button? = null,
+      val hideReplies: vex.sonance.innertube.models.Button? = null,
     ) {
       @Serializable
-      data class Content(
-        val continuationItemRenderer: ContinuationItemRenderer? = null,
-      )
+      data class Content(val continuationItemRenderer: ContinuationItemRenderer? = null)
     }
   }
 }
@@ -62,16 +53,13 @@ data class CommentRenderer(
 data class ContinuationItemRenderer(
   val trigger: String? = null,
   val continuationEndpoint: ContinuationEndpoint? = null,
-  val button: com.music.innertube.models.Button? = null,
+  val button: vex.sonance.innertube.models.Button? = null,
 ) {
   @Serializable
   data class ContinuationEndpoint(
     val clickTrackingParams: String? = null,
     val continuationCommand: ContinuationCommand? = null,
   ) {
-    @Serializable
-    data class ContinuationCommand(
-      val token: String? = null,
-    )
+    @Serializable data class ContinuationCommand(val token: String? = null)
   }
 }

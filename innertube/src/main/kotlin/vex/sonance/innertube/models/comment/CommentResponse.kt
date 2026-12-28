@@ -1,4 +1,4 @@
-package com.music.innertube.models.comment
+package vex.sonance.innertube.models.comment
 
 import kotlinx.serialization.Serializable
 
@@ -13,14 +13,10 @@ data class CommentResponse(
     val appendContinuationItemsAction: AppendContinuationItemsAction? = null,
   ) {
     @Serializable
-    data class ReloadContinuationItemsCommand(
-      val continuationItems: List<ContinuationItem>? = null,
-    )
+    data class ReloadContinuationItemsCommand(val continuationItems: List<ContinuationItem>? = null)
 
     @Serializable
-    data class AppendContinuationItemsAction(
-      val continuationItems: List<ContinuationItem>? = null,
-    )
+    data class AppendContinuationItemsAction(val continuationItems: List<ContinuationItem>? = null)
 
     @Serializable
     data class ContinuationItem(
@@ -31,17 +27,11 @@ data class CommentResponse(
   }
 
   @Serializable
-  data class FrameworkUpdates(
-    val entityBatchUpdate: EntityBatchUpdate? = null,
-  ) {
+  data class FrameworkUpdates(val entityBatchUpdate: EntityBatchUpdate? = null) {
     @Serializable
-    data class EntityBatchUpdate(
-      val mutations: List<Mutation>? = null,
-    ) {
+    data class EntityBatchUpdate(val mutations: List<Mutation>? = null) {
       @Serializable
-      data class Mutation(
-        val payload: Payload? = null,
-      ) {
+      data class Mutation(val payload: Payload? = null) {
         @Serializable
         data class Payload(
           val commentEntityPayload: CommentEntityPayload? = null,
@@ -63,10 +53,7 @@ data class CommentResponse(
               val toolbarStateKey: String? = null,
               val toolbarSurfaceKey: String? = null,
             ) {
-              @Serializable
-              data class Content(
-                val content: String? = null,
-              )
+              @Serializable data class Content(val content: String? = null)
             }
 
             @Serializable
