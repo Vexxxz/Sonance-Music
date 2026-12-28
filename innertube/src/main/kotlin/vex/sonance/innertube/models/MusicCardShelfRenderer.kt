@@ -1,4 +1,4 @@
-package com.music.innertube.models
+package vex.sonance.innertube.models
 
 import kotlinx.serialization.Serializable
 
@@ -14,17 +14,10 @@ data class MusicCardShelfRenderer(
   val subtitleBadges: List<Badges>?,
 ) {
   @Serializable
-  data class Header(
-    val musicCardShelfHeaderBasicRenderer: MusicCardShelfHeaderBasicRenderer,
-  ) {
-    @Serializable
-    data class MusicCardShelfHeaderBasicRenderer(
-      val title: Runs,
-    )
+  data class Header(val musicCardShelfHeaderBasicRenderer: MusicCardShelfHeaderBasicRenderer) {
+    @Serializable data class MusicCardShelfHeaderBasicRenderer(val title: Runs)
   }
 
   @Serializable
-  data class Content(
-    val musicResponsiveListItemRenderer: MusicResponsiveListItemRenderer?,
-  )
+  data class Content(val musicResponsiveListItemRenderer: MusicResponsiveListItemRenderer?)
 }

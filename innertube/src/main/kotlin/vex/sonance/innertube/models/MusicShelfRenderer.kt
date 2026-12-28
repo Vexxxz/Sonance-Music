@@ -1,4 +1,4 @@
-package com.music.innertube.models
+package vex.sonance.innertube.models
 
 import kotlinx.serialization.Serializable
 
@@ -23,9 +23,10 @@ fun List<MusicShelfRenderer.Content>.getItems(): List<MusicResponsiveListItemRen
     it.musicResponsiveListItemRenderer
   }
 
-fun List<MusicShelfRenderer.Content>.getContinuation(): String? =
-  firstOrNull { it.continuationItemRenderer != null }
-    ?.continuationItemRenderer
-    ?.continuationEndpoint
-    ?.continuationCommand
-    ?.token
+fun List<MusicShelfRenderer.Content>.getContinuation(): String? = firstOrNull {
+  it.continuationItemRenderer != null
+}
+  ?.continuationItemRenderer
+  ?.continuationEndpoint
+  ?.continuationCommand
+  ?.token

@@ -1,4 +1,4 @@
-package com.music.innertube.models
+package vex.sonance.innertube.models
 
 import kotlinx.serialization.Serializable
 
@@ -9,13 +9,8 @@ data class GridRenderer(
   val continuations: List<Continuation>?,
 ) {
   @Serializable
-  data class Header(
-    val gridHeaderRenderer: GridHeaderRenderer,
-  ) {
-    @Serializable
-    data class GridHeaderRenderer(
-      val title: Runs,
-    )
+  data class Header(val gridHeaderRenderer: GridHeaderRenderer) {
+    @Serializable data class GridHeaderRenderer(val title: Runs)
   }
 
   @Serializable

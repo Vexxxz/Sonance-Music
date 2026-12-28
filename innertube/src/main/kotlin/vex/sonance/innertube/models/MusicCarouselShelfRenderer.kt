@@ -1,4 +1,4 @@
-package com.music.innertube.models
+package vex.sonance.innertube.models
 
 import kotlinx.serialization.Serializable
 
@@ -11,7 +11,7 @@ data class MusicCarouselShelfRenderer(
 ) {
   @Serializable
   data class Header(
-    val musicCarouselShelfBasicHeaderRenderer: MusicCarouselShelfBasicHeaderRenderer,
+    val musicCarouselShelfBasicHeaderRenderer: MusicCarouselShelfBasicHeaderRenderer
   ) {
     @Serializable
     data class MusicCarouselShelfBasicHeaderRenderer(

@@ -1,15 +1,11 @@
-package com.music.innertube.models
+package vex.sonance.innertube.models
 
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class Tabs(
-  val tabs: List<Tab>,
-) {
+data class Tabs(val tabs: List<Tab>) {
   @Serializable
-  data class Tab(
-    val tabRenderer: TabRenderer,
-  ) {
+  data class Tab(val tabRenderer: TabRenderer) {
     @Serializable
     data class TabRenderer(
       val title: String?,

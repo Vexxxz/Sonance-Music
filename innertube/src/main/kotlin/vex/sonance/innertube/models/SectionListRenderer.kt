@@ -1,4 +1,4 @@
-package com.music.innertube.models
+package vex.sonance.innertube.models
 
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -11,17 +11,11 @@ data class SectionListRenderer(
   val continuations: List<Continuation>?,
 ) {
   @Serializable
-  data class Header(
-    val chipCloudRenderer: ChipCloudRenderer?,
-  ) {
+  data class Header(val chipCloudRenderer: ChipCloudRenderer?) {
     @Serializable
-    data class ChipCloudRenderer(
-      val chips: List<Chip>,
-    ) {
+    data class ChipCloudRenderer(val chips: List<Chip>) {
       @Serializable
-      data class Chip(
-        val chipCloudChipRenderer: ChipCloudChipRenderer,
-      ) {
+      data class Chip(val chipCloudChipRenderer: ChipCloudChipRenderer) {
         @Serializable
         data class ChipCloudChipRenderer(
           // Podcast show pages (signed in) add filter chips without these two.
@@ -53,11 +47,7 @@ data class SectionListRenderer(
 }
 
 @Serializable
-data class ItemSectionRenderer(
-  val contents: List<Content>?,
-) {
+data class ItemSectionRenderer(val contents: List<Content>?) {
   @Serializable
-  data class Content(
-    val musicResponsiveListItemRenderer: MusicResponsiveListItemRenderer?,
-  )
+  data class Content(val musicResponsiveListItemRenderer: MusicResponsiveListItemRenderer?)
 }
