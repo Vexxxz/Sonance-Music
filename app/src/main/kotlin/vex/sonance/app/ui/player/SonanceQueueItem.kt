@@ -1,4 +1,4 @@
-package com.music.echo.ui.player
+package vex.sonance.app.ui.player
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -38,11 +38,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import echo.music.iad1tya.R
-import echo.music.iad1tya.models.MediaMetadata
-import echo.music.iad1tya.ui.component.reactiveTouchLoop
-import echo.music.iad1tya.ui.theme.LocalSonancePalette
-import echo.music.iad1tya.utils.makeTimeString
+import vex.sonance.app.R
+import vex.sonance.app.models.MediaMetadata
+import vex.sonance.app.ui.component.reactiveTouchLoop
+import vex.sonance.app.ui.theme.LocalSonancePalette
+import vex.sonance.app.utils.makeTimeString
 
 @Composable
 fun SonanceNowPlayingDeckCard(
@@ -53,7 +53,7 @@ fun SonanceNowPlayingDeckCard(
   onToggleLike: () -> Unit,
   onToggleLock: () -> Unit,
   onMoreOptions: () -> Unit,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
 ) {
   val palette = LocalSonancePalette.current
   val cardShape = RoundedCornerShape(18.dp)
@@ -67,13 +67,13 @@ fun SonanceNowPlayingDeckCard(
         .border(
           width = 1.dp,
           color = if (isPlaying) palette.accent.copy(alpha = 0.5f) else palette.border,
-          shape = cardShape
+          shape = cardShape,
         )
         .padding(12.dp)
   ) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
-      modifier = Modifier.fillMaxWidth()
+      modifier = Modifier.fillMaxWidth(),
     ) {
       // Album Artwork with vinyl frame
       Box(
@@ -82,13 +82,13 @@ fun SonanceNowPlayingDeckCard(
             .clip(RoundedCornerShape(12.dp))
             .background(palette.card)
             .border(1.dp, palette.borderHighlight, RoundedCornerShape(12.dp)),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
       ) {
         AsyncImage(
           model = mediaMetadata?.thumbnailUrl,
           contentDescription = null,
           contentScale = ContentScale.Crop,
-          modifier = Modifier.size(54.dp)
+          modifier = Modifier.size(54.dp),
         )
       }
 
@@ -97,7 +97,7 @@ fun SonanceNowPlayingDeckCard(
       Column(modifier = Modifier.weight(1f)) {
         Row(
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp)
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
           Box(
             modifier =
@@ -111,7 +111,7 @@ fun SonanceNowPlayingDeckCard(
               fontWeight = FontWeight.Bold,
               fontFamily = FontFamily.Monospace,
               color = palette.accent,
-              letterSpacing = 1.sp
+              letterSpacing = 1.sp,
             )
           }
 
@@ -128,17 +128,22 @@ fun SonanceNowPlayingDeckCard(
           fontWeight = FontWeight.SemiBold,
           color = palette.textHigh,
           maxLines = 1,
-          overflow = TextOverflow.Ellipsis
+          overflow = TextOverflow.Ellipsis,
         )
 
         Spacer(Modifier.height(2.dp))
 
         Text(
-          text = mediaMetadata?.artists?.joinToString { it.name }.orEmpty().ifEmpty { "Acoustic Stream" },
+          text =
+            mediaMetadata
+              ?.artists
+              ?.joinToString { it.name }
+              .orEmpty()
+              .ifEmpty { "Acoustic Stream" },
           fontSize = 12.sp,
           color = palette.textMedium,
           maxLines = 1,
-          overflow = TextOverflow.Ellipsis
+          overflow = TextOverflow.Ellipsis,
         )
       }
 
@@ -147,7 +152,7 @@ fun SonanceNowPlayingDeckCard(
       // Action buttons: Like & Lock
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
       ) {
         IconButton(
           onClick = onToggleLike,
@@ -156,13 +161,14 @@ fun SonanceNowPlayingDeckCard(
               .clip(CircleShape)
               .background(if (isLiked) palette.accent.copy(alpha = 0.15f) else palette.card)
               .border(1.dp, if (isLiked) palette.accent else palette.border, CircleShape)
-              .reactiveTouchLoop(accentColor = palette.accent, pressScale = 0.88f)
+              .reactiveTouchLoop(accentColor = palette.accent, pressScale = 0.88f),
         ) {
           Icon(
-            painter = painterResource(if (isLiked) R.drawable.favorite else R.drawable.favorite_border),
+            painter =
+              painterResource(if (isLiked) R.drawable.favorite else R.drawable.favorite_border),
             contentDescription = null,
             tint = if (isLiked) palette.accent else palette.textMedium,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(18.dp),
           )
         }
 
@@ -173,13 +179,13 @@ fun SonanceNowPlayingDeckCard(
               .clip(CircleShape)
               .background(if (isLocked) palette.accent.copy(alpha = 0.15f) else palette.card)
               .border(1.dp, if (isLocked) palette.accent else palette.border, CircleShape)
-              .reactiveTouchLoop(accentColor = palette.accent, pressScale = 0.88f)
+              .reactiveTouchLoop(accentColor = palette.accent, pressScale = 0.88f),
         ) {
           Icon(
             painter = painterResource(if (isLocked) R.drawable.lock else R.drawable.lock_open),
             contentDescription = null,
             tint = if (isLocked) palette.accent else palette.textMedium,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(18.dp),
           )
         }
 
@@ -190,13 +196,13 @@ fun SonanceNowPlayingDeckCard(
               .clip(CircleShape)
               .background(palette.card)
               .border(1.dp, palette.border, CircleShape)
-              .reactiveTouchLoop(accentColor = palette.accent, pressScale = 0.88f)
+              .reactiveTouchLoop(accentColor = palette.accent, pressScale = 0.88f),
         ) {
           Icon(
             painter = painterResource(R.drawable.more_vert),
             contentDescription = null,
             tint = palette.textMedium,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(18.dp),
           )
         }
       }
@@ -215,7 +221,7 @@ fun SonanceQueueTrackItem(
   onLongClick: () -> Unit,
   onMoreClick: () -> Unit,
   modifier: Modifier = Modifier,
-  trailingHandle: @Composable (() -> Unit)? = null
+  trailingHandle: @Composable (() -> Unit)? = null,
 ) {
   val palette = LocalSonancePalette.current
   val itemShape = RoundedCornerShape(12.dp)
@@ -229,23 +235,23 @@ fun SonanceQueueTrackItem(
         .border(
           width = 1.dp,
           color = if (isActive) palette.accent.copy(alpha = 0.45f) else palette.border,
-          shape = itemShape
+          shape = itemShape,
         )
         .combinedClickable(
           onClick = onClick,
-          onLongClick = onLongClick
+          onLongClick = onLongClick,
         )
         .reactiveTouchLoop(accentColor = palette.accent, pressScale = 0.98f)
         .padding(horizontal = 10.dp, vertical = 8.dp)
   ) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
-      modifier = Modifier.fillMaxWidth()
+      modifier = Modifier.fillMaxWidth(),
     ) {
       // Track index or mini visualizer
       Box(
         modifier = Modifier.width(28.dp),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
       ) {
         if (isActive && isPlaying) {
           SonanceMiniWaveVisualizer(accentColor = palette.accent)
@@ -255,7 +261,7 @@ fun SonanceQueueTrackItem(
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
             fontFamily = FontFamily.Monospace,
-            color = if (isActive) palette.accent else palette.textLow
+            color = if (isActive) palette.accent else palette.textLow,
           )
         }
       }
@@ -269,13 +275,13 @@ fun SonanceQueueTrackItem(
             .clip(RoundedCornerShape(8.dp))
             .background(palette.elevated)
             .border(1.dp, palette.border, RoundedCornerShape(8.dp)),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
       ) {
         AsyncImage(
           model = mediaMetadata.thumbnailUrl,
           contentDescription = null,
           contentScale = ContentScale.Crop,
-          modifier = Modifier.size(42.dp)
+          modifier = Modifier.size(42.dp),
         )
       }
 
@@ -289,14 +295,14 @@ fun SonanceQueueTrackItem(
           fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold,
           color = if (isActive) palette.accent else palette.textHigh,
           maxLines = 1,
-          overflow = TextOverflow.Ellipsis
+          overflow = TextOverflow.Ellipsis,
         )
 
         Spacer(Modifier.height(2.dp))
 
         Row(
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp)
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
           Text(
             text = mediaMetadata.artists.joinToString { it.name }.ifEmpty { "Unknown Artist" },
@@ -304,20 +310,15 @@ fun SonanceQueueTrackItem(
             color = palette.textMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false)
+            modifier = Modifier.weight(1f, fill = false),
           )
 
           if (mediaMetadata.duration > 0) {
             Text(
-              text = "•",
-              fontSize = 10.sp,
-              color = palette.textLow
-            )
-            Text(
               text = makeTimeString(mediaMetadata.duration * 1000L),
               fontSize = 11.sp,
               fontFamily = FontFamily.Monospace,
-              color = palette.textLow
+              color = palette.textLow,
             )
           }
         }
@@ -328,17 +329,17 @@ fun SonanceQueueTrackItem(
       // Actions & Drag Handle
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
       ) {
         IconButton(
           onClick = onMoreClick,
-          modifier = Modifier.size(32.dp)
+          modifier = Modifier.size(32.dp),
         ) {
           Icon(
             painter = painterResource(R.drawable.more_vert),
             contentDescription = null,
             tint = palette.textMedium,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(18.dp),
           )
         }
 
@@ -351,51 +352,47 @@ fun SonanceQueueTrackItem(
 @Composable
 fun SonanceMiniWaveVisualizer(
   accentColor: Color,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
 ) {
   val transition = rememberInfiniteTransition(label = "miniWave")
-  val bar1 by transition.animateFloat(
-    initialValue = 0.3f,
-    targetValue = 1.0f,
-    animationSpec = infiniteRepeatable(tween(420, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-    label = "b1"
-  )
-  val bar2 by transition.animateFloat(
-    initialValue = 0.8f,
-    targetValue = 0.2f,
-    animationSpec = infiniteRepeatable(tween(560, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-    label = "b2"
-  )
-  val bar3 by transition.animateFloat(
-    initialValue = 0.4f,
-    targetValue = 0.95f,
-    animationSpec = infiniteRepeatable(tween(380, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-    label = "b3"
-  )
+  val bar1 by
+    transition.animateFloat(
+      initialValue = 0.3f,
+      targetValue = 1.0f,
+      animationSpec =
+        infiniteRepeatable(tween(420, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+      label = "b1",
+    )
+  val bar2 by
+    transition.animateFloat(
+      initialValue = 0.8f,
+      targetValue = 0.2f,
+      animationSpec =
+        infiniteRepeatable(tween(560, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+      label = "b2",
+    )
+  val bar3 by
+    transition.animateFloat(
+      initialValue = 0.4f,
+      targetValue = 0.95f,
+      animationSpec =
+        infiniteRepeatable(tween(380, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+      label = "b3",
+    )
 
   Row(
     verticalAlignment = Alignment.Bottom,
     horizontalArrangement = Arrangement.spacedBy(2.dp),
-    modifier = modifier.height(12.dp)
+    modifier = modifier.height(12.dp),
   ) {
-    Box(
-      Modifier.width(2.5.dp)
-        .height((bar1 * 12).dp.coerceAtLeast(3.dp))
-        .clip(RoundedCornerShape(1.dp))
-        .background(accentColor)
-    )
-    Box(
-      Modifier.width(2.5.dp)
-        .height((bar2 * 12).dp.coerceAtLeast(3.dp))
-        .clip(RoundedCornerShape(1.dp))
-        .background(accentColor)
-    )
-    Box(
-      Modifier.width(2.5.dp)
-        .height((bar3 * 12).dp.coerceAtLeast(3.dp))
-        .clip(RoundedCornerShape(1.dp))
-        .background(accentColor)
-    )
+    listOf(bar1, bar2, bar3).forEach { barHeight ->
+      Box(
+        Modifier.width(2.5.dp)
+          .height((barHeight * 12).dp.coerceAtLeast(3.dp))
+          .clip(RoundedCornerShape(1.dp))
+          .background(accentColor)
+      )
+    }
   }
 }
 
@@ -405,7 +402,7 @@ fun SonanceAutomixTrackItem(
   onPlayNext: () -> Unit,
   onAddToQueue: () -> Unit,
   onLongClick: () -> Unit,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
 ) {
   val palette = LocalSonancePalette.current
   val itemShape = RoundedCornerShape(12.dp)
@@ -419,14 +416,14 @@ fun SonanceAutomixTrackItem(
         .border(1.dp, palette.border, itemShape)
         .combinedClickable(
           onClick = onPlayNext,
-          onLongClick = onLongClick
+          onLongClick = onLongClick,
         )
         .reactiveTouchLoop(accentColor = palette.accent, pressScale = 0.98f)
         .padding(horizontal = 10.dp, vertical = 8.dp)
   ) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
-      modifier = Modifier.fillMaxWidth()
+      modifier = Modifier.fillMaxWidth(),
     ) {
       Box(
         modifier =
@@ -434,13 +431,13 @@ fun SonanceAutomixTrackItem(
             .clip(RoundedCornerShape(8.dp))
             .background(palette.elevated)
             .border(1.dp, palette.border, RoundedCornerShape(8.dp)),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
       ) {
         AsyncImage(
           model = mediaMetadata.thumbnailUrl,
           contentDescription = null,
           contentScale = ContentScale.Crop,
-          modifier = Modifier.size(42.dp)
+          modifier = Modifier.size(42.dp),
         )
       }
 
@@ -453,7 +450,7 @@ fun SonanceAutomixTrackItem(
           fontWeight = FontWeight.SemiBold,
           color = palette.textHigh,
           maxLines = 1,
-          overflow = TextOverflow.Ellipsis
+          overflow = TextOverflow.Ellipsis,
         )
 
         Spacer(Modifier.height(2.dp))
@@ -463,7 +460,7 @@ fun SonanceAutomixTrackItem(
           fontSize = 12.sp,
           color = palette.textMedium,
           maxLines = 1,
-          overflow = TextOverflow.Ellipsis
+          overflow = TextOverflow.Ellipsis,
         )
       }
 
@@ -471,33 +468,32 @@ fun SonanceAutomixTrackItem(
 
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
       ) {
         IconButton(
           onClick = onPlayNext,
-          modifier = Modifier.size(32.dp)
+          modifier = Modifier.size(32.dp),
         ) {
           Icon(
             painter = painterResource(R.drawable.playlist_play),
             contentDescription = null,
             tint = palette.accent,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(20.dp),
           )
         }
 
         IconButton(
           onClick = onAddToQueue,
-          modifier = Modifier.size(32.dp)
+          modifier = Modifier.size(32.dp),
         ) {
           Icon(
             painter = painterResource(R.drawable.queue_music),
             contentDescription = null,
             tint = palette.textMedium,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(18.dp),
           )
         }
       }
     }
   }
 }
-
