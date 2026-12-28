@@ -1,4 +1,4 @@
-package com.music.youlyplus.models
+package vex.sonance.youlyplus.models
 
 import kotlinx.serialization.Serializable
 
