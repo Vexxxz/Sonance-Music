@@ -1,4 +1,4 @@
-package echo.music.iad1tya.db
+package vex.sonance.app.db
 
 import android.database.sqlite.SQLiteDatabase
 import org.junit.After
@@ -34,7 +34,8 @@ class Migration48To49Test {
         perceptualLoudnessDb REAL,
         playbackUrl TEXT
       )
-      """.trimIndent(),
+      """
+        .trimIndent()
     )
 
     // Insert sample v48 data
@@ -42,7 +43,8 @@ class Migration48To49Test {
       """
       INSERT INTO format (id, itag, mimeType, codecs, bitrate, sampleRate, contentLength, loudnessDb, perceptualLoudnessDb, playbackUrl)
       VALUES ('sample_song_1', 0, 'audio/flac', 'flac', 1411000, 44100, 0, NULL, NULL, NULL)
-      """.trimIndent(),
+      """
+        .trimIndent()
     )
   }
 
@@ -59,10 +61,16 @@ class Migration48To49Test {
     // 1. Verify existing row is preserved and has null bitDepth
     val existingCursor = db.rawQuery("SELECT * FROM format WHERE id = 'sample_song_1'", null)
     assertTrue("format row should exist", existingCursor.moveToFirst())
-    assertEquals("audio/flac", existingCursor.getString(existingCursor.getColumnIndexOrThrow("mimeType")))
+    assertEquals(
+      "audio/flac",
+      existingCursor.getString(existingCursor.getColumnIndexOrThrow("mimeType")),
+    )
     assertEquals("flac", existingCursor.getString(existingCursor.getColumnIndexOrThrow("codecs")))
     assertEquals(44100, existingCursor.getInt(existingCursor.getColumnIndexOrThrow("sampleRate")))
-    assertTrue("bitDepth should be null for existing rows", existingCursor.isNull(existingCursor.getColumnIndexOrThrow("bitDepth")))
+    assertTrue(
+      "bitDepth should be null for existing rows",
+      existingCursor.isNull(existingCursor.getColumnIndexOrThrow("bitDepth")),
+    )
     existingCursor.close()
 
     // 2. Insert new row with Hi-Res metadata (24-bit / 176400 Hz)
@@ -70,7 +78,8 @@ class Migration48To49Test {
       """
       INSERT INTO format (id, itag, mimeType, codecs, bitrate, sampleRate, contentLength, loudnessDb, perceptualLoudnessDb, playbackUrl, bitDepth)
       VALUES ('hires_song_2', 0, 'audio/flac', 'flac', 0, 176400, 0, NULL, NULL, NULL, 24)
-      """.trimIndent(),
+      """
+        .trimIndent()
     )
 
     val hiresCursor = db.rawQuery("SELECT * FROM format WHERE id = 'hires_song_2'", null)
