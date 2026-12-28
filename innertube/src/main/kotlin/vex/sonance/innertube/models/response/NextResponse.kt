@@ -1,10 +1,10 @@
-package com.music.innertube.models.response
+package vex.sonance.innertube.models.response
 
-import com.music.innertube.models.NavigationEndpoint
-import com.music.innertube.models.PlaylistPanelRenderer
-import com.music.innertube.models.Tabs
-import com.music.innertube.models.YouTubeDataPage
 import kotlinx.serialization.Serializable
+import vex.sonance.innertube.models.NavigationEndpoint
+import vex.sonance.innertube.models.PlaylistPanelRenderer
+import vex.sonance.innertube.models.Tabs
+import vex.sonance.innertube.models.YouTubeDataPage
 
 @Serializable
 data class NextResponse(
@@ -20,7 +20,7 @@ data class NextResponse(
     @Serializable
     data class EngagementPanelSectionListRenderer(
       val panelIdentifier: String? = null,
-      val content: Content? = null
+      val content: Content? = null,
     ) {
       @Serializable
       data class Content(val sectionListRenderer: SectionListRenderer? = null) {
@@ -40,23 +40,16 @@ data class NextResponse(
     val twoColumnWatchNextResults: YouTubeDataPage.Contents.TwoColumnWatchNextResults?,
   ) {
     @Serializable
-    data class SingleColumnMusicWatchNextResultsRenderer(
-      val tabbedRenderer: TabbedRenderer?,
-    ) {
+    data class SingleColumnMusicWatchNextResultsRenderer(val tabbedRenderer: TabbedRenderer?) {
       @Serializable
       data class TabbedRenderer(
-        val watchNextTabbedResultsRenderer: WatchNextTabbedResultsRenderer?,
+        val watchNextTabbedResultsRenderer: WatchNextTabbedResultsRenderer?
       ) {
-        @Serializable
-        data class WatchNextTabbedResultsRenderer(
-          val tabs: List<Tabs.Tab>,
-        )
+        @Serializable data class WatchNextTabbedResultsRenderer(val tabs: List<Tabs.Tab>)
       }
     }
   }
 
   @Serializable
-  data class ContinuationContents(
-    val playlistPanelContinuation: PlaylistPanelRenderer,
-  )
+  data class ContinuationContents(val playlistPanelContinuation: PlaylistPanelRenderer)
 }

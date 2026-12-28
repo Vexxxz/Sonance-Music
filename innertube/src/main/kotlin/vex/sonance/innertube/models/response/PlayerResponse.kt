@@ -1,11 +1,11 @@
-package com.music.innertube.models.response
+package vex.sonance.innertube.models.response
 
-import com.music.innertube.models.ResponseContext
-import com.music.innertube.models.Thumbnails
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import vex.sonance.innertube.models.ResponseContext
+import vex.sonance.innertube.models.Thumbnails
 
-/** PlayerResponse with [com.music.innertube.models.YouTubeClient.WEB_REMIX] client */
+/** PlayerResponse with [vex.sonance.innertube.models.YouTubeClient.WEB_REMIX] client */
 @Serializable
 data class PlayerResponse(
   val responseContext: ResponseContext,
@@ -22,9 +22,7 @@ data class PlayerResponse(
   )
 
   @Serializable
-  data class PlayerConfig(
-    val audioConfig: AudioConfig,
-  ) {
+  data class PlayerConfig(val audioConfig: AudioConfig) {
     @Serializable
     data class AudioConfig(
       val loudnessDb: Double?,
@@ -60,7 +58,7 @@ data class PlayerResponse(
       val signatureCipher: String?,
       val cipher: String?,
       val audioTrack: AudioTrack?,
-      val bitDepth: Int? = null
+      val bitDepth: Int? = null,
     ) {
       val isAudio: Boolean
         get() = width == null
@@ -95,19 +93,10 @@ data class PlayerResponse(
     @SerialName("videostatsWatchtimeUrl") val videostatsWatchtimeUrl: VideostatsWatchtimeUrl?,
     @SerialName("atrUrl") val atrUrl: AtrUrl?,
   ) {
-    @Serializable
-    data class VideostatsPlaybackUrl(
-      @SerialName("baseUrl") val baseUrl: String?,
-    )
+    @Serializable data class VideostatsPlaybackUrl(@SerialName("baseUrl") val baseUrl: String?)
 
-    @Serializable
-    data class VideostatsWatchtimeUrl(
-      @SerialName("baseUrl") val baseUrl: String?,
-    )
+    @Serializable data class VideostatsWatchtimeUrl(@SerialName("baseUrl") val baseUrl: String?)
 
-    @Serializable
-    data class AtrUrl(
-      @SerialName("baseUrl") val baseUrl: String?,
-    )
+    @Serializable data class AtrUrl(@SerialName("baseUrl") val baseUrl: String?)
   }
 }

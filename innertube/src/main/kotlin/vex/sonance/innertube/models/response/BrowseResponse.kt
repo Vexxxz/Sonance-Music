@@ -1,19 +1,19 @@
-package com.music.innertube.models.response
+package vex.sonance.innertube.models.response
 
-import com.music.innertube.models.Button
-import com.music.innertube.models.Continuation
-import com.music.innertube.models.GridRenderer
-import com.music.innertube.models.Menu
-import com.music.innertube.models.MusicDetailHeaderRenderer
-import com.music.innertube.models.MusicEditablePlaylistDetailHeaderRenderer
-import com.music.innertube.models.MusicShelfRenderer
-import com.music.innertube.models.ResponseContext
-import com.music.innertube.models.Runs
-import com.music.innertube.models.SectionListRenderer
-import com.music.innertube.models.SubscriptionButton
-import com.music.innertube.models.Tabs
-import com.music.innertube.models.ThumbnailRenderer
 import kotlinx.serialization.Serializable
+import vex.sonance.innertube.models.Button
+import vex.sonance.innertube.models.Continuation
+import vex.sonance.innertube.models.GridRenderer
+import vex.sonance.innertube.models.Menu
+import vex.sonance.innertube.models.MusicDetailHeaderRenderer
+import vex.sonance.innertube.models.MusicEditablePlaylistDetailHeaderRenderer
+import vex.sonance.innertube.models.MusicShelfRenderer
+import vex.sonance.innertube.models.ResponseContext
+import vex.sonance.innertube.models.Runs
+import vex.sonance.innertube.models.SectionListRenderer
+import vex.sonance.innertube.models.SubscriptionButton
+import vex.sonance.innertube.models.Tabs
+import vex.sonance.innertube.models.ThumbnailRenderer
 
 @Serializable
 data class BrowseResponse(
@@ -23,7 +23,7 @@ data class BrowseResponse(
   val header: Header?,
   val microformat: Microformat?,
   val responseContext: ResponseContext,
-  val background: ThumbnailRenderer?
+  val background: ThumbnailRenderer?,
 ) {
   @Serializable
   data class Contents(
@@ -38,17 +38,14 @@ data class BrowseResponse(
     val secondaryContents: SecondaryContents?,
   )
 
-  @Serializable
-  data class SecondaryContents(
-    val sectionListRenderer: SectionListRenderer?,
-  )
+  @Serializable data class SecondaryContents(val sectionListRenderer: SectionListRenderer?)
 
   @Serializable
   data class ContinuationContents(
     val sectionListContinuation: SectionListContinuation?,
     val musicPlaylistShelfContinuation: MusicPlaylistShelfContinuation?,
     val gridContinuation: GridContinuation?,
-    val musicShelfContinuation: MusicShelfRenderer?
+    val musicShelfContinuation: MusicShelfRenderer?,
   ) {
     @Serializable
     data class SectionListContinuation(
@@ -70,13 +67,9 @@ data class BrowseResponse(
   }
 
   @Serializable
-  data class ResponseAction(
-    val appendContinuationItemsAction: ContinuationItems?,
-  ) {
+  data class ResponseAction(val appendContinuationItemsAction: ContinuationItems?) {
     @Serializable
-    data class ContinuationItems(
-      val continuationItems: List<MusicShelfRenderer.Content>?,
-    )
+    data class ContinuationItems(val continuationItems: List<MusicShelfRenderer.Content>?)
   }
 
   @Serializable
@@ -100,13 +93,9 @@ data class BrowseResponse(
       val monthlyListenerCount: Runs? = null,
     ) {
       @Serializable
-      data class SubscriptionButton2(
-        val subscribeButtonRenderer: SubscribeButtonRenderer?,
-      ) {
+      data class SubscriptionButton2(val subscribeButtonRenderer: SubscribeButtonRenderer?) {
         @Serializable
-        data class SubscribeButtonRenderer(
-          val subscriberCountWithSubscribeText: Runs?,
-        )
+        data class SubscribeButtonRenderer(val subscriberCountWithSubscribeText: Runs?)
       }
     }
 
@@ -117,10 +106,7 @@ data class BrowseResponse(
       val thumbnail: ThumbnailRenderer?,
     )
 
-    @Serializable
-    data class Buttons(
-      val menuRenderer: Menu.MenuRenderer?,
-    )
+    @Serializable data class Buttons(val menuRenderer: Menu.MenuRenderer?)
 
     @Serializable
     data class MusicHeaderRenderer(
@@ -133,10 +119,7 @@ data class BrowseResponse(
       val straplineThumbnail: MusicThumbnailRenderer?,
     )
 
-    @Serializable
-    data class MusicThumbnail(
-      val url: String?,
-    )
+    @Serializable data class MusicThumbnail(val url: String?)
 
     @Serializable
     data class MusicThumbnailRenderer(
@@ -146,12 +129,7 @@ data class BrowseResponse(
   }
 
   @Serializable
-  data class Microformat(
-    val microformatDataRenderer: MicroformatDataRenderer?,
-  ) {
-    @Serializable
-    data class MicroformatDataRenderer(
-      val urlCanonical: String?,
-    )
+  data class Microformat(val microformatDataRenderer: MicroformatDataRenderer?) {
+    @Serializable data class MicroformatDataRenderer(val urlCanonical: String?)
   }
 }
