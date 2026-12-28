@@ -1,4 +1,4 @@
-package com.music.innertube.models
+package vex.sonance.innertube.models
 
 import kotlinx.serialization.Serializable
 
@@ -18,9 +18,7 @@ data class MusicMultiRowListItemRenderer(
   val playbackProgress: PlaybackProgress? = null,
 ) {
   @Serializable
-  data class PlaybackProgress(
-    val musicPlaybackProgressRenderer: MusicPlaybackProgressRenderer?,
-  ) {
+  data class PlaybackProgress(val musicPlaybackProgressRenderer: MusicPlaybackProgressRenderer?) {
     @Serializable
     data class MusicPlaybackProgressRenderer(
       val playbackProgressPercentage: Int? = null,

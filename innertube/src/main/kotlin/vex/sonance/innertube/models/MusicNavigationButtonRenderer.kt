@@ -1,4 +1,4 @@
-package com.music.innertube.models
+package vex.sonance.innertube.models
 
 import kotlinx.serialization.Serializable
 
@@ -9,13 +9,7 @@ data class MusicNavigationButtonRenderer(
   val iconStyle: IconStyle?,
   val clickCommand: NavigationEndpoint,
 ) {
-  @Serializable
-  data class Solid(
-    val leftStripeColor: Long,
-  )
+  @Serializable data class Solid(val leftStripeColor: Long)
 
-  @Serializable
-  data class IconStyle(
-    val icon: Icon,
-  )
+  @Serializable data class IconStyle(val icon: Icon)
 }

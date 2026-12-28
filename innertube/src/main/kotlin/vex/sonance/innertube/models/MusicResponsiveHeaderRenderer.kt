@@ -1,4 +1,4 @@
-package com.music.innertube.models
+package vex.sonance.innertube.models
 
 import kotlinx.serialization.Serializable
 
@@ -15,11 +15,9 @@ data class MusicResponsiveHeaderRenderer(
   @Serializable
   data class Button(
     val musicPlayButtonRenderer: MusicPlayButtonRenderer?,
-    val menuRenderer: Menu.MenuRenderer?
+    val menuRenderer: Menu.MenuRenderer?,
   ) {
     @Serializable
-    data class MusicPlayButtonRenderer(
-      val playNavigationEndpoint: NavigationEndpoint?,
-    )
+    data class MusicPlayButtonRenderer(val playNavigationEndpoint: NavigationEndpoint?)
   }
 }
