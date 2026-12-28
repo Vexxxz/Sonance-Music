@@ -1,5 +1,5 @@
 /** vivimusic Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -42,7 +42,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import echo.music.iad1tya.R
+import vex.sonance.app.R
 
 /**
  * Pure HSV/hex color conversions used by [ColorPickerDialog]. Kept free of android.* dependencies
@@ -328,7 +328,7 @@ private fun SaturationValuePanel(
               1f - (change.position.y / size.height).coerceIn(0f, 1f),
             )
           }
-        },
+        }
   ) {
     Canvas(modifier = Modifier.fillMaxSize()) {
       drawRect(Brush.horizontalGradient(listOf(Color.White, hueColor)))
@@ -365,7 +365,7 @@ private fun HueSlider(
             change.consume()
             onChange((change.position.x / size.width).coerceIn(0f, 1f) * 360f)
           }
-        },
+        }
   ) {
     Canvas(modifier = Modifier.fillMaxSize()) {
       drawRect(Brush.horizontalGradient(hueColors))
