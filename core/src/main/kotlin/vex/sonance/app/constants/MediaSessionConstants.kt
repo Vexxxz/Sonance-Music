@@ -1,4 +1,4 @@
-package echo.music.iad1tya.constants
+package vex.sonance.app.constants
 
 import android.os.Bundle
 import androidx.media3.session.SessionCommand

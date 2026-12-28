@@ -1,4 +1,4 @@
-package echo.music.iad1tya.constants
+package vex.sonance.app.constants
 
 enum class LibraryFilter {
   SONGS,
@@ -10,4 +10,3 @@ enum class LibraryFilter {
   SPOTIFY,
   PODCASTS,
 }
-
