@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import echo.music.iad1tya.constants.ThumbnailCornerRadius
+import vex.sonance.app.constants.ThumbnailCornerRadius
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -30,14 +30,14 @@ fun RandomizeGridItem(isLoading: Boolean, onClick: () -> Unit, modifier: Modifie
     animateFloatAsState(
       targetValue = if (isLoading) 0f else 1f,
       animationSpec = tween(durationMillis = 600),
-      label = "dotOffset"
+      label = "dotOffset",
     )
 
   val loadingAlpha by
     animateFloatAsState(
       targetValue = if (isLoading) 1f else 0f,
       animationSpec = tween(durationMillis = 400),
-      label = "loadingAlpha"
+      label = "loadingAlpha",
     )
 
   Box(
@@ -47,7 +47,7 @@ fun RandomizeGridItem(isLoading: Boolean, onClick: () -> Unit, modifier: Modifie
         .clip(RoundedCornerShape(ThumbnailCornerRadius))
         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
         .clickable(onClick = onClick),
-    contentAlignment = Alignment.Center
+    contentAlignment = Alignment.Center,
   ) {
     val dotColor = MaterialTheme.colorScheme.onSurface
     val dotSize = 14.dp

@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyListScope
@@ -11,17 +11,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import com.music.innertube.models.Artist
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_PODCAST_EPISODE
-import echo.music.iad1tya.LocalPlayerConnection
-import echo.music.iad1tya.R
-import echo.music.iad1tya.extensions.toMediaItem
-import echo.music.iad1tya.models.toMediaMetadata
-import echo.music.iad1tya.playback.queues.ListQueue
-import echo.music.iad1tya.utils.EpisodeProgress
-import echo.music.iad1tya.utils.PodcastProgress
-import echo.music.iad1tya.utils.listItemShape
+import vex.sonance.app.LocalPlayerConnection
+import vex.sonance.app.R
+import vex.sonance.app.extensions.toMediaItem
+import vex.sonance.app.models.toMediaMetadata
+import vex.sonance.app.playback.queues.ListQueue
+import vex.sonance.app.utils.EpisodeProgress
+import vex.sonance.app.utils.PodcastProgress
+import vex.sonance.app.utils.listItemShape
+import vex.sonance.innertube.models.Artist
+import vex.sonance.innertube.models.SongItem
+import vex.sonance.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_PODCAST_EPISODE
 
 /** Episodes started and not finished, most recently listened first. */
 @Composable

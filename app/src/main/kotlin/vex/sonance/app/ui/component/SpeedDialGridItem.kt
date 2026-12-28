@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -15,20 +15,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.music.innertube.YouTube
-import com.music.innertube.models.AlbumItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.models.YTItem
-import echo.music.iad1tya.LocalDatabase
-import echo.music.iad1tya.LocalPlayerConnection
-import echo.music.iad1tya.R
-import echo.music.iad1tya.constants.ThumbnailCornerRadius
-import echo.music.iad1tya.playback.queues.LocalAlbumRadio
-import echo.music.iad1tya.utils.reportException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import vex.sonance.app.LocalDatabase
+import vex.sonance.app.LocalPlayerConnection
+import vex.sonance.app.R
+import vex.sonance.app.constants.ThumbnailCornerRadius
+import vex.sonance.app.playback.queues.LocalAlbumRadio
+import vex.sonance.app.utils.reportException
+import vex.sonance.innertube.YouTube
+import vex.sonance.innertube.models.AlbumItem
+import vex.sonance.innertube.models.SongItem
+import vex.sonance.innertube.models.YTItem
 
 @Composable
 fun SpeedDialGridItem(
@@ -44,7 +44,7 @@ fun SpeedDialGridItem(
 
   Box(
     modifier = modifier.aspectRatio(1f).clip(RoundedCornerShape(ThumbnailCornerRadius)),
-    contentAlignment = Alignment.Center
+    contentAlignment = Alignment.Center,
   ) {
     ItemThumbnail(
       thumbnailUrl = item.thumbnail,
@@ -52,7 +52,7 @@ fun SpeedDialGridItem(
       isPlaying = isPlaying,
       shape = RoundedCornerShape(ThumbnailCornerRadius),
       forceCrop = true,
-      modifier = Modifier.fillMaxSize()
+      modifier = Modifier.fillMaxSize(),
     )
 
     if (item is SongItem && !isActive) {
@@ -78,7 +78,7 @@ fun SpeedDialGridItem(
               withContext(Dispatchers.Main) { playerConnection.playQueue(LocalAlbumRadio(it)) }
             }
           }
-        }
+        },
       )
     }
 
@@ -88,7 +88,7 @@ fun SpeedDialGridItem(
           painter = painterResource(R.drawable.ic_push_pin),
           contentDescription = null,
           modifier = Modifier.size(16.dp),
-          tint = MaterialTheme.colorScheme.onSurfaceVariant
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
     }
