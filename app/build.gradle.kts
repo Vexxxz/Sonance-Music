@@ -17,7 +17,11 @@ plugins {
   alias(libs.plugins.protobufPlugin)
 }
 
-val hasGoogleServicesConfig = file("google-services.json").exists()
+val targetApplicationId = "com.vex.sonance"
+val googleServicesFile = file("google-services.json")
+val hasGoogleServicesConfig =
+  googleServicesFile.exists() &&
+    googleServicesFile.readText().contains("\"package_name\": \"$targetApplicationId\"")
 
 if (hasGoogleServicesConfig) {
   apply(plugin = "com.google.gms.google-services")
@@ -25,12 +29,12 @@ if (hasGoogleServicesConfig) {
 }
 
 android {
-  namespace = "echo.music.iad1tya"
+  namespace = "vex.sonance.app"
   compileSdk = 37
   ndkVersion = "28.2.13676358"
 
   defaultConfig {
-    applicationId = "com.vex.sonance"
+    applicationId = targetApplicationId
     minSdk = 26
     targetSdk = 36
     versionCode = 4
@@ -39,9 +43,11 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables.useSupportLibrary = true
 
-    // LastFM API keys from GitHub Secrets
-    val lastFmKey = "266d77b5790e413ada7e41ef100d017a"
-    val lastFmSecret = "41d3ae3b039ddac06c37fb30055bf93b"
+    // LastFM API keys (read from gitignored local.properties or CI environment variables)
+    val lastFmKey =
+      localProperties.getProperty("LASTFM_API_KEY") ?: System.getenv("LASTFM_API_KEY") ?: ""
+    val lastFmSecret =
+      localProperties.getProperty("LASTFM_SECRET") ?: System.getenv("LASTFM_SECRET") ?: ""
 
     buildConfigField("String", "LASTFM_API_KEY", "\"$lastFmKey\"")
     buildConfigField("String", "LASTFM_SECRET", "\"$lastFmSecret\"")
@@ -53,18 +59,6 @@ android {
       localProperties.getProperty("GH_CLIENT_SECRET") ?: System.getenv("GH_CLIENT_SECRET") ?: ""
     buildConfigField("String", "GH_CLIENT_ID", "\"$githubClientId\"")
     buildConfigField("String", "GH_CLIENT_SECRET", "\"$githubClientSecret\"")
-
-    buildConfigField(
-      "String",
-      "FLOW_NEURO_BASE_URL",
-      project.findProperty("FLOW_NEURO_BASE_URL")?.toString()?.let { "\"$it\"" }
-        ?: "\"https://api.flowneuroengine.com\""
-    )
-    buildConfigField(
-      "String",
-      "FLOW_NEURO_API_KEY",
-      project.findProperty("FLOW_NEURO_API_KEY")?.toString()?.let { "\"$it\"" } ?: "\"\""
-    )
 
     // add nightly build label support
     val isNightly = project.hasProperty("nightly") && project.property("nightly") == "true"
@@ -78,6 +72,21 @@ android {
     buildConfigField("long", "DISCORD_APPLICATION_ID_LONG", "${discordApplicationIdLong}L")
     buildConfigField("String", "DISCORD_REDIRECT_SCHEME", "\"$discordRedirectScheme\"")
     manifestPlaceholders["discordRedirectScheme"] = discordRedirectScheme
+
+    val googleDriveClientId =
+      (localProperties.getProperty("GOOGLE_DRIVE_CLIENT_ID")
+          ?: System.getenv("GOOGLE_DRIVE_CLIENT_ID")
+          ?: "")
+        .trim()
+    val googleDriveRedirectScheme =
+      if (googleDriveClientId.endsWith(".apps.googleusercontent.com")) {
+        "com.googleusercontent.apps.${googleDriveClientId.removeSuffix(".apps.googleusercontent.com")}"
+      } else {
+        "sonance.google.oauth"
+      }
+    buildConfigField("String", "GOOGLE_DRIVE_CLIENT_ID", "\"$googleDriveClientId\"")
+    buildConfigField("String", "GOOGLE_DRIVE_REDIRECT_SCHEME", "\"$googleDriveRedirectScheme\"")
+    manifestPlaceholders["googleDriveRedirectScheme"] = googleDriveRedirectScheme
   }
 
   flavorDimensions += listOf("abi", "variant")
@@ -98,6 +107,7 @@ android {
     create("universal") {
       dimension = "abi"
       buildConfigField("String", "ARCHITECTURE", "\"universal\"")
+      ndk { abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a")) }
     }
     create("arm64") {
       dimension = "abi"
@@ -121,6 +131,16 @@ android {
     }
   }
 
+  val releaseStorePassword =
+    localProperties.getProperty("STORE_PASSWORD") ?: System.getenv("STORE_PASSWORD") ?: ""
+  val releaseKeyAlias = localProperties.getProperty("KEY_ALIAS") ?: System.getenv("KEY_ALIAS") ?: ""
+  val releaseKeyPassword =
+    localProperties.getProperty("KEY_PASSWORD") ?: System.getenv("KEY_PASSWORD") ?: ""
+  val hasReleaseSigningCredentials =
+    releaseStorePassword.isNotBlank() &&
+      releaseKeyAlias.isNotBlank() &&
+      releaseKeyPassword.isNotBlank()
+
   signingConfigs {
     create("persistentDebug") {
       storeFile = file("persistent-debug.keystore")
@@ -128,17 +148,25 @@ android {
       keyAlias = "androiddebugkey"
       keyPassword = "android"
     }
+
     create("release") {
       val keystoreFile = rootProject.file("keystore.jks")
-      if (keystoreFile.exists()) {
-        storeFile = keystoreFile
-      } else {
-        val localKeystore = file("keystore/release.keystore")
-        if (localKeystore.exists()) storeFile = localKeystore
+      val localKeystore = file("keystore/release.keystore")
+      val chosenKeystore =
+        when {
+          keystoreFile.exists() -> keystoreFile
+          localKeystore.exists() -> localKeystore
+          else -> null
+        }
+      if (chosenKeystore != null && hasReleaseSigningCredentials) {
+        storeFile = chosenKeystore
+        storePassword = releaseStorePassword
+        keyAlias = releaseKeyAlias
+        keyPassword = releaseKeyPassword
+        enableV1Signing = true
+        enableV2Signing = true
+        enableV3Signing = true
       }
-      storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = System.getenv("KEY_ALIAS")
-      keyPassword = System.getenv("KEY_PASSWORD")
     }
     getByName("debug") {
       keyAlias = "androiddebugkey"
@@ -154,7 +182,9 @@ android {
       isShrinkResources = true
       isCrunchPngs = false
       isDebuggable = false
-      val hasReleaseKeystore = rootProject.file("keystore.jks").exists() || file("keystore/release.keystore").exists()
+      val hasReleaseKeystore =
+        (rootProject.file("keystore.jks").exists() || file("keystore/release.keystore").exists()) &&
+          hasReleaseSigningCredentials
       signingConfig = signingConfigs.getByName(if (hasReleaseKeystore) "release" else "debug")
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       buildConfigField("String", "ARCHITECTURE", "\"release\"")
@@ -213,6 +243,7 @@ android {
       excludes += "META-INF/INDEX.LIST"
       excludes += "META-INF/io.netty.versions.properties"
       excludes += "META-INF/DEPENDENCIES"
+      excludes += "org/bouncycastle/pqc/**"
     }
   }
 }
@@ -239,18 +270,18 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 }
 
 dependencies {
-  implementation("nl.dionsegijn:konfetti-compose:2.0.4")
-
   implementation(project(":core"))
   implementation(project(":playback"))
   implementation(project(":audio-dsp"))
   implementation(project(":dsp-core"))
   implementation(project(":usbaudio"))
 
-  // Firebase - GMS flavor only (excluded from F-Droid / FOSS builds)
-  "gmsImplementation"(platform("com.google.firebase:firebase-bom:34.19.0"))
-  "gmsImplementation"("com.google.firebase:firebase-analytics")
-  "gmsImplementation"("com.google.firebase:firebase-crashlytics")
+  // Firebase - GMS flavor only (excluded from F-Droid / FOSS builds or mismatched package IDs)
+  if (hasGoogleServicesConfig) {
+    "gmsImplementation"(platform("com.google.firebase:firebase-bom:34.19.0"))
+    "gmsImplementation"("com.google.firebase:firebase-analytics")
+    "gmsImplementation"("com.google.firebase:firebase-crashlytics")
+  }
 
   // GMS Location Services for high-accuracy weather AI context
   "gmsImplementation"(libs.play.services.location)
@@ -296,6 +327,8 @@ dependencies {
   implementation(libs.media3.session)
   implementation(libs.media3.hls)
   implementation(libs.media3.ui)
+  implementation(libs.media3.transformer)
+  implementation(libs.media3.effect)
   implementation(libs.media3.okhttp)
   implementation(libs.media3.cronet)
   implementation("com.google.android.gms:play-services-cronet:18.0.1")
@@ -330,7 +363,7 @@ dependencies {
   implementation(project(":shazamkit"))
   implementation(project(":artistvideo"))
   implementation(project(":applecanvas"))
-  implementation(project(":echomusiccanvas"))
+  implementation(project(":sonancecanvas"))
   implementation(project(":paxsenixlyrics"))
   implementation(project(":unison"))
 
@@ -348,13 +381,10 @@ dependencies {
   coreLibraryDesugaring(libs.desugaring)
   implementation(libs.timber)
   implementation(libs.smoothCorner)
-  implementation(libs.lottie.compose)
   implementation("androidx.compose.material:material-icons-extended:1.7.8")
   implementation(libs.work.runtime.ktx)
   implementation(libs.androidx.core.splashscreen)
-  implementation(libs.ffmpeg.kit.audio)
   implementation("io.github.dokar3:quickjs-kt-android:1.0.14")
-  implementation("com.microsoft.onnxruntime:onnxruntime-android:1.28.0")
 
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
