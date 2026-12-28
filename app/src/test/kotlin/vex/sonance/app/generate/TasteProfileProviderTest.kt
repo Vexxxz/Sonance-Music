@@ -1,15 +1,8 @@
-package echo.music.iad1tya.generate
+package vex.sonance.app.generate
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.mutablePreferencesOf
-import echo.music.iad1tya.constants.LastFMUsernameKey
-import echo.music.iad1tya.db.daos.TasteProfileDao
-import echo.music.iad1tya.db.entities.TasteProfileEntity
-import echo.music.iad1tya.utils.lastfm.LastFmTasteApi
-import echo.music.iad1tya.utils.lastfm.SimilarArtist
-import echo.music.iad1tya.utils.lastfm.SimilarTrack
-import echo.music.iad1tya.utils.lastfm.Tag
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -18,6 +11,13 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import vex.sonance.app.constants.LastFMUsernameKey
+import vex.sonance.app.db.daos.TasteProfileDao
+import vex.sonance.app.db.entities.TasteProfileEntity
+import vex.sonance.app.utils.lastfm.LastFmTasteApi
+import vex.sonance.app.utils.lastfm.SimilarArtist
+import vex.sonance.app.utils.lastfm.SimilarTrack
+import vex.sonance.app.utils.lastfm.Tag
 
 class FakeTasteProfileDao : TasteProfileDao {
   var storedProfile: TasteProfileEntity? = null
@@ -63,7 +63,9 @@ class FakeLastFmTasteApi : LastFmTasteApi {
   override suspend fun getUserTopTracks(user: String, limit: Int): Result<List<SimilarTrack>> {
     userTopTracksCallCount++
     if (shouldFail) return Result.failure(RuntimeException("Network error"))
-    return Result.success(listOf(SimilarTrack("Starboy", "The Weeknd"), SimilarTrack("Nightcall", "Kavinsky")))
+    return Result.success(
+      listOf(SimilarTrack("Starboy", "The Weeknd"), SimilarTrack("Nightcall", "Kavinsky"))
+    )
   }
 
   override suspend fun getUserTopTags(user: String, limit: Int): Result<List<Tag>> {
@@ -74,7 +76,9 @@ class FakeLastFmTasteApi : LastFmTasteApi {
 }
 
 class FakePreferencesDataStore(private var prefs: Preferences) : DataStore<Preferences> {
-  override val data: Flow<Preferences> get() = flowOf(prefs)
+  override val data: Flow<Preferences>
+    get() = flowOf(prefs)
+
   override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
     prefs = transform(prefs)
     return prefs
@@ -93,7 +97,8 @@ class TasteProfileProviderTest {
     fakeDao = FakeTasteProfileDao()
     fakeApi = FakeLastFmTasteApi()
     fakeStatsDao = FakeSongPlayStatsDao()
-    fakeDataStore = FakePreferencesDataStore(mutablePreferencesOf(LastFMUsernameKey to "audioscrobbler_user"))
+    fakeDataStore =
+      FakePreferencesDataStore(mutablePreferencesOf(LastFMUsernameKey to "audioscrobbler_user"))
     provider = TasteProfileProvider(fakeDao, fakeApi, fakeDataStore, fakeStatsDao)
   }
 
@@ -125,20 +130,24 @@ class TasteProfileProviderTest {
   @Test
   fun testNetworkFailureReturnsStaleProfileFromDatabase() = runTest {
     // Pre-populate DAO with stale database entry
-    fakeDao.storedProfile = TasteProfileEntity(
-      id = 1,
-      topArtistsJson = "[\"Radiohead\"]",
-      topTracksJson = "[\"creep|radiohead\"]",
-      topGenresJson = "[\"alt-rock\"]",
-      confidence = 1.0f,
-      updatedAtMillis = System.currentTimeMillis() - 7200_000L, // 2 hours old
-    )
+    fakeDao.storedProfile =
+      TasteProfileEntity(
+        id = 1,
+        topArtistsJson = "[\"Radiohead\"]",
+        topTracksJson = "[\"creep|radiohead\"]",
+        topGenresJson = "[\"alt-rock\"]",
+        confidence = 1.0f,
+        updatedAtMillis = System.currentTimeMillis() - 7200_000L, // 2 hours old
+      )
 
     // Simulate API failure
     fakeApi.shouldFail = true
 
     val profile = provider.get(forceRefresh = true)
     assertNotNull("Should return stale profile on API failure", profile)
-    assertTrue("Should contain Radiohead from stale record", profile!!.topArtistNames.contains("radiohead"))
+    assertTrue(
+      "Should contain Radiohead from stale record",
+      profile!!.topArtistNames.contains("radiohead"),
+    )
   }
 }
