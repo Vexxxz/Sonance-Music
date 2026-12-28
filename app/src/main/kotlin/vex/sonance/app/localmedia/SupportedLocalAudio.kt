@@ -1,4 +1,4 @@
-package echo.music.iad1tya.localmedia
+package vex.sonance.app.localmedia
 
 import java.util.Locale
 
@@ -6,35 +6,35 @@ object SupportedLocalAudio {
   private val supportedExtensions =
     setOf(
       "aac",
-      "amr",
       "flac",
       "m4a",
       "m4b",
       "m4p",
-      "mid",
       "mka",
       "mp3",
-      "mp4",
       "oga",
       "ogg",
       "opus",
       "wav",
       "weba",
-      "webm",
-      "3ga",
-      "3gp",
     )
 
   private val blockedExtensions =
     setOf(
+      "3ga",
+      "3gp",
+      "amr",
       "ape",
       "cue",
+      "dff",
       "dsd",
       "dsf",
-      "dff",
-      "midi",
       "iso",
+      "mid",
+      "midi",
+      "mp4",
       "tta",
+      "webm",
       "wv",
       "wvc",
     )
@@ -43,8 +43,6 @@ object SupportedLocalAudio {
     setOf(
       "audio/aac",
       "audio/aac-adts",
-      "audio/amr",
-      "audio/amr-wb",
       "audio/flac",
       "audio/mp4",
       "audio/mpeg",
@@ -61,29 +59,33 @@ object SupportedLocalAudio {
       "audio/x-mpeg",
       "audio/x-wav",
       "application/ogg",
-      "video/mp4",
-      "video/webm",
-      "video/3gpp",
     )
 
   fun isSupported(displayName: String?, mimeType: String?): Boolean {
-    val extension =
-      displayName
-        ?.substringAfterLast('.', missingDelimiterValue = "")
-        ?.lowercase(Locale.ROOT)
-        .orEmpty()
-
+    val extension = extractExtension(displayName)
     if (extension in blockedExtensions) return false
     if (extension in supportedExtensions) return true
 
-    val normalizedMime = mimeType?.substringBefore(';')?.trim()?.lowercase(Locale.ROOT).orEmpty()
+    return normalizeMimeType(mimeType) in supportedMimeTypes
+  }
 
-    return normalizedMime in supportedMimeTypes
+  fun isSupportedExport(displayName: String?, mimeType: String?): Boolean {
+    val extension = extractExtension(displayName)
+    if (extension == "webm") return true
+    return isSupported(displayName, mimeType)
   }
 
   fun isSupportedMimeType(mimeType: String?): Boolean {
-    val normalizedMime = mimeType?.substringBefore(';')?.trim()?.lowercase(Locale.ROOT).orEmpty()
-
-    return normalizedMime in supportedMimeTypes || normalizedMime == "audio/*"
+    val normalized = normalizeMimeType(mimeType)
+    return normalized in supportedMimeTypes || normalized == "audio/*"
   }
+
+  private fun extractExtension(displayName: String?): String =
+    displayName
+      ?.substringAfterLast('.', missingDelimiterValue = "")
+      ?.lowercase(Locale.ROOT)
+      .orEmpty()
+
+  private fun normalizeMimeType(mimeType: String?): String =
+    mimeType?.substringBefore(';')?.trim()?.lowercase(Locale.ROOT).orEmpty()
 }
