@@ -7,7 +7,7 @@
  * scale for cheaper effect rendering. KMP expect/actual declarations were
  * merged into this single Android source set. Package renamed accordingly.
  */
-package echo.music.iad1tya.ui.component.backdrop
+package vex.sonance.app.ui.component.backdrop
 
 import android.os.Build
 import androidx.annotation.RequiresApi
@@ -50,7 +50,7 @@ internal class AndroidRuntimeShader(val shader: android.graphics.RuntimeShader) 
     value1: Float,
     value2: Float,
     value3: Float,
-    value4: Float
+    value4: Float,
   ) {
     shader.setFloatUniform(name, value1, value2, value3, value4)
   }
