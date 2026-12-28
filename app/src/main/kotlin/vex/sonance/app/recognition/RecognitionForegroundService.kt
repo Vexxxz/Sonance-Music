@@ -1,4 +1,4 @@
-package echo.music.iad1tya.recognition
+package vex.sonance.app.recognition
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -12,10 +12,6 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.music.shazamkit.models.RecognitionResult
-import com.music.shazamkit.models.RecognitionStatus
-import echo.music.iad1tya.MainActivity
-import echo.music.iad1tya.R
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.CoroutineScope
@@ -27,7 +23,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
+import vex.sonance.app.MainActivity
+import vex.sonance.app.R
+import vex.sonance.shazamkit.models.RecognitionResult
+import vex.sonance.shazamkit.models.RecognitionStatus
 
+/**
+ * Foreground microphone service that captures ambient audio and shows recognition status/results.
+ */
 class RecognitionForegroundService : Service() {
   private val serviceScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
   private var recognitionJob: Job? = null
@@ -67,14 +70,9 @@ class RecognitionForegroundService : Service() {
       buildNotification(
         title = getString(R.string.recognize_music),
         contentText = getString(R.string.recognition_notification_listening),
-        isTerminal = false,
-        contentIntent = null,
-        largeIcon = null,
-        actionIntent = null,
-        actionTitle = null,
       )
 
-    try {
+    return try {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         startForeground(
           NOTIFICATION_ID,
@@ -84,11 +82,11 @@ class RecognitionForegroundService : Service() {
       } else {
         startForeground(NOTIFICATION_ID, notification)
       }
-      return true
+      true
     } catch (foregroundTypeException: SecurityException) {
       Timber.w(foregroundTypeException, "Unable to start microphone foreground service")
       stopSelf()
-      return false
+      false
     } catch (runtimeException: RuntimeException) {
       if (
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
@@ -113,26 +111,23 @@ class RecognitionForegroundService : Service() {
     Timber.tag(TAG).d("MusicRecognitionService reset")
 
     statusJob?.cancel()
-    statusJob =
-      serviceScope.launch {
-        MusicRecognitionService.recognitionStatus.collect { status ->
-          when (status) {
-            is RecognitionStatus.Ready -> Unit
-            else -> renderStatus(status)
-          }
+    statusJob = serviceScope.launch {
+      MusicRecognitionService.recognitionStatus.collect { status ->
+        if (status !is RecognitionStatus.Ready) {
+          renderStatus(status)
         }
       }
+    }
 
-    recognitionJob =
-      serviceScope.launch {
-        val result = MusicRecognitionService.recognize(this@RecognitionForegroundService)
-        if (
-          result is RecognitionStatus.Error &&
-            MusicRecognitionService.recognitionStatus.value !is RecognitionStatus.Error
-        ) {
-          renderStatus(result)
-        }
+    recognitionJob = serviceScope.launch {
+      val result = MusicRecognitionService.recognize(this@RecognitionForegroundService)
+      if (
+        result is RecognitionStatus.Error &&
+          MusicRecognitionService.recognitionStatus.value !is RecognitionStatus.Error
+      ) {
+        renderStatus(result)
       }
+    }
   }
 
   private fun renderStatus(status: RecognitionStatus) {
@@ -142,11 +137,6 @@ class RecognitionForegroundService : Service() {
         updateNotification(
           title = getString(R.string.recognize_music),
           contentText = getString(R.string.recognition_notification_listening),
-          isTerminal = false,
-          contentIntent = null,
-          largeIcon = null,
-          actionIntent = null,
-          actionTitle = null,
         )
       }
       is RecognitionStatus.Processing -> {
@@ -154,11 +144,6 @@ class RecognitionForegroundService : Service() {
         updateNotification(
           title = getString(R.string.recognize_music),
           contentText = getString(R.string.recognition_notification_processing),
-          isTerminal = false,
-          contentIntent = null,
-          largeIcon = null,
-          actionIntent = null,
-          actionTitle = null,
         )
       }
       is RecognitionStatus.Success -> {
@@ -166,47 +151,69 @@ class RecognitionForegroundService : Service() {
         handleSuccess(status.result)
       }
       is RecognitionStatus.NoMatch -> {
-        if (terminalStateHandled) return
-        terminalStateHandled = true
         Timber.tag(TAG).i("Status: No match")
-        updateNotification(
-          title = getString(R.string.recognize_music),
-          contentText = getString(R.string.recognition_notification_no_match),
-          isTerminal = true,
-          contentIntent = null,
-          largeIcon = null,
-          actionIntent = null,
-          actionTitle = null,
-        )
-        finishWithPersistentResult()
+        handleTerminalFailure(getString(R.string.recognition_notification_no_match))
       }
       is RecognitionStatus.Error -> {
-        if (terminalStateHandled) return
-        terminalStateHandled = true
         Timber.tag(TAG).w("Status: Error — %s", status.message)
-        updateNotification(
-          title = getString(R.string.recognize_music),
-          contentText = getString(R.string.recognition_notification_failed),
-          isTerminal = true,
-          contentIntent = null,
-          largeIcon = null,
-          actionIntent = null,
-          actionTitle = null,
-        )
-        finishWithPersistentResult()
+        handleTerminalFailure(getString(R.string.recognition_notification_failed))
       }
       is RecognitionStatus.Ready -> Unit
+    }
+  }
+
+  private fun handleTerminalFailure(contentText: String) {
+    if (terminalStateHandled) return
+    terminalStateHandled = true
+    updateNotification(
+      title = getString(R.string.recognize_music),
+      contentText = contentText,
+      isTerminal = true,
+    )
+    finishWithPersistentResult()
+  }
+
+  private fun handleSuccess(result: RecognitionResult) {
+    if (terminalStateHandled) return
+    terminalStateHandled = true
+
+    val pendingIntent = createResultPendingIntent(result)
+    val actionTitle = getString(R.string.listen_on_sonance)
+    updateNotification(
+      title = result.title,
+      contentText = result.artist,
+      isTerminal = true,
+      contentIntent = pendingIntent,
+      actionIntent = pendingIntent,
+      actionTitle = actionTitle,
+    )
+
+    serviceScope.launch {
+      val coverUrl = result.coverArtHqUrl ?: result.coverArtUrl
+      val coverBitmap = coverUrl?.let { withTimeoutOrNull(1_500L) { loadBitmap(it) } }
+      if (coverBitmap != null) {
+        updateNotification(
+          title = result.title,
+          contentText = result.artist,
+          isTerminal = true,
+          contentIntent = pendingIntent,
+          largeIcon = coverBitmap,
+          actionIntent = pendingIntent,
+          actionTitle = actionTitle,
+        )
+      }
+      finishWithPersistentResult()
     }
   }
 
   private fun updateNotification(
     title: String,
     contentText: String,
-    isTerminal: Boolean,
-    contentIntent: PendingIntent?,
-    largeIcon: Bitmap?,
-    actionIntent: PendingIntent?,
-    actionTitle: String?,
+    isTerminal: Boolean = false,
+    contentIntent: PendingIntent? = null,
+    largeIcon: Bitmap? = null,
+    actionIntent: PendingIntent? = null,
+    actionTitle: String? = null,
   ) {
     NotificationManagerCompat.from(this)
       .notify(
@@ -226,11 +233,11 @@ class RecognitionForegroundService : Service() {
   private fun buildNotification(
     title: String,
     contentText: String,
-    isTerminal: Boolean,
-    contentIntent: PendingIntent?,
-    largeIcon: Bitmap?,
-    actionIntent: PendingIntent?,
-    actionTitle: String?,
+    isTerminal: Boolean = false,
+    contentIntent: PendingIntent? = null,
+    largeIcon: Bitmap? = null,
+    actionIntent: PendingIntent? = null,
+    actionTitle: String? = null,
   ) =
     NotificationCompat.Builder(this, CHANNEL_ID)
       .setSmallIcon(R.drawable.ic_widget_mic)
@@ -249,62 +256,23 @@ class RecognitionForegroundService : Service() {
       }
       .build()
 
-  private fun handleSuccess(result: RecognitionResult) {
-    if (terminalStateHandled) return
-    terminalStateHandled = true
-
-    val pendingIntent = createResultPendingIntent(result)
-    updateNotification(
-      title = result.title,
-      contentText = result.artist,
-      isTerminal = true,
-      contentIntent = pendingIntent,
-      largeIcon = null,
-      actionIntent = pendingIntent,
-      actionTitle = getString(R.string.listen_on_echo_music),
-    )
-
-    serviceScope.launch {
-      val coverUrl = result.coverArtHqUrl ?: result.coverArtUrl
-      val coverBitmap =
-        if (coverUrl == null) {
-          null
-        } else {
-          withTimeoutOrNull(1_500L) { loadBitmap(coverUrl) }
-        }
-
-      if (coverBitmap != null) {
-        updateNotification(
-          title = result.title,
-          contentText = result.artist,
-          isTerminal = true,
-          contentIntent = pendingIntent,
-          largeIcon = coverBitmap,
-          actionIntent = pendingIntent,
-          actionTitle = getString(R.string.listen_on_echo_music),
-        )
-      }
-      finishWithPersistentResult()
-    }
-  }
-
   private suspend fun loadBitmap(url: String): Bitmap? =
     withContext(Dispatchers.IO) {
       Timber.tag(TAG).d("Loading cover art bitmap from %s", url)
       runCatching {
-          val connection =
-            (URL(url).openConnection() as? HttpURLConnection) ?: return@runCatching null
-          try {
-            connection.connectTimeout = BITMAP_CONNECT_TIMEOUT_MS
-            connection.readTimeout = BITMAP_READ_TIMEOUT_MS
-            connection.instanceFollowRedirects = true
-            connection.doInput = true
-            connection.connect()
-            connection.inputStream.use(BitmapFactory::decodeStream)
-          } finally {
-            connection.disconnect()
-          }
+        val connection =
+          (URL(url).openConnection() as? HttpURLConnection) ?: return@runCatching null
+        try {
+          connection.connectTimeout = BITMAP_CONNECT_TIMEOUT_MS
+          connection.readTimeout = BITMAP_READ_TIMEOUT_MS
+          connection.instanceFollowRedirects = true
+          connection.doInput = true
+          connection.connect()
+          connection.inputStream.use(BitmapFactory::decodeStream)
+        } finally {
+          connection.disconnect()
         }
+      }
         .getOrNull()
     }
 
