@@ -1,17 +1,10 @@
-package echo.music.iad1tya.viewmodels
+package vex.sonance.app.viewmodels
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.music.innertube.YouTube
-import com.music.innertube.pages.HistoryPage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import echo.music.iad1tya.constants.HideVideoSongsKey
-import echo.music.iad1tya.constants.HistorySource
-import echo.music.iad1tya.db.MusicDatabase
-import echo.music.iad1tya.utils.dataStore
-import echo.music.iad1tya.utils.reportException
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -25,7 +18,15 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import vex.sonance.app.constants.HideVideoSongsKey
+import vex.sonance.app.constants.HistorySource
+import vex.sonance.app.db.MusicDatabase
+import vex.sonance.app.utils.dataStore
+import vex.sonance.app.utils.reportException
+import vex.sonance.innertube.YouTube
+import vex.sonance.innertube.pages.HistoryPage
 
+/** Supplies grouped local playback events and remote YouTube Music listening history. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HistoryViewModel
@@ -44,41 +45,15 @@ constructor(
 
   val events =
     context.dataStore.data
-      .map {
-        (try {
-          it[HideVideoSongsKey]
-        } catch (e: Exception) {
-          null
-        }) ?: false
-      }
+      .map { prefs -> runCatching { prefs[HideVideoSongsKey] }.getOrNull() ?: false }
       .distinctUntilChanged()
       .flatMapLatest { hideVideoSongs ->
-        database.events().map { events ->
-          events
+        database.events().map { eventList ->
+          eventList
             .filter { !hideVideoSongs || !it.song.song.isVideo }
-            .groupBy {
-              val date = it.event.timestamp.toLocalDate()
-              val daysAgo = ChronoUnit.DAYS.between(date, today).toInt()
-              when {
-                daysAgo == 0 -> DateAgo.Today
-                daysAgo == 1 -> DateAgo.Yesterday
-                date >= thisMonday -> DateAgo.ThisWeek
-                date >= lastMonday -> DateAgo.LastWeek
-                else -> DateAgo.Other(date.withDayOfMonth(1))
-              }
-            }
-            .toSortedMap(
-              compareBy { dateAgo ->
-                when (dateAgo) {
-                  DateAgo.Today -> 0L
-                  DateAgo.Yesterday -> 1L
-                  DateAgo.ThisWeek -> 2L
-                  DateAgo.LastWeek -> 3L
-                  is DateAgo.Other -> ChronoUnit.DAYS.between(dateAgo.date, today)
-                }
-              },
-            )
-            .mapValues { entry -> entry.value.distinctBy { it.song.id } }
+            .groupBy { classifyDateBucket(it.event.timestamp.toLocalDate()) }
+            .toSortedMap(compareBy { it.sortKey(today) })
+            .mapValues { (_, group) -> group.distinctBy { it.song.id } }
         }
       }
       .stateIn(viewModelScope, SharingStarted.Lazily, emptyMap())
@@ -89,10 +64,30 @@ constructor(
 
   fun fetchRemoteHistory() {
     viewModelScope.launch(Dispatchers.IO) {
-      YouTube.musicHistory().onSuccess { historyPage.value = it }.onFailure { reportException(it) }
+      YouTube.musicHistory().onSuccess { historyPage.value = it }.onFailure(::reportException)
+    }
+  }
+
+  private fun classifyDateBucket(date: LocalDate): DateAgo {
+    val daysAgo = ChronoUnit.DAYS.between(date, today).toInt()
+    return when {
+      daysAgo == 0 -> DateAgo.Today
+      daysAgo == 1 -> DateAgo.Yesterday
+      date >= thisMonday -> DateAgo.ThisWeek
+      date >= lastMonday -> DateAgo.LastWeek
+      else -> DateAgo.Other(date.withDayOfMonth(1))
     }
   }
 }
+
+private fun DateAgo.sortKey(today: LocalDate): Long =
+  when (this) {
+    DateAgo.Today -> 0L
+    DateAgo.Yesterday -> 1L
+    DateAgo.ThisWeek -> 2L
+    DateAgo.LastWeek -> 3L
+    is DateAgo.Other -> ChronoUnit.DAYS.between(date, today)
+  }
 
 sealed class DateAgo {
   data object Today : DateAgo()
@@ -103,13 +98,9 @@ sealed class DateAgo {
 
   data object LastWeek : DateAgo()
 
-  class Other(
-    val date: LocalDate,
-  ) : DateAgo() {
-    override fun equals(other: Any?): Boolean {
-      if (other is Other) return date == other.date
-      return super.equals(other)
-    }
+  class Other(val date: LocalDate) : DateAgo() {
+    override fun equals(other: Any?): Boolean =
+      if (other is Other) date == other.date else super.equals(other)
 
     override fun hashCode(): Int = date.hashCode()
   }
