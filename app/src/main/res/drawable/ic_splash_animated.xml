@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="288dp"
+            android:height="288dp"
+            android:viewportWidth="288"
+            android:viewportHeight="288">
+            <path
+                android:name="b1"
+                android:fillColor="#FFFFFF"
+                android:pathData="M150.45,67.9 h0 a11.25,11.25 0 0 1 0,22.5 h0 a11.25,11.25 0 0 1 0,-22.5 z" />
+            <path
+                android:name="b2"
+                android:fillColor="#E2E8F0"
+                android:pathData="M105.2,100.3 h0 a11.25,11.25 0 0 1 0,22.5 h0 a11.25,11.25 0 0 1 0,-22.5 z" />
+            <path
+                android:name="b3"
+                android:fillColor="#FFFFFF"
+                android:pathData="M144,132.6 h0 a11.25,11.25 0 0 1 0,22.5 h0 a11.25,11.25 0 0 1 0,-22.5 z" />
+            <path
+                android:name="b4"
+                android:fillColor="#FFA6B2"
+                android:pathData="M182.95,164.95 h0 a11.25,11.25 0 0 1 0,22.5 h0 a11.25,11.25 0 0 1 0,-22.5 z" />
+            <path
+                android:name="b5"
+                android:fillColor="#E11D48"
+                android:pathData="M137.53,197.6 h0 a11.25,11.25 0 0 1 0,22.5 h0 a11.25,11.25 0 0 1 0,-22.5 z" />
+        </vector>
+    </aapt:attr>
+
+    <target android:name="b1" android:animation="@animator/splash_bar_1" />
+    <target android:name="b2" android:animation="@animator/splash_bar_2" />
+    <target android:name="b3" android:animation="@animator/splash_bar_3" />
+    <target android:name="b4" android:animation="@animator/splash_bar_4" />
+    <target android:name="b5" android:animation="@animator/splash_bar_5" />
+
+</animated-vector>
