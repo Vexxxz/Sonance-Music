@@ -1,11 +1,12 @@
-package echo.music.iad1tya.models
+package vex.sonance.app.models
 
-import com.music.innertube.models.SongItem
-import echo.music.iad1tya.db.entities.Song
-import echo.music.iad1tya.db.entities.SongEntity
-import echo.music.iad1tya.ui.utils.resize
+import vex.sonance.app.db.entities.Song
+import vex.sonance.app.db.entities.SongEntity
+import vex.sonance.app.ui.utils.resize
+import vex.sonance.innertube.models.SongItem
 
-fun MediaMetadata.toSongEntity() =
+/** Converts this [MediaMetadata] into a Room [SongEntity] for library persistence. */
+fun MediaMetadata.toSongEntity(): SongEntity =
   SongEntity(
     id = id,
     title = title,
@@ -19,10 +20,11 @@ fun MediaMetadata.toSongEntity() =
     inLibrary = inLibrary,
     libraryAddToken = libraryAddToken,
     libraryRemoveToken = libraryRemoveToken,
-    isVideo = isVideoSong
+    isVideo = isVideoSong,
   )
 
-fun Song.toMediaMetadata() =
+/** Converts a Room [Song] with relations into playback [MediaMetadata]. */
+fun Song.toMediaMetadata(): MediaMetadata =
   MediaMetadata(
     id = song.id,
     title = song.title,
@@ -40,7 +42,8 @@ fun Song.toMediaMetadata() =
     source = QueueItemSource.USER,
   )
 
-fun SongItem.toMediaMetadata() =
+/** Converts an InnerTube [SongItem] into playback [MediaMetadata] with resized artwork. */
+fun SongItem.toMediaMetadata(): MediaMetadata =
   MediaMetadata(
     id = id,
     title = title,
@@ -54,5 +57,5 @@ fun SongItem.toMediaMetadata() =
     libraryAddToken = libraryAddToken,
     libraryRemoveToken = libraryRemoveToken,
     suggestedBy = null,
-    source = QueueItemSource.USER
+    source = QueueItemSource.USER,
   )

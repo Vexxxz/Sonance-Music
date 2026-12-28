@@ -1,4 +1,4 @@
-package echo.music.iad1tya.models
+package vex.sonance.app.models
 
 import kotlinx.serialization.Serializable
 
@@ -10,5 +10,5 @@ data class AccountData(
   val cookie: String,
   val visitorData: String,
   val dataSyncId: String,
-  val avatarUrl: String = ""
+  val avatarUrl: String = "",
 )

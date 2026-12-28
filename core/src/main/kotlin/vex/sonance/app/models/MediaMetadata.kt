@@ -1,9 +1,9 @@
-package echo.music.iad1tya.models
+package vex.sonance.app.models
 
 import androidx.compose.runtime.Immutable
-import com.music.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
 import java.io.Serializable
 import java.time.LocalDateTime
+import vex.sonance.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
 
 enum class QueueItemSource {
   USER

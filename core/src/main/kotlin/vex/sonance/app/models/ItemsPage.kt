@@ -1,6 +1,6 @@
-package echo.music.iad1tya.models
+package vex.sonance.app.models
 
-import com.music.innertube.models.YTItem
+import vex.sonance.innertube.models.YTItem
 
 data class ItemsPage(
   val items: List<YTItem>,

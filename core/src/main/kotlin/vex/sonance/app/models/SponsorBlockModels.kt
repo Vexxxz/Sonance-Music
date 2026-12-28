@@ -1,4 +1,4 @@
-package echo.music.iad1tya.models
+package vex.sonance.app.models
 
 import kotlinx.serialization.Serializable
 
@@ -10,5 +10,5 @@ data class SponsorBlockSegment(
   val actionType: String,
   val locked: Int,
   val votes: Int,
-  val description: String
+  val description: String,
 )

@@ -1,4 +1,4 @@
-package echo.music.iad1tya.models.lastfm
+package vex.sonance.app.models.lastfm
 
 import kotlinx.serialization.Serializable
 
