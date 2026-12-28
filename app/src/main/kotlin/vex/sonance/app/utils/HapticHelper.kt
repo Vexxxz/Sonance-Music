@@ -1,4 +1,4 @@
-package com.music.echo.utils
+package vex.sonance.app.utils
 
 import android.content.Context
 import android.os.Build
@@ -20,21 +20,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import echo.music.iad1tya.constants.EnableClickHapticsKey
-import echo.music.iad1tya.constants.EnableHapticsKey
-import echo.music.iad1tya.constants.EnableLongPressHapticsKey
-import echo.music.iad1tya.constants.EnableScrollEdgeHapticsKey
-import echo.music.iad1tya.constants.EnableSliderHapticsKey
-import echo.music.iad1tya.constants.HapticIntensity
-import echo.music.iad1tya.constants.HapticIntensityKey
-import echo.music.iad1tya.utils.rememberPreference
 import kotlinx.coroutines.flow.distinctUntilChanged
+import vex.sonance.app.constants.EnableClickHapticsKey
+import vex.sonance.app.constants.EnableHapticsKey
+import vex.sonance.app.constants.EnableLongPressHapticsKey
+import vex.sonance.app.constants.EnableScrollEdgeHapticsKey
+import vex.sonance.app.constants.EnableSliderHapticsKey
+import vex.sonance.app.constants.HapticIntensity
+import vex.sonance.app.constants.HapticIntensityKey
 
 enum class HapticType {
   CLICK,
   LONG_PRESS,
   SCROLL_EDGE,
-  SLIDER_TICK
+  SLIDER_TICK,
 }
 
 class HapticHelper(
@@ -116,7 +115,7 @@ fun rememberHapticHelper(): HapticHelper {
     clickEnabled,
     longPressEnabled,
     scrollEdgeEnabled,
-    sliderEnabled
+    sliderEnabled,
   ) {
     HapticHelper(
       context = context,
@@ -145,11 +144,11 @@ private fun Modifier.hapticScrollEdgeInternal(
       var atBottomEdge = false
 
       snapshotFlow {
-          val isScrolling = isScrollInProgress()
-          val top = isScrolling && !canScrollBackward()
-          val bottom = isScrolling && !canScrollForward()
-          Pair(top, bottom)
-        }
+        val isScrolling = isScrollInProgress()
+        val top = isScrolling && !canScrollBackward()
+        val bottom = isScrolling && !canScrollForward()
+        Pair(top, bottom)
+      }
         .distinctUntilChanged()
         .collect { (top, bottom) ->
           if (top && !atTopEdge) {
@@ -177,7 +176,7 @@ fun Modifier.hapticScrollEdge(lazyListState: LazyListState): Modifier =
     key = lazyListState,
     isScrollInProgress = { lazyListState.isScrollInProgress },
     canScrollBackward = { lazyListState.canScrollBackward },
-    canScrollForward = { lazyListState.canScrollForward }
+    canScrollForward = { lazyListState.canScrollForward },
   )
 
 fun Modifier.hapticScrollEdge(scrollState: ScrollState): Modifier =
@@ -185,7 +184,7 @@ fun Modifier.hapticScrollEdge(scrollState: ScrollState): Modifier =
     key = scrollState,
     isScrollInProgress = { scrollState.isScrollInProgress },
     canScrollBackward = { scrollState.canScrollBackward },
-    canScrollForward = { scrollState.canScrollForward }
+    canScrollForward = { scrollState.canScrollForward },
   )
 
 fun Modifier.hapticScrollEdge(lazyGridState: LazyGridState): Modifier =
@@ -193,5 +192,5 @@ fun Modifier.hapticScrollEdge(lazyGridState: LazyGridState): Modifier =
     key = lazyGridState,
     isScrollInProgress = { lazyGridState.isScrollInProgress },
     canScrollBackward = { lazyGridState.canScrollBackward },
-    canScrollForward = { lazyGridState.canScrollForward }
+    canScrollForward = { lazyGridState.canScrollForward },
   )

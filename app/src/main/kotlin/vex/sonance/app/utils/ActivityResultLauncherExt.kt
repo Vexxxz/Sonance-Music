@@ -1,11 +1,11 @@
-package echo.music.iad1tya.utils
+package vex.sonance.app.utils
 
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
-import echo.music.iad1tya.R
 import timber.log.Timber
+import vex.sonance.app.R
 
 fun <I> ActivityResultLauncher<I>.launchSafely(
   input: I,
