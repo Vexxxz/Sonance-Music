@@ -7,7 +7,7 @@
  * scale for cheaper effect rendering. KMP expect/actual declarations were
  * merged into this single Android source set. Package renamed accordingly.
  */
-package echo.music.iad1tya.ui.component.backdrop.shadow
+package vex.sonance.app.ui.component.backdrop.shadow
 
 import androidx.annotation.FloatRange
 import androidx.compose.runtime.Immutable
@@ -25,7 +25,7 @@ data class Shadow(
   val offset: DpOffset = DpOffset(0f.dp, radius / 6f),
   val color: Color = Color.Black.copy(alpha = 0.1f),
   @param:FloatRange(from = 0.0, to = 1.0) val alpha: Float = 1f,
-  val blendMode: BlendMode = DrawScope.DefaultBlendMode
+  val blendMode: BlendMode = DrawScope.DefaultBlendMode,
 ) {
 
   companion object {
