@@ -1,9 +1,10 @@
-package echo.music.iad1tya.lyrics
+package vex.sonance.app.lyrics
 
-import echo.music.iad1tya.constants.PreferredLyricsProvider
+import vex.sonance.app.constants.PreferredLyricsProvider
 
+/** Registry and priority-ordering helpers for built-in [LyricsProvider] implementations. */
 object LyricsProviderRegistry {
-  private val providerMap =
+  private val providerMap: Map<String, LyricsProvider> =
     mapOf(
       "YouLyPlus" to YouLyPlusLyricsProvider,
       "Paxsenix" to PaxSenixLyricsProvider,
@@ -16,16 +17,33 @@ object LyricsProviderRegistry {
       "YouTubeMusic" to YouTubeLyricsProvider,
     )
 
-  val providerNames = providerMap.keys.toList()
+  private val defaultOrder: List<String> =
+    listOf(
+      "YouLyPlus",
+      "Paxsenix",
+      "Unison",
+      "BetterLyrics",
+      "SimpMusic",
+      "LrcLib",
+      "Kugou",
+      "YouTubeSubtitle",
+      "YouTubeMusic",
+    )
+
+  val providerNames: List<String> = providerMap.keys.toList()
 
   fun getProviderByName(name: String): LyricsProvider? = providerMap[name]
 
   fun orderedProviderNames(orderString: String): List<String> {
-    if (orderString.isBlank()) return getDefaultProviderOrder()
-    val saved = orderString.split(",").map { it.trim() }.filter { it in providerNames }.distinct()
-    return saved + getDefaultProviderOrder().filter { it !in saved }
+    if (orderString.isBlank()) return defaultOrder
+    val saved = parseValidNames(orderString).distinct()
+    return saved + defaultOrder.filter { it !in saved }
   }
 
+  /**
+   * Resolves the highest-priority provider given current [outcomes], returning
+   * [ProviderChoice.Pending] while any higher-priority provider has not yet reported.
+   */
   fun chooseProvider(
     order: List<String>,
     outcomes: Map<String, ProviderOutcome>,
@@ -41,29 +59,16 @@ object LyricsProviderRegistry {
     return ProviderChoice.None
   }
 
-  fun deserializeProviderOrder(orderString: String): List<String> {
-    if (orderString.isBlank()) return getDefaultProviderOrder()
-    return orderString.split(",").map { it.trim() }.filter { it in providerNames }
-  }
+  fun deserializeProviderOrder(orderString: String): List<String> =
+    if (orderString.isBlank()) defaultOrder else parseValidNames(orderString)
 
   fun serializeProviderOrder(providers: List<String>): String =
     providers.filter { it in providerNames }.joinToString(",")
 
-  fun getDefaultProviderOrder(): List<String> =
-    listOf(
-      "YouLyPlus",
-      "Paxsenix",
-      "Unison",
-      "BetterLyrics",
-      "SimpMusic",
-      "LrcLib",
-      "Kugou",
-      "YouTubeSubtitle",
-      "YouTubeMusic",
-    )
+  fun getDefaultProviderOrder(): List<String> = defaultOrder
 
   fun getOrderedProviders(orderString: String): List<LyricsProvider> =
-    deserializeProviderOrder(orderString).mapNotNull { getProviderByName(it) }
+    deserializeProviderOrder(orderString).mapNotNull(::getProviderByName)
 
   fun getProviderNameForEnum(enum: PreferredLyricsProvider): String =
     when (enum) {
@@ -89,6 +94,9 @@ object LyricsProviderRegistry {
       "YouTubeMusic" -> "YouTube Music"
       else -> name
     }
+
+  private fun parseValidNames(orderString: String): List<String> =
+    orderString.split(",").map { it.trim() }.filter { it in providerNames }
 }
 
 enum class ProviderOutcome {

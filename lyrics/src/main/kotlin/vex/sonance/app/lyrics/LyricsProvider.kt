@@ -1,7 +1,8 @@
-package echo.music.iad1tya.lyrics
+package vex.sonance.app.lyrics
 
 import android.content.Context
 
+/** Contract for a lyrics source capable of fetching single or multiple lyric candidates. */
 interface LyricsProvider {
   val name: String
 
