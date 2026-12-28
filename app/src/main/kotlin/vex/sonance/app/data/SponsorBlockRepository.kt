@@ -1,6 +1,5 @@
-package echo.music.iad1tya.data
+package vex.sonance.app.data
 
-import echo.music.iad1tya.models.SponsorBlockSegment
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -9,6 +8,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import timber.log.Timber
+import vex.sonance.app.models.SponsorBlockSegment
 
 @Singleton
 class SponsorBlockRepository @Inject constructor() {
@@ -56,7 +56,7 @@ class SponsorBlockRepository @Inject constructor() {
                 actionType = obj.optString("actionType"),
                 locked = obj.optInt("locked", 0),
                 votes = obj.optInt("votes", 0),
-                description = obj.optString("description")
+                description = obj.optString("description"),
               )
             )
           }

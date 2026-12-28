@@ -1,16 +1,16 @@
-package echo.music.iad1tya.generate
+package vex.sonance.app.generate
 
 import androidx.datastore.preferences.core.mutablePreferencesOf
-import echo.music.iad1tya.db.entities.SongPlayStatsEntity
-import echo.music.iad1tya.utils.lastfm.LastFmTasteApi
-import echo.music.iad1tya.utils.lastfm.SimilarArtist
-import echo.music.iad1tya.utils.lastfm.SimilarTrack
-import echo.music.iad1tya.utils.lastfm.Tag
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import vex.sonance.app.db.entities.SongPlayStatsEntity
+import vex.sonance.app.utils.lastfm.LastFmTasteApi
+import vex.sonance.app.utils.lastfm.SimilarArtist
+import vex.sonance.app.utils.lastfm.SimilarTrack
+import vex.sonance.app.utils.lastfm.Tag
 
 private class FakeGenresTasteApi : LastFmTasteApi {
   var topTagsCallCount = 0
@@ -26,7 +26,9 @@ private class FakeGenresTasteApi : LastFmTasteApi {
   override suspend fun getTopTags(artist: String): Result<List<Tag>> {
     topTagsCallCount++
     if (shouldFail) return Result.failure(RuntimeException("Network error"))
-    return Result.success(tagsByArtist[artist.lowercase()] ?: listOf(Tag("rock", 100), Tag("alternative", 80)))
+    return Result.success(
+      tagsByArtist[artist.lowercase()] ?: listOf(Tag("rock", 100), Tag("alternative", 80))
+    )
   }
 
   override suspend fun getUserTopArtists(user: String, limit: Int): Result<List<String>> =
@@ -39,14 +41,13 @@ private class FakeGenresTasteApi : LastFmTasteApi {
     Result.success(emptyList())
 }
 
-private class FakeTasteProfileProvider(
-  private val profile: TasteProfile? = null,
-) : TasteProfileProvider(
-  tasteProfileDao = FakeTasteProfileDao(),
-  lastFmTasteApi = FakeGenresTasteApi(),
-  dataStore = FakePreferencesDataStore(mutablePreferencesOf()),
-  songPlayStatsDao = FakeSongPlayStatsDao(),
-) {
+private class FakeTasteProfileProvider(private val profile: TasteProfile? = null) :
+  TasteProfileProvider(
+    tasteProfileDao = FakeTasteProfileDao(),
+    lastFmTasteApi = FakeGenresTasteApi(),
+    dataStore = FakePreferencesDataStore(mutablePreferencesOf()),
+    songPlayStatsDao = FakeSongPlayStatsDao(),
+  ) {
   override suspend fun get(forceRefresh: Boolean): TasteProfile? = profile
 }
 
@@ -60,20 +61,22 @@ class GenresRepositoryTest {
   fun setup() {
     fakeApi = FakeGenresTasteApi()
     fakeStatsDao = FakeSongPlayStatsDao()
-    val fakeProvider = FakeTasteProfileProvider(
-      TasteProfile(
-        topArtistNames = listOf("radiohead"),
-        topTrackKeys = listOf("creep|radiohead"),
-        topGenres = listOf("rock", "indie"),
-        fetchedAtMillis = System.currentTimeMillis(),
+    val fakeProvider =
+      FakeTasteProfileProvider(
+        TasteProfile(
+          topArtistNames = listOf("radiohead"),
+          topTrackKeys = listOf("creep|radiohead"),
+          topGenres = listOf("rock", "indie"),
+          fetchedAtMillis = System.currentTimeMillis(),
+        )
       )
-    )
-    repository = GenresRepository(
-      database = null,
-      tasteApi = fakeApi,
-      tasteProfileProvider = fakeProvider,
-      songPlayStatsDao = fakeStatsDao,
-    )
+    repository =
+      GenresRepository(
+        database = null,
+        tasteApi = fakeApi,
+        tasteProfileProvider = fakeProvider,
+        songPlayStatsDao = fakeStatsDao,
+      )
   }
 
   @Test

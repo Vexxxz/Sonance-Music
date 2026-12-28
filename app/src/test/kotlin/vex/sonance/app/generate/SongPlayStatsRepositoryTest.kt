@@ -1,7 +1,5 @@
-package echo.music.iad1tya.generate
+package vex.sonance.app.generate
 
-import echo.music.iad1tya.db.daos.SongPlayStatsDao
-import echo.music.iad1tya.db.entities.SongPlayStatsEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -10,6 +8,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import vex.sonance.app.db.daos.SongPlayStatsDao
+import vex.sonance.app.db.entities.SongPlayStatsEntity
 
 class FakeSongPlayStatsDao : SongPlayStatsDao {
   val map = mutableMapOf<String, SongPlayStatsEntity>()
@@ -23,10 +23,13 @@ class FakeSongPlayStatsDao : SongPlayStatsDao {
   override suspend fun find(trackKey: String): SongPlayStatsEntity? = map[trackKey]
 
   override suspend fun findByKeys(trackKeys: List<String>): List<SongPlayStatsEntity> =
-    trackKeys.mapNotNull { map[it] }
+    trackKeys.mapNotNull {
+      map[it]
+    }
 
   override suspend fun mostPlayedSince(sinceMillis: Long, limit: Int): List<SongPlayStatsEntity> =
-    map.values.filter { it.lastPlayedAtMillis >= sinceMillis }
+    map.values
+      .filter { it.lastPlayedAtMillis >= sinceMillis }
       .sortedByDescending { it.playCount }
       .take(limit)
 
