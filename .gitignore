@@ -40,6 +40,12 @@ BitChord-main/
 ArchiveTune-main/
 PixelMusic-main/
 
+# Signing keys & Firebase config (never commit)
+*.jks
+*.keystore
+google-services.json
+app/google-services.json
+
 # Temporary & scratch files (never commit)
 *.apk
 *.zip
