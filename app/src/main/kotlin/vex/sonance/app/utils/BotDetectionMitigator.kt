@@ -1,12 +1,12 @@
-package echo.music.iad1tya.utils
+package vex.sonance.app.utils
 
 import androidx.datastore.preferences.core.edit
-import com.music.innertube.YouTube
-import echo.music.iad1tya.constants.VisitorDataKey
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import vex.sonance.app.constants.VisitorDataKey
+import vex.sonance.innertube.YouTube
 
 object BotDetectionMitigator {
   private const val TAG = "BotDetectionMitigator"
@@ -54,7 +54,7 @@ object BotDetectionMitigator {
     PlaybackLogManager.log(
       PlaybackLogLevel.BOT,
       "Rotating guest session",
-      "Bypassing bot detection by refreshing visitorData (locale preserved)"
+      "Bypassing bot detection by refreshing visitorData (locale preserved)",
     )
 
     withContext(Dispatchers.IO) {
