@@ -1,15 +1,15 @@
-package com.music.innertube.models.response
+package vex.sonance.innertube.models.response
 
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class AddItemYouTubePlaylistResponse(
   val status: String,
-  val playlistEditResults: List<PlaylistEditResult>
+  val playlistEditResults: List<PlaylistEditResult>,
 ) {
   @Serializable
   data class PlaylistEditResult(
-    val playlistEditVideoAddedResultData: PlaylistEditVideoAddedResultData,
+    val playlistEditVideoAddedResultData: PlaylistEditVideoAddedResultData
   ) {
     @Serializable
     data class PlaylistEditVideoAddedResultData(val setVideoId: String, val videoId: String)

@@ -1,34 +1,22 @@
-package com.music.innertube.models.response
+package vex.sonance.innertube.models.response
 
-import com.music.innertube.models.AccountInfo
-import com.music.innertube.models.Runs
-import com.music.innertube.models.Thumbnails
 import kotlinx.serialization.Serializable
+import vex.sonance.innertube.models.AccountInfo
+import vex.sonance.innertube.models.Runs
+import vex.sonance.innertube.models.Thumbnails
 
 @Serializable
-data class AccountMenuResponse(
-  val actions: List<Action>,
-) {
+data class AccountMenuResponse(val actions: List<Action>) {
   @Serializable
-  data class Action(
-    val openPopupAction: OpenPopupAction,
-  ) {
+  data class Action(val openPopupAction: OpenPopupAction) {
     @Serializable
-    data class OpenPopupAction(
-      val popup: Popup,
-    ) {
+    data class OpenPopupAction(val popup: Popup) {
       @Serializable
-      data class Popup(
-        val multiPageMenuRenderer: MultiPageMenuRenderer,
-      ) {
+      data class Popup(val multiPageMenuRenderer: MultiPageMenuRenderer) {
         @Serializable
-        data class MultiPageMenuRenderer(
-          val header: Header?,
-        ) {
+        data class MultiPageMenuRenderer(val header: Header?) {
           @Serializable
-          data class Header(
-            val activeAccountHeaderRenderer: ActiveAccountHeaderRenderer,
-          ) {
+          data class Header(val activeAccountHeaderRenderer: ActiveAccountHeaderRenderer) {
             @Serializable
             data class ActiveAccountHeaderRenderer(
               val accountName: Runs,

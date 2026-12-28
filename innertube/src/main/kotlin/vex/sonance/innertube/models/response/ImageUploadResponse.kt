@@ -1,4 +1,4 @@
-package com.music.innertube.models.response
+package vex.sonance.innertube.models.response
 
 import kotlinx.serialization.Serializable
 
