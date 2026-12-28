@@ -1,17 +1,10 @@
-package echo.music.iad1tya.viewmodels
+package vex.sonance.app.viewmodels
 
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import echo.music.iad1tya.db.MusicDatabase
-import echo.music.iad1tya.db.entities.LyricsEntity
-import echo.music.iad1tya.db.entities.Song
-import echo.music.iad1tya.lyrics.LyricsHelper
-import echo.music.iad1tya.lyrics.LyricsResult
-import echo.music.iad1tya.models.MediaMetadata
-import echo.music.iad1tya.utils.NetworkConnectivityObserver
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -21,7 +14,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import vex.sonance.app.db.MusicDatabase
+import vex.sonance.app.db.entities.LyricsEntity
+import vex.sonance.app.db.entities.Song
+import vex.sonance.app.lyrics.LyricsHelper
+import vex.sonance.app.lyrics.LyricsResult
+import vex.sonance.app.models.MediaMetadata
+import vex.sonance.app.utils.NetworkConnectivityObserver
 
+/** Handles manual lyrics search, network status tracking, and lyrics refetching. */
 @HiltViewModel
 class LyricsMenuViewModel
 @Inject
@@ -30,7 +31,7 @@ constructor(
   val database: MusicDatabase,
   private val networkConnectivity: NetworkConnectivityObserver,
 ) : ViewModel() {
-  private var job: Job? = null
+  private var searchJob: Job? = null
   val results = MutableStateFlow(emptyList<LyricsResult>())
   val isLoading = MutableStateFlow(false)
 
@@ -41,18 +42,14 @@ constructor(
   val currentSong: State<Song?> = _currentSong
 
   init {
+    _isNetworkAvailable.value =
+      runCatching { networkConnectivity.isCurrentlyConnected() }.getOrDefault(true)
+
     viewModelScope.launch {
       networkConnectivity.networkStatus.collect { isConnected ->
         _isNetworkAvailable.value = isConnected
       }
     }
-
-    _isNetworkAvailable.value =
-      try {
-        networkConnectivity.isCurrentlyConnected()
-      } catch (e: Exception) {
-        true
-      }
   }
 
   fun setCurrentSong(song: Song) {
@@ -68,8 +65,8 @@ constructor(
   ) {
     isLoading.value = true
     results.value = emptyList()
-    job?.cancel()
-    job =
+    searchJob?.cancel()
+    searchJob =
       viewModelScope.launch(Dispatchers.IO) {
         lyricsHelper.getAllLyrics(mediaId, title, artist, duration, album) { result ->
           results.update { it + result }
@@ -79,8 +76,8 @@ constructor(
   }
 
   fun cancelSearch() {
-    job?.cancel()
-    job = null
+    searchJob?.cancel()
+    searchJob = null
   }
 
   fun refetchLyrics(
@@ -93,8 +90,8 @@ constructor(
       upsert(
         LyricsEntity(
           mediaMetadata.id,
-          lyricsWithProvider.lyrics ?: "",
-          lyricsWithProvider.providerName
+          lyricsWithProvider.lyrics.orEmpty(),
+          lyricsWithProvider.providerName,
         )
       )
     }

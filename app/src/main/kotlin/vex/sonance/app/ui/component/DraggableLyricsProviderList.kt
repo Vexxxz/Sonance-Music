@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -24,10 +24,10 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import echo.music.iad1tya.R
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import vex.sonance.app.R
 
 data class DraggableLyricsProviderItem(
   val id: String,
@@ -44,9 +44,7 @@ fun DraggableLyricsProviderList(
   val lazyListState = rememberLazyListState()
   var hasDragged by remember { mutableStateOf(false) }
   val reorderableState =
-    rememberReorderableLazyListState(
-      lazyListState = lazyListState,
-    ) { from, to ->
+    rememberReorderableLazyListState(lazyListState = lazyListState) { from, to ->
       val movedItem = items.removeAt(from.index)
       items.add(to.index, movedItem)
       hasDragged = true
