@@ -1,8 +1,6 @@
-package echo.music.iad1tya.security
+package vex.sonance.app.security
 
-import android.content.Context
 import android.content.Intent
-import echo.music.iad1tya.widget.MusicRecognizerWidgetReceiver
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,6 +11,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import vex.sonance.app.widget.MusicRecognizerWidgetReceiver
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], manifest = Config.NONE)
@@ -26,9 +25,12 @@ class SecurityHardeningTest {
 
     assertTrue(
       "base-config must permit cleartext for LAN and local servers",
-      content.contains("<base-config cleartextTrafficPermitted=\"true\">")
+      content.contains("<base-config cleartextTrafficPermitted=\"true\">"),
     )
-    assertTrue("must include system certificates", content.contains("<certificates src=\"system\" />"))
+    assertTrue(
+      "must include system certificates",
+      content.contains("<certificates src=\"system\" />"),
+    )
     assertTrue("must include user certificates", content.contains("<certificates src=\"user\" />"))
   }
 
@@ -45,31 +47,31 @@ class SecurityHardeningTest {
     // Ensure typo is removed
     assertFalse(
       "Old typo automotive_artwork_secret.xml must not be in backup_rules",
-      backupContent.contains("automotive_artwork_secret.xml")
+      backupContent.contains("automotive_artwork_secret.xml"),
     )
     assertFalse(
       "Old typo automotive_artwork_secret.xml must not be in data_extraction_rules",
-      dataContent.contains("automotive_artwork_secret.xml")
+      dataContent.contains("automotive_artwork_secret.xml"),
     )
 
     // Ensure automotive_artwork.xml is excluded
     assertTrue(
       "automotive_artwork.xml must be excluded in backup_rules",
-      backupContent.contains("path=\"automotive_artwork.xml\"")
+      backupContent.contains("path=\"automotive_artwork.xml\""),
     )
     assertTrue(
       "automotive_artwork.xml must be excluded in data_extraction_rules",
-      dataContent.contains("path=\"automotive_artwork.xml\"")
+      dataContent.contains("path=\"automotive_artwork.xml\""),
     )
 
     // Ensure datastore is excluded
     assertTrue(
       "datastore must be excluded in backup_rules",
-      backupContent.contains("path=\"datastore\"")
+      backupContent.contains("path=\"datastore\""),
     )
     assertTrue(
       "datastore must be excluded in data_extraction_rules",
-      dataContent.contains("path=\"datastore\"")
+      dataContent.contains("path=\"datastore\""),
     )
   }
 
@@ -82,29 +84,30 @@ class SecurityHardeningTest {
     // No custom playback actions or mic actions exposed in widget intent filters
     assertFalse(
       "TAP_MIC action must not be exposed in manifest intent filters",
-      manifest.contains("recognizer.TAP_MIC")
+      manifest.contains("recognizer.TAP_MIC"),
     )
     assertFalse(
       "MusicRecognizerWidget UPDATE action must not be in intent filter",
-      manifest.contains("recognizer.UPDATE")
+      manifest.contains("recognizer.UPDATE"),
     )
     assertFalse(
       "MusicRecognizerWidget RESET action must not be in intent filter",
-      manifest.contains("recognizer.RESET")
+      manifest.contains("recognizer.RESET"),
     )
     assertFalse(
       "PLAY_PAUSE action must not be in manifest intent filter",
-      manifest.contains("<action android:name=\"echo.music.iad1tya.widget.PLAY_PAUSE\" />")
+      manifest.contains("<action android:name=\"vex.sonance.app.widget.PLAY_PAUSE\" />"),
     )
     assertFalse(
       "TURNTABLE_PLAY_PAUSE action must not be in manifest intent filter",
-      manifest.contains("<action android:name=\"echo.music.iad1tya.widget.TURNTABLE_PLAY_PAUSE\" />")
+      manifest.contains("<action android:name=\"vex.sonance.app.widget.TURNTABLE_PLAY_PAUSE\" />"),
     )
   }
 
   @Test
   fun testDeepLinkSchemeSecurityValidation() {
-    val allowedSchemes = setOf("http", "https", "echomusic", "vnd.youtube", "vnd.youtube.launch")
+    val allowedSchemes =
+      setOf("http", "https", "sonance", "echomusic", "vnd.youtube", "vnd.youtube.launch")
 
     fun isAllowedScheme(scheme: String?): Boolean {
       val s = scheme?.lowercase() ?: return false
@@ -113,6 +116,7 @@ class SecurityHardeningTest {
 
     assertTrue(isAllowedScheme("https"))
     assertTrue(isAllowedScheme("http"))
+    assertTrue(isAllowedScheme("sonance"))
     assertTrue(isAllowedScheme("echomusic"))
     assertTrue(isAllowedScheme("vnd.youtube"))
     assertTrue(isAllowedScheme("vnd.youtube.launch"))
@@ -135,13 +139,13 @@ class SecurityHardeningTest {
     }
 
     assertTrue(
-      isSecureUpdateUrl("https://github.com/EchoMusicApp/Echo-Music/releases/download/v1.4.6/echomusic.apk")
+      isSecureUpdateUrl("https://github.com/Vexxxz/Sonance/releases/download/v1.0.0/sonance.apk")
     )
     assertTrue(isSecureUpdateUrl("HTTPS://GITHUB.COM/release.apk"))
 
-    assertFalse(isSecureUpdateUrl("http://insecure-host.com/echomusic.apk"))
-    assertFalse(isSecureUpdateUrl("ftp://files.com/echomusic.apk"))
-    assertFalse(isSecureUpdateUrl("file:///sdcard/echomusic.apk"))
+    assertFalse(isSecureUpdateUrl("http://insecure-host.com/sonance.apk"))
+    assertFalse(isSecureUpdateUrl("ftp://files.com/sonance.apk"))
+    assertFalse(isSecureUpdateUrl("file:///sdcard/sonance.apk"))
     assertFalse(isSecureUpdateUrl("javascript:alert(1)"))
   }
 
@@ -164,8 +168,7 @@ class SecurityHardeningTest {
     }
 
     // Unprivileged external intent (no token) -> Rejected
-    val unprivilegedIntent =
-      Intent(MusicRecognizerWidgetReceiver.ACTION_START_RECOGNITION)
+    val unprivilegedIntent = Intent(MusicRecognizerWidgetReceiver.ACTION_START_RECOGNITION)
     assertFalse(validateIntent(unprivilegedIntent))
 
     // External intent with forged token -> Rejected
