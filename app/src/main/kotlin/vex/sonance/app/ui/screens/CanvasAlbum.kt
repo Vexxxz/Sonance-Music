@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.screens
+package vex.sonance.app.ui.screens
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -6,14 +6,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import echo.music.iad1tya.applecanvas.AppleMusicCanvasProvider
-import echo.music.iad1tya.canvas.CanvasArtwork
-import echo.music.iad1tya.canvas.TidalCanvasProvider
-import echo.music.iad1tya.echomusiccanvas.echomusicCanvasProvider
-import echo.music.iad1tya.ui.player.CanvasArtworkPlaybackCache
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import vex.sonance.app.applecanvas.AppleMusicCanvasProvider
+import vex.sonance.app.canvas.CanvasArtwork
+import vex.sonance.app.canvas.TidalCanvasProvider
+import vex.sonance.app.sonancecanvas.SonanceCanvasProvider
+import vex.sonance.app.ui.player.CanvasArtworkPlaybackCache
 
 @Composable
 fun rememberAlbumCanvas(
@@ -63,13 +63,13 @@ fun rememberAlbumCanvas(
         searchTasks
           .filter { (s, a) -> s.isNotBlank() && a.isNotBlank() }
           .firstNotNullOfOrNull { (s, a) ->
-            echomusicCanvasProvider.getBySongArtist(song = s, artist = a)?.takeIf {
+            SonanceCanvasProvider.getBySongArtist(song = s, artist = a)?.takeIf {
               !it.preferredAnimationUrl.isNullOrBlank()
             }
               ?: AppleMusicCanvasProvider.getByAlbumArtist(
                   album = s,
                   artist = a,
-                  storefront = storefront
+                  storefront = storefront,
                 )
                 ?.takeIf { !it.preferredAnimationUrl.isNullOrBlank() }
               ?: TidalCanvasProvider.getByAlbumArtist(album = s, artist = a)?.takeIf {
@@ -78,18 +78,17 @@ fun rememberAlbumCanvas(
           }
       }
 
-    var validated =
-      fetched?.let { artwork ->
-        val resultArtist = artwork.artist
-        if (resultArtist != null && artistName.isNotBlank()) {
-          if (
-            resultArtist.contains(artistName, ignoreCase = true) ||
-              artistName.contains(resultArtist, ignoreCase = true)
-          ) {
-            artwork
-          } else null
-        } else artwork
-      }
+    var validated = fetched?.let { artwork ->
+      val resultArtist = artwork.artist
+      if (resultArtist != null && artistName.isNotBlank()) {
+        if (
+          resultArtist.contains(artistName, ignoreCase = true) ||
+            artistName.contains(resultArtist, ignoreCase = true)
+        ) {
+          artwork
+        } else null
+      } else artwork
+    }
 
     if (validated == null) {
       val tidalFetched =
@@ -98,24 +97,23 @@ fun rememberAlbumCanvas(
             !it.preferredAnimationUrl.isNullOrBlank()
           }
         }
-      validated =
-        tidalFetched?.let { artwork ->
-          val resultArtist = artwork.artist
-          val canvasAlbumName = artwork.albumName
+      validated = tidalFetched?.let { artwork ->
+        val resultArtist = artwork.artist
+        val canvasAlbumName = artwork.albumName
 
-          val artistMatches =
-            if (resultArtist != null && artistName.isNotBlank()) {
-              resultArtist.contains(artistName, ignoreCase = true) ||
-                artistName.contains(resultArtist, ignoreCase = true)
-            } else true
+        val artistMatches =
+          if (resultArtist != null && artistName.isNotBlank()) {
+            resultArtist.contains(artistName, ignoreCase = true) ||
+              artistName.contains(resultArtist, ignoreCase = true)
+          } else true
 
-          val albumMatches =
-            if (canvasAlbumName != null && !albumTitle.isNullOrBlank()) {
-              canvasAlbumName.trim().equals(albumTitle.trim(), ignoreCase = true)
-            } else false
+        val albumMatches =
+          if (canvasAlbumName != null && !albumTitle.isNullOrBlank()) {
+            canvasAlbumName.trim().equals(albumTitle.trim(), ignoreCase = true)
+          } else false
 
-          if (artistMatches && albumMatches) artwork else null
-        }
+        if (artistMatches && albumMatches) artwork else null
+      }
     }
 
     if (validated != null) {
