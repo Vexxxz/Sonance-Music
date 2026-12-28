@@ -1,4 +1,4 @@
-package echo.music.iad1tya.discord
+package vex.sonance.app.discord
 
 object GatewayOp {
   const val DISPATCH = 0
@@ -20,7 +20,7 @@ object GatewayDefaults {
   const val GATEWAY_URL = "wss://gateway.discord.gg"
   const val GATEWAY_VERSION = 9
   const val USER_AGENT = "Discord Embedded/1.9.15780"
-  const val HELLO_TIMEOUT_MS = 20_000L
+  const val HELLO_TIMEOUT_MS = 8_000L
 }
 
 object ActivityTypes {
