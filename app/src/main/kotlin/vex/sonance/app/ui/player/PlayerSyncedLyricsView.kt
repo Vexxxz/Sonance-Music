@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.player
+package vex.sonance.app.ui.player
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -27,26 +27,27 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dagger.hilt.android.EntryPointAccessors
-import echo.music.iad1tya.LocalDatabase
-import echo.music.iad1tya.LocalPlayerConnection
-import echo.music.iad1tya.db.entities.LyricsEntity
-import echo.music.iad1tya.lyrics.LyricsUtils.parseLyrics
-import echo.music.iad1tya.models.MediaMetadata
-import echo.music.iad1tya.ui.component.shimmer.ShimmerHost
-import echo.music.iad1tya.ui.component.shimmer.TextPlaceholder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
+import vex.sonance.app.LocalDatabase
+import vex.sonance.app.LocalPlayerConnection
+import vex.sonance.app.db.entities.LyricsEntity
+import vex.sonance.app.lyrics.LyricsUtils.parseLyrics
+import vex.sonance.app.models.MediaMetadata
+import vex.sonance.app.ui.component.shimmer.ShimmerHost
+import vex.sonance.app.ui.component.shimmer.TextPlaceholder
 
 @Composable
 fun PlayerSyncedLyricsView(
   mediaMetadata: MediaMetadata?,
   positionProvider: () -> Long,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
 ) {
   val playerConnection = LocalPlayerConnection.current ?: return
   val currentLyrics by playerConnection.currentLyrics.collectAsState(initial = null)
+  val currentSong by playerConnection.currentSong.collectAsState(initial = null)
   val context = LocalContext.current
   val database = LocalDatabase.current
   val coroutineScope = rememberCoroutineScope()
@@ -61,18 +62,24 @@ fun PlayerSyncedLyricsView(
           val entryPoint =
             EntryPointAccessors.fromApplication(
               context.applicationContext,
-              echo.music.iad1tya.di.LyricsHelperEntryPoint::class.java
+              vex.sonance.app.di.LyricsHelperEntryPoint::class.java,
             )
           val lyricsHelper = entryPoint.lyricsHelper()
           val fetchedLyricsWithProvider = lyricsHelper.getLyrics(mediaMetadata)
-          database.query {
-            upsert(
-              LyricsEntity(
-                mediaMetadata.id,
-                fetchedLyricsWithProvider.lyrics ?: "",
-                fetchedLyricsWithProvider.providerName
+          val fetchedText = fetchedLyricsWithProvider.lyrics?.trim().orEmpty()
+          if (
+            fetchedText.isNotBlank() &&
+              fetchedText != LyricsEntity.LYRICS_NOT_FOUND
+          ) {
+            database.query {
+              upsert(
+                LyricsEntity(
+                  mediaMetadata.id,
+                  fetchedText,
+                  fetchedLyricsWithProvider.providerName,
+                )
               )
-            )
+            }
           }
         } catch (e: Exception) {
           // Ignore failures
@@ -84,16 +91,17 @@ fun PlayerSyncedLyricsView(
   val lines =
     remember(currentLyrics) {
       val lyricsText = currentLyrics?.lyrics?.trim()
-      if (lyricsText.isNullOrEmpty() || !lyricsText.startsWith("[")) return@remember emptyList()
-      parseLyrics(lyricsText).filter { it.text.isNotBlank() }
+      if (lyricsText.isNullOrEmpty()) return@remember emptyList()
+      val parsed = parseLyrics(lyricsText).filter { it.text.isNotBlank() }
+      if (parsed.any { it.time > 0L }) parsed else emptyList()
     }
 
   Box(
     modifier =
       modifier
         .fillMaxWidth()
-        .padding(horizontal = echo.music.iad1tya.constants.PlayerHorizontalPadding),
-    contentAlignment = Alignment.CenterStart
+        .padding(horizontal = vex.sonance.app.constants.PlayerHorizontalPadding),
+    contentAlignment = Alignment.CenterStart,
   ) {
     if (currentLyrics == null) {
       // Loading skeleton
@@ -101,16 +109,17 @@ fun PlayerSyncedLyricsView(
         TextPlaceholder(
           height = 20.dp,
           shape = RoundedCornerShape(8.dp),
-          modifier = Modifier.fillMaxWidth(0.6f)
+          modifier = Modifier.fillMaxWidth(0.6f),
         )
       }
     } else if (lines.isEmpty()) {
       // No synced lyrics found - just empty state, show nothing
     } else {
       val effectivePosition = positionProvider()
+      val lyricsOffset = currentSong?.song?.lyricsOffset?.toLong() ?: 0L
       val currentLineIndex =
-        remember(effectivePosition, lines) {
-          val index = lines.indexOfLast { it.time <= effectivePosition }
+        remember(effectivePosition, lyricsOffset, lines) {
+          val index = lines.indexOfLast { it.time <= effectivePosition + lyricsOffset }
           if (index >= 0) index else 0
         }
       val currentLine = lines.getOrNull(currentLineIndex)?.text ?: ""
@@ -122,7 +131,7 @@ fun PlayerSyncedLyricsView(
             .togetherWith(fadeOut() + slideOutVertically { height -> -height })
             .using(SizeTransform(clip = false))
         },
-        label = "SyncedLyrics"
+        label = "SyncedLyrics",
       ) { lineText ->
         Text(
           text = lineText,
@@ -130,7 +139,7 @@ fun PlayerSyncedLyricsView(
           fontSize = 18.sp,
           fontWeight = FontWeight.Bold,
           textAlign = TextAlign.Left,
-          modifier = Modifier.fillMaxWidth()
+          modifier = Modifier.fillMaxWidth(),
         )
       }
     }
