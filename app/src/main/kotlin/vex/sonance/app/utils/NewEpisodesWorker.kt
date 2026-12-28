@@ -1,4 +1,4 @@
-package echo.music.iad1tya.utils
+package vex.sonance.app.utils
 
 import android.Manifest
 import android.app.NotificationChannel
@@ -19,22 +19,22 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.music.innertube.YouTube
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
-import echo.music.iad1tya.MainActivity
-import echo.music.iad1tya.R
-import echo.music.iad1tya.db.MusicDatabase
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
+import vex.sonance.app.MainActivity
+import vex.sonance.app.R
+import vex.sonance.app.db.MusicDatabase
+import vex.sonance.innertube.YouTube
 
 /**
- * Checks the followed podcast shows and notifies about episodes published since the last check.
- * A show's first check only records its latest episode, so following one does not notify about
- * what was already out.
+ * Checks the followed podcast shows and notifies about episodes published since the last check. A
+ * show's first check only records its latest episode, so following one does not notify about what
+ * was already out.
  */
 class NewEpisodesWorker(appContext: Context, workerParams: WorkerParameters) :
   CoroutineWorker(appContext, workerParams) {
