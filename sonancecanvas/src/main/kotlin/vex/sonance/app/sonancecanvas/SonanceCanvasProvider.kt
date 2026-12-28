@@ -1,6 +1,5 @@
-package echo.music.iad1tya.echomusiccanvas
+package vex.sonance.app.sonancecanvas
 
-import echo.music.iad1tya.canvas.CanvasArtwork
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
@@ -12,14 +11,16 @@ import io.ktor.client.request.get
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import vex.sonance.app.canvas.CanvasArtwork
 
-@Serializable
-data class echomusicCanvasManifest(val items: List<echomusicCanvasItem> = emptyList())
+@Serializable data class SonanceCanvasManifest(val items: List<SonanceCanvasItem> = emptyList())
 
-@Serializable data class echomusicCanvasItem(val song: String, val artist: String, val url: String)
+@Serializable data class SonanceCanvasItem(val song: String, val artist: String, val url: String)
 
-object echomusicCanvasProvider {
-  private const val BASE_URL = "https://canvas.echomusic.fun/canvas.json"
+/** Client for the curated Sonance canvas manifest hosted on GitHub. */
+object SonanceCanvasProvider {
+  private const val BASE_URL = "https://raw.githubusercontent.com/Vexxxz/Sonance/main/canvas.json"
+  private const val CACHE_TTL_MS = 60_000L
 
   private val json = Json {
     ignoreUnknownKeys = true
@@ -45,28 +46,26 @@ object echomusicCanvasProvider {
   }
 
   private data class CacheEntry(
-    val value: echomusicCanvasManifest?,
+    val value: SonanceCanvasManifest?,
     val expiresAtMs: Long,
   )
 
-  private var manifestCache: CacheEntry? = null
-  // Cache TTL 1 minute (re-fetches json index every minute max for instant updates)
-  private val ttlMs = 60_000L
+  @Volatile private var manifestCache: CacheEntry? = null
 
-  private suspend fun fetchManifest(): echomusicCanvasManifest? {
-    val currentCache = manifestCache
-    if (currentCache != null && currentCache.expiresAtMs > System.currentTimeMillis()) {
-      return currentCache.value
-    }
+  private suspend fun fetchManifest(): SonanceCanvasManifest? {
+    manifestCache
+      ?.takeIf { it.expiresAtMs > System.currentTimeMillis() }
+      ?.let {
+        return it.value
+      }
 
-    return try {
-      val manifest: echomusicCanvasManifest = client.get(BASE_URL).body()
-
-      manifestCache = CacheEntry(value = manifest, expiresAtMs = System.currentTimeMillis() + ttlMs)
+    return runCatching {
+      val manifest = client.get(BASE_URL).body<SonanceCanvasManifest>()
+      manifestCache =
+        CacheEntry(value = manifest, expiresAtMs = System.currentTimeMillis() + CACHE_TTL_MS)
       manifest
-    } catch (e: Exception) {
-      null
     }
+      .getOrNull()
   }
 
   suspend fun getBySongArtist(
@@ -76,7 +75,6 @@ object echomusicCanvasProvider {
     if (song.isBlank() || artist.isBlank()) return null
 
     val manifest = fetchManifest() ?: return null
-
     val target =
       manifest.items.firstOrNull { item ->
         val matchSong =
@@ -85,17 +83,13 @@ object echomusicCanvasProvider {
           artist.contains(item.artist, ignoreCase = true) ||
             item.artist.contains(artist, ignoreCase = true)
         matchSong && matchArtist
-      }
+      } ?: return null
 
-    if (target != null) {
-      return CanvasArtwork(
-        name = target.song,
-        artist = target.artist,
-        videoUrl = target.url,
-        animated = target.url
-      )
-    } else {
-      return null
-    }
+    return CanvasArtwork(
+      name = target.song,
+      artist = target.artist,
+      videoUrl = target.url,
+      animated = target.url,
+    )
   }
 }
