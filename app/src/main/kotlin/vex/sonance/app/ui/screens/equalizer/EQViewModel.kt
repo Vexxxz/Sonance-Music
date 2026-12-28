@@ -1,11 +1,8 @@
-package echo.music.iad1tya.ui.screens.equalizer
+package vex.sonance.app.ui.screens.equalizer
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import echo.music.dsp.controller.DspController
-import echo.music.dsp.core.parser.ParametricEQParser
-import echo.music.dsp.data.EQProfileRepository
 import java.io.InputStream
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,26 +10,29 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import vex.sonance.dsp.controller.DspController
+import vex.sonance.dsp.core.parser.ParametricEQParser
+import vex.sonance.dsp.data.EQProfileRepository
 
+/** Manages parametric EQ profile selection, deletion, and text-file imports. */
 @HiltViewModel
 class EQViewModel
 @Inject
 constructor(
   private val eqProfileRepository: EQProfileRepository,
-  private val dspController: DspController
+  private val dspController: DspController,
 ) : ViewModel() {
 
   private val _state = MutableStateFlow(EQState())
   val state: StateFlow<EQState> = _state.asStateFlow()
 
   init {
-    loadProfiles()
+    observeProfiles()
   }
 
-  private fun loadProfiles() {
-
+  private fun observeProfiles() {
     viewModelScope.launch {
-      eqProfileRepository.profiles.collect { _ ->
+      eqProfileRepository.profiles.collect {
         val sortedProfiles = eqProfileRepository.getSortedProfiles()
         _state.update { it.copy(profiles = sortedProfiles) }
       }
@@ -48,19 +48,18 @@ constructor(
   fun selectProfile(profileId: String?) {
     viewModelScope.launch {
       if (profileId == null) {
-
         dspController.disableEqualizer()
         eqProfileRepository.setActiveProfile(null)
-      } else {
-
-        val profile = _state.value.profiles.find { it.id == profileId }
-        if (profile != null) {
-          val result = dspController.applyProfile(profile)
-          result
-            .onSuccess { eqProfileRepository.setActiveProfile(profileId) }
-            .onFailure { e -> _state.update { it.copy(error = e.message ?: "Unknown error") } }
-        }
+        return@launch
       }
+
+      val profile = _state.value.profiles.find { it.id == profileId } ?: return@launch
+      dspController
+        .applyProfile(profile)
+        .onSuccess { eqProfileRepository.setActiveProfile(profileId) }
+        .onFailure { error ->
+          _state.update { it.copy(error = error.message ?: "Unknown error") }
+        }
     }
   }
 
@@ -76,16 +75,12 @@ constructor(
     fileName: String,
     inputStream: InputStream,
     onSuccess: () -> Unit,
-    onError: (Exception) -> Unit
+    onError: (Exception) -> Unit,
   ) {
     viewModelScope.launch {
       try {
-
         val content = inputStream.bufferedReader().use { it.readText() }
-        inputStream.close()
-
         val parametricEQ = ParametricEQParser.parseText(content)
-
         val validationErrors = ParametricEQParser.validate(parametricEQ)
         if (validationErrors.isNotEmpty()) {
           onError(Exception("Invalid EQ file: ${validationErrors.first()}"))
@@ -93,9 +88,7 @@ constructor(
         }
 
         val profileName = fileName.removeSuffix(".txt")
-
         eqProfileRepository.importCustomProfile(profileName, parametricEQ)
-
         _state.update { it.copy(importStatus = "Successfully imported $profileName") }
         onSuccess()
       } catch (e: Exception) {
