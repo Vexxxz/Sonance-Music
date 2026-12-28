@@ -1,4 +1,4 @@
-package echo.music.iad1tya.listentogether
+package vex.sonance.app.listentogether
 
 import android.content.BroadcastReceiver
 import android.content.Context
