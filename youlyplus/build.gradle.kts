@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-  namespace = "com.music.youlyplus"
+  namespace = "vex.sonance.youlyplus"
   compileSdk = 37
 
   defaultConfig { minSdk = 26 }
@@ -23,6 +23,7 @@ dependencies {
   implementation(libs.ktor.client.okhttp)
   implementation(libs.ktor.client.content.negotiation)
   implementation(libs.ktor.serialization.json)
+  implementation(project(":metadata"))
   testImplementation(libs.junit)
 
   coreLibraryDesugaring(libs.desugaring)

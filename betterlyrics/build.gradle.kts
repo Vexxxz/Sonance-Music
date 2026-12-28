@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-  namespace = "com.music.betterlyrics"
+  namespace = "vex.sonance.app.betterlyrics"
   compileSdk = 37
 
   defaultConfig { minSdk = 26 }
@@ -23,6 +23,7 @@ dependencies {
   implementation(libs.ktor.client.cio)
   implementation(libs.ktor.client.content.negotiation)
   implementation(libs.ktor.serialization.json)
+  implementation(project(":metadata"))
 
   coreLibraryDesugaring(libs.desugaring)
 }

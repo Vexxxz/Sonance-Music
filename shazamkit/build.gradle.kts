@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-  namespace = "com.music.shazamkit"
+  namespace = "vex.sonance.shazamkit"
   compileSdk = 37
 
   defaultConfig { minSdk = 26 }

@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-  namespace = "com.music.lrclib"
+  namespace = "vex.sonance.lrclib"
   compileSdk = 37
 
   defaultConfig { minSdk = 26 }

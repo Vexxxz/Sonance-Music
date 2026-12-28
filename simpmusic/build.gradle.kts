@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-  namespace = "com.music.simpmusic"
+  namespace = "vex.sonance.simpmusic"
   compileSdk = 37
 
   defaultConfig { minSdk = 26 }

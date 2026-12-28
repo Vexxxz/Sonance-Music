@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-  namespace = "com.music.paxsenix"
+  namespace = "vex.sonance.paxsenix"
   compileSdk = 37
 
   defaultConfig { minSdk = 26 }
