@@ -5,7 +5,7 @@
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
 
-package echo.music.iad1tya.spotifyimport
+package vex.sonance.app.spotifyimport
 
 import androidx.compose.runtime.Immutable
 
@@ -44,9 +44,7 @@ data class SpotifyImportSourceSummaryUi(
 )
 
 @Immutable
-data class SpotifyImportSummaryUi(
-  val sources: List<SpotifyImportSourceSummaryUi>,
-) {
+data class SpotifyImportSummaryUi(val sources: List<SpotifyImportSourceSummaryUi>) {
   val sourceCount: Int
     get() = sources.size
 
@@ -66,15 +64,6 @@ data class SpotifyImportUiState(
   val accountName: String = "",
   val accountAvatarUrl: String? = null,
   val isLoading: Boolean = false,
-  val sources: List<SpotifyImportSourceUi> = emptyList(),
-  val selectedSourceIds: Set<String> = emptySet(),
-  val progress: SpotifyImportProgressUi? = null,
-  val summary: SpotifyImportSummaryUi? = null,
+  val loginCompleted: Boolean = false,
   val errorMessage: String? = null,
-) {
-  val hasSources: Boolean
-    get() = sources.isNotEmpty()
-
-  val canImport: Boolean
-    get() = selectedSourceIds.isNotEmpty() && progress == null && !isLoading
-}
+)
