@@ -1,4 +1,4 @@
-package echo.music.iad1tya.utils
+package vex.sonance.app.utils
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ListItemColors
@@ -21,7 +21,7 @@ fun leadingItemShape(): RoundedCornerShape =
     topStart = EndCornerRadius.dp,
     topEnd = EndCornerRadius.dp,
     bottomStart = ConnectedCornerRadius.dp,
-    bottomEnd = ConnectedCornerRadius.dp
+    bottomEnd = ConnectedCornerRadius.dp,
   )
 
 fun middleItemShape(): RoundedCornerShape = RoundedCornerShape(ConnectedCornerRadius.dp)
@@ -31,7 +31,7 @@ fun endItemShape(): RoundedCornerShape =
     topStart = ConnectedCornerRadius.dp,
     topEnd = ConnectedCornerRadius.dp,
     bottomStart = EndCornerRadius.dp,
-    bottomEnd = EndCornerRadius.dp
+    bottomEnd = EndCornerRadius.dp,
   )
 
 fun getGroupedShape(index: Int, count: Int): Shape {
