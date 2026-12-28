@@ -1,4 +1,4 @@
-package com.dpi
+package vex.sonance.app.density
 
 import android.annotation.SuppressLint
 import android.app.Activity

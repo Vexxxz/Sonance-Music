@@ -1,4 +1,4 @@
-package com.dpi
+package vex.sonance.app.density
 
 import android.content.ContentProvider
 import android.content.ContentValues
@@ -20,13 +20,13 @@ abstract class BaseLifecycleContentProvider : ContentProvider() {
     projection: Array<String>?,
     selection: String?,
     selectionArgs: Array<String>?,
-    sortOrder: String?
+    sortOrder: String?,
   ): Cursor? = null
 
   override fun update(
     uri: Uri,
     values: ContentValues?,
     selection: String?,
-    selectionArgs: Array<String>?
+    selectionArgs: Array<String>?,
   ): Int = 0
 }

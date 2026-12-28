@@ -1,4 +1,4 @@
-package com.dpi
+package vex.sonance.app.density
 
 import android.content.Context
 import timber.log.Timber
@@ -13,7 +13,7 @@ class DensityScaler : BaseLifecycleContentProvider() {
   }
 
   companion object {
-    private const val PREFS_NAME = "echomusic_settings"
+    private const val PREFS_NAME = "sonance_settings"
     private const val KEY_DENSITY_SCALE = "density_scale_factor"
     private const val DEFAULT_SCALE_FACTOR = 1.0f
 
