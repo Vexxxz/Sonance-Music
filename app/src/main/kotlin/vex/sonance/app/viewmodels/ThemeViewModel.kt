@@ -1,12 +1,13 @@
-package echo.music.iad1tya.viewmodels
+package vex.sonance.app.viewmodels
 
 import androidx.lifecycle.ViewModel
-import echo.music.iad1tya.ui.screens.settings.DarkMode
-import echo.music.iad1tya.ui.theme.DefaultThemeColor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import vex.sonance.app.ui.screens.settings.DarkMode
+import vex.sonance.app.ui.theme.DefaultThemeColor
 
+/** Holds reactive theme preferences for dark mode, pure black, and accent color selection. */
 class ThemeViewModel : ViewModel() {
 
   private val _darkMode = MutableStateFlow(DarkMode.AUTO)
