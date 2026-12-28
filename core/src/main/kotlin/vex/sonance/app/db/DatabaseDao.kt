@@ -1,4 +1,4 @@
-package echo.music.iad1tya.db
+package vex.sonance.app.db
 
 import androidx.room.Dao
 import androidx.room.Delete
@@ -12,46 +12,6 @@ import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteQuery
-import com.music.innertube.models.PlaylistItem
-import com.music.innertube.models.SongItem
-import com.music.innertube.pages.AlbumPage
-import com.music.innertube.pages.ArtistPage
-import echo.music.iad1tya.constants.AlbumSortType
-import echo.music.iad1tya.constants.ArtistSongSortType
-import echo.music.iad1tya.constants.ArtistSortType
-import echo.music.iad1tya.constants.PlaylistSortType
-import echo.music.iad1tya.constants.SongSortType
-import echo.music.iad1tya.db.entities.Album
-import echo.music.iad1tya.db.entities.AlbumArtistMap
-import echo.music.iad1tya.db.entities.AlbumEntity
-import echo.music.iad1tya.db.entities.AlbumWithSongs
-import echo.music.iad1tya.db.entities.Artist
-import echo.music.iad1tya.db.entities.ArtistEntity
-import echo.music.iad1tya.db.entities.BeatInfoEntity
-import echo.music.iad1tya.db.entities.Event
-import echo.music.iad1tya.db.entities.EventWithSong
-import echo.music.iad1tya.db.entities.FormatEntity
-import echo.music.iad1tya.db.entities.LyricsEntity
-import echo.music.iad1tya.db.entities.PlayCountEntity
-import echo.music.iad1tya.db.entities.Playlist
-import echo.music.iad1tya.db.entities.PlaylistEntity
-import echo.music.iad1tya.db.entities.PlaylistSong
-import echo.music.iad1tya.db.entities.PlaylistSongMap
-import echo.music.iad1tya.db.entities.RecognitionHistory
-import echo.music.iad1tya.db.entities.RelatedSongMap
-import echo.music.iad1tya.db.entities.SearchHistory
-import echo.music.iad1tya.db.entities.SetVideoIdEntity
-import echo.music.iad1tya.db.entities.Song
-import echo.music.iad1tya.db.entities.SongAlbumMap
-import echo.music.iad1tya.db.entities.SongArtistMap
-import echo.music.iad1tya.db.entities.SongEntity
-import echo.music.iad1tya.db.entities.SongWithStats
-import echo.music.iad1tya.extensions.reversed
-import echo.music.iad1tya.extensions.toSQLiteQuery
-import echo.music.iad1tya.models.MediaMetadata
-import echo.music.iad1tya.models.toMediaMetadata
-import echo.music.iad1tya.models.toSongEntity
-import echo.music.iad1tya.ui.utils.resize
 import java.text.Collator
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -59,7 +19,49 @@ import java.util.Locale
 import kotlin.random.Random
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import vex.sonance.app.constants.AlbumSortType
+import vex.sonance.app.constants.ArtistSongSortType
+import vex.sonance.app.constants.ArtistSortType
+import vex.sonance.app.constants.PlaylistSortType
+import vex.sonance.app.constants.SongSortType
+import vex.sonance.app.db.entities.Album
+import vex.sonance.app.db.entities.AlbumArtistMap
+import vex.sonance.app.db.entities.AlbumEntity
+import vex.sonance.app.db.entities.AlbumWithSongs
+import vex.sonance.app.db.entities.Artist
+import vex.sonance.app.db.entities.ArtistEntity
+import vex.sonance.app.db.entities.BeatInfoEntity
+import vex.sonance.app.db.entities.Event
+import vex.sonance.app.db.entities.EventWithSong
+import vex.sonance.app.db.entities.FormatEntity
+import vex.sonance.app.db.entities.LyricsEntity
+import vex.sonance.app.db.entities.PlayCountEntity
+import vex.sonance.app.db.entities.Playlist
+import vex.sonance.app.db.entities.PlaylistEntity
+import vex.sonance.app.db.entities.PlaylistSong
+import vex.sonance.app.db.entities.PlaylistSongMap
+import vex.sonance.app.db.entities.RecognitionHistory
+import vex.sonance.app.db.entities.RelatedSongMap
+import vex.sonance.app.db.entities.SearchHistory
+import vex.sonance.app.db.entities.SetVideoIdEntity
+import vex.sonance.app.db.entities.Song
+import vex.sonance.app.db.entities.SongAlbumMap
+import vex.sonance.app.db.entities.SongArtistMap
+import vex.sonance.app.db.entities.SongEntity
+import vex.sonance.app.db.entities.SongWithStats
+import vex.sonance.app.extensions.reversed
+import vex.sonance.app.extensions.toSQLiteQuery
+import vex.sonance.app.models.MediaMetadata
+import vex.sonance.app.models.toMediaMetadata
+import vex.sonance.app.models.toSongEntity
+import vex.sonance.app.ui.utils.resize
+import vex.sonance.innertube.models.Artist as InnerTubeArtist
+import vex.sonance.innertube.models.PlaylistItem
+import vex.sonance.innertube.models.SongItem
+import vex.sonance.innertube.pages.AlbumPage
+import vex.sonance.innertube.pages.ArtistPage
 
+/** Primary Room DAO providing queries and transactional mutations for the music library. */
 @Dao
 interface DatabaseDao {
   @Transaction
@@ -85,36 +87,15 @@ interface DatabaseDao {
   fun songs(
     sortType: SongSortType,
     descending: Boolean,
-  ) =
-    when (sortType) {
-      SongSortType.CREATE_DATE -> songsByCreateDateAsc()
-      SongSortType.NAME ->
-        songsByNameAsc().map { songs ->
-          val collator = Collator.getInstance(Locale.getDefault())
-          collator.strength = Collator.PRIMARY
-          songs.sortedWith(compareBy(collator) { it.song.title })
-        }
-      SongSortType.ARTIST ->
-        songsByRowIdAsc().map { songs ->
-          val collator = Collator.getInstance(Locale.getDefault())
-          collator.strength = Collator.PRIMARY
-          songs
-            .sortedWith(
-              compareBy(collator) { song -> song.artists.joinToString("") { it.name } },
-            )
-            .groupBy { it.album?.title }
-            .flatMap { (_, songsByAlbum) ->
-              songsByAlbum.sortedBy { album ->
-                album.artists.joinToString(
-                  "",
-                ) {
-                  it.name
-                }
-              }
-            }
-        }
-      SongSortType.PLAY_TIME -> songsByPlayTimeAsc()
-    }.map { it.reversed(descending) }
+  ): Flow<List<Song>> =
+    sortSongsFlow(
+      sortType = sortType,
+      descending = descending,
+      byCreateDate = ::songsByCreateDateAsc,
+      byName = ::songsByNameAsc,
+      byArtist = { songsByRowIdAsc().map { it.sortedByArtistAndAlbum() } },
+      byPlayTime = ::songsByPlayTimeAsc,
+    )
 
   @Transaction
   @Query("SELECT * FROM song WHERE liked ORDER BY rowId")
@@ -135,36 +116,15 @@ interface DatabaseDao {
   fun likedSongs(
     sortType: SongSortType,
     descending: Boolean,
-  ) =
-    when (sortType) {
-      SongSortType.CREATE_DATE -> likedSongsByCreateDateAsc()
-      SongSortType.NAME ->
-        likedSongsByNameAsc().map { songs ->
-          val collator = Collator.getInstance(Locale.getDefault())
-          collator.strength = Collator.PRIMARY
-          songs.sortedWith(compareBy(collator) { it.song.title })
-        }
-      SongSortType.ARTIST ->
-        likedSongsByRowIdAsc().map { songs ->
-          val collator = Collator.getInstance(Locale.getDefault())
-          collator.strength = Collator.PRIMARY
-          songs
-            .sortedWith(
-              compareBy(collator) { song -> song.artists.joinToString("") { it.name } },
-            )
-            .groupBy { it.album?.title }
-            .flatMap { (_, songsByAlbum) ->
-              songsByAlbum.sortedBy { album ->
-                album.artists.joinToString(
-                  "",
-                ) {
-                  it.name
-                }
-              }
-            }
-        }
-      SongSortType.PLAY_TIME -> likedSongsByPlayTimeAsc()
-    }.map { it.reversed(descending) }
+  ): Flow<List<Song>> =
+    sortSongsFlow(
+      sortType = sortType,
+      descending = descending,
+      byCreateDate = ::likedSongsByCreateDateAsc,
+      byName = ::likedSongsByNameAsc,
+      byArtist = { likedSongsByRowIdAsc().map { it.sortedByArtistAndAlbum() } },
+      byPlayTime = ::likedSongsByPlayTimeAsc,
+    )
 
   @Transaction @Query("SELECT COUNT(1) FROM song WHERE liked") fun likedSongsCount(): Flow<Int>
 
@@ -180,19 +140,19 @@ interface DatabaseDao {
 
   @Transaction
   @Query(
-    "SELECT song.* FROM song_artist_map JOIN song ON song_artist_map.songId = song.id WHERE artistId = :artistId AND inLibrary IS NOT NULL ORDER BY inLibrary",
+    "SELECT song.* FROM song_artist_map JOIN song ON song_artist_map.songId = song.id WHERE artistId = :artistId AND inLibrary IS NOT NULL ORDER BY inLibrary"
   )
   fun artistSongsByCreateDateAsc(artistId: String): Flow<List<Song>>
 
   @Transaction
   @Query(
-    "SELECT song.* FROM song_artist_map JOIN song ON song_artist_map.songId = song.id WHERE artistId = :artistId AND inLibrary IS NOT NULL ORDER BY title",
+    "SELECT song.* FROM song_artist_map JOIN song ON song_artist_map.songId = song.id WHERE artistId = :artistId AND inLibrary IS NOT NULL ORDER BY title"
   )
   fun artistSongsByNameAsc(artistId: String): Flow<List<Song>>
 
   @Transaction
   @Query(
-    "SELECT song.* FROM song_artist_map JOIN song ON song_artist_map.songId = song.id WHERE artistId = :artistId AND inLibrary IS NOT NULL ORDER BY totalPlayTime",
+    "SELECT song.* FROM song_artist_map JOIN song ON song_artist_map.songId = song.id WHERE artistId = :artistId AND inLibrary IS NOT NULL ORDER BY totalPlayTime"
   )
   fun artistSongsByPlayTimeAsc(artistId: String): Flow<List<Song>>
 
@@ -202,24 +162,18 @@ interface DatabaseDao {
     descending: Boolean,
     fromTimeStamp: Long? = null,
     toTimeStamp: Long? = null,
-    limit: Int = -1
+    limit: Int = -1,
   ): Flow<List<Song>> {
     val songsFlow =
       when (sortType) {
         ArtistSongSortType.CREATE_DATE -> artistSongsByCreateDateAsc(artistId)
-        ArtistSongSortType.NAME ->
-          artistSongsByNameAsc(artistId).map { artistSongs ->
-            val collator = Collator.getInstance(Locale.getDefault())
-            collator.strength = Collator.PRIMARY
-            artistSongs.sortedWith(compareBy(collator) { it.song.title })
-          }
-        ArtistSongSortType.PLAY_TIME -> {
+        ArtistSongSortType.NAME -> artistSongsByNameAsc(artistId).map { it.sortedBySongTitle() }
+        ArtistSongSortType.PLAY_TIME ->
           if (fromTimeStamp != null && toTimeStamp != null) {
             mostPlayedSongsByArtist(artistId, fromTimeStamp, toTimeStamp)
           } else {
             artistSongsByPlayTimeAsc(artistId)
           }
-        }
       }
 
     return songsFlow.map { songs ->
@@ -247,12 +201,12 @@ interface DatabaseDao {
   fun mostPlayedSongsByArtist(
     artistId: String,
     fromTimeStamp: Long,
-    toTimeStamp: Long
+    toTimeStamp: Long,
   ): Flow<List<Song>>
 
   @Transaction
   @Query(
-    "SELECT song.* FROM song_artist_map JOIN song ON song_artist_map.songId = song.id WHERE artistId = :artistId AND inLibrary IS NOT NULL LIMIT :previewSize",
+    "SELECT song.* FROM song_artist_map JOIN song ON song_artist_map.songId = song.id WHERE artistId = :artistId AND inLibrary IS NOT NULL LIMIT :previewSize"
   )
   fun artistSongsPreview(
     artistId: String,
@@ -291,7 +245,7 @@ interface DatabaseDao {
           AND song.hideFromQuickPicks = 0
         ORDER BY ((song.rowid * :randomSeed) & 2147483647), song.id
         LIMIT 100
-    """,
+    """
   )
   fun quickPicks(
     now: Long = System.currentTimeMillis(),
@@ -310,7 +264,7 @@ interface DatabaseDao {
         GROUP BY song.id
         ORDER BY MAX(event.timestamp) DESC, MAX(event.rowId) DESC
         LIMIT :limit
-    """,
+    """
   )
   fun recentlyPlayedSongs(limit: Int = 50): Flow<List<Song>>
 
@@ -334,7 +288,7 @@ interface DatabaseDao {
         LIMIT :limit
         OFFSET :offset
 
-        """,
+        """
   )
   fun getRecommendationAlbum(
     now: Long = System.currentTimeMillis(),
@@ -367,7 +321,7 @@ interface DatabaseDao {
         GROUP BY s.id
         ORDER BY timeListened DESC
         LIMIT :limit OFFSET :offset
-        """,
+        """
   )
   fun mostPlayedSongsStats(
     fromTimeStamp: Long,
@@ -404,7 +358,7 @@ interface DatabaseDao {
         ORDER BY totalPlayTime DESC
         LIMIT :limit
         OFFSET :offset
-    """,
+    """
   )
   fun mostPlayedSongs(
     fromTimeStamp: Long,
@@ -442,7 +396,7 @@ interface DatabaseDao {
         ORDER BY totalPlayTime ASC
         LIMIT :limit
         OFFSET :offset
-    """,
+    """
   )
   fun leastPlayedSongs(
     fromTimeStamp: Long,
@@ -481,7 +435,7 @@ interface DatabaseDao {
                       LIMIT :limit
                       OFFSET :offset)
                      ON artist.id = artistId
-    """,
+    """
   )
   fun mostPlayedArtists(
     fromTimeStamp: Long,
@@ -628,7 +582,7 @@ interface DatabaseDao {
         ORDER BY sum(event.playTime) DESC
         LIMIT :limit
         OFFSET :offset
-        """,
+        """
   )
   fun recommendedAlbum(
     now: Long = System.currentTimeMillis(),
@@ -699,7 +653,7 @@ interface DatabaseDao {
                         ELSE 0
                       END,
                       artistTotalPlayTime.totalPlayTime DESC
-    """,
+    """
   )
   fun allArtistsByPlayTime(): Flow<List<Artist>>
 
@@ -802,25 +756,25 @@ interface DatabaseDao {
   )
   fun artistsBookmarkedByPlayTimeAsc(): Flow<List<Artist>>
 
-  fun artists(sortType: ArtistSortType, descending: Boolean) =
-    when (sortType) {
-      ArtistSortType.CREATE_DATE -> artistsByCreateDateAsc()
-      ArtistSortType.NAME -> artistsByNameAsc()
-      ArtistSortType.SONG_COUNT -> artistsBySongCountAsc()
-      ArtistSortType.PLAY_TIME -> artistsByPlayTimeAsc()
-    }.map { artists ->
-      artists.filter { it.artist.isYouTubeArtist || it.artist.isLocal }.reversed(descending)
-    }
+  fun artists(sortType: ArtistSortType, descending: Boolean): Flow<List<Artist>> =
+    sortArtistsFlow(
+      sortType = sortType,
+      descending = descending,
+      byCreateDate = ::artistsByCreateDateAsc,
+      byName = ::artistsByNameAsc,
+      bySongCount = ::artistsBySongCountAsc,
+      byPlayTime = ::artistsByPlayTimeAsc,
+    )
 
-  fun artistsBookmarked(sortType: ArtistSortType, descending: Boolean) =
-    when (sortType) {
-      ArtistSortType.CREATE_DATE -> artistsBookmarkedByCreateDateAsc()
-      ArtistSortType.NAME -> artistsBookmarkedByNameAsc()
-      ArtistSortType.SONG_COUNT -> artistsBookmarkedBySongCountAsc()
-      ArtistSortType.PLAY_TIME -> artistsBookmarkedByPlayTimeAsc()
-    }.map { artists ->
-      artists.filter { it.artist.isYouTubeArtist || it.artist.isLocal }.reversed(descending)
-    }
+  fun artistsBookmarked(sortType: ArtistSortType, descending: Boolean): Flow<List<Artist>> =
+    sortArtistsFlow(
+      sortType = sortType,
+      descending = descending,
+      byCreateDate = ::artistsBookmarkedByCreateDateAsc,
+      byName = ::artistsBookmarkedByNameAsc,
+      bySongCount = ::artistsBookmarkedBySongCountAsc,
+      byPlayTime = ::artistsBookmarkedByPlayTimeAsc,
+    )
 
   @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
   @Query(
@@ -874,7 +828,7 @@ interface DatabaseDao {
         WHERE EXISTS(SELECT * FROM song WHERE song.albumId = album.id AND song.inLibrary IS NOT NULL)
         GROUP BY album.id
         ORDER BY SUM(song.totalPlayTime)
-    """,
+    """
   )
   fun albumsByPlayTimeAsc(): Flow<List<Album>>
 
@@ -961,80 +915,47 @@ interface DatabaseDao {
   fun albums(
     sortType: AlbumSortType,
     descending: Boolean,
-  ) =
-    when (sortType) {
-      AlbumSortType.CREATE_DATE -> albumsByCreateDateAsc()
-      AlbumSortType.NAME ->
-        albumsByNameAsc().map { albums ->
-          val collator = Collator.getInstance(Locale.getDefault())
-          collator.strength = Collator.PRIMARY
-          albums.sortedWith(compareBy(collator) { it.album.title })
-        }
-      AlbumSortType.ARTIST ->
-        albumsByCreateDateAsc().map { albums ->
-          val collator = Collator.getInstance(Locale.getDefault())
-          collator.strength = Collator.PRIMARY
-          albums.sortedWith(
-            compareBy(collator) { album -> album.artists.joinToString("") { it.name } }
-          )
-        }
-      AlbumSortType.YEAR -> albumsByYearAsc()
-      AlbumSortType.SONG_COUNT -> albumsBySongCountAsc()
-      AlbumSortType.LENGTH -> albumsByLengthAsc()
-      AlbumSortType.PLAY_TIME -> albumsByPlayTimeAsc()
-    }.map { it.reversed(descending) }
+  ): Flow<List<Album>> =
+    sortAlbumsFlow(
+      sortType = sortType,
+      descending = descending,
+      byCreateDate = ::albumsByCreateDateAsc,
+      byName = ::albumsByNameAsc,
+      byYear = ::albumsByYearAsc,
+      bySongCount = ::albumsBySongCountAsc,
+      byLength = ::albumsByLengthAsc,
+      byPlayTime = ::albumsByPlayTimeAsc,
+    )
 
   fun albumsLiked(
     sortType: AlbumSortType,
     descending: Boolean,
-  ) =
-    when (sortType) {
-      AlbumSortType.CREATE_DATE -> albumsLikedByCreateDateAsc()
-      AlbumSortType.NAME ->
-        albumsLikedByNameAsc().map { albums ->
-          val collator = Collator.getInstance(Locale.getDefault())
-          collator.strength = Collator.PRIMARY
-          albums.sortedWith(compareBy(collator) { it.album.title })
-        }
-      AlbumSortType.ARTIST ->
-        albumsLikedByCreateDateAsc().map { albums ->
-          val collator = Collator.getInstance(Locale.getDefault())
-          collator.strength = Collator.PRIMARY
-          albums.sortedWith(
-            compareBy(collator) { album -> album.artists.joinToString("") { it.name } }
-          )
-        }
-      AlbumSortType.YEAR -> albumsLikedByYearAsc()
-      AlbumSortType.SONG_COUNT -> albumsLikedBySongCountAsc()
-      AlbumSortType.LENGTH -> albumsLikedByLengthAsc()
-      AlbumSortType.PLAY_TIME -> albumsLikedByPlayTimeAsc()
-    }.map { it.reversed(descending) }
+  ): Flow<List<Album>> =
+    sortAlbumsFlow(
+      sortType = sortType,
+      descending = descending,
+      byCreateDate = ::albumsLikedByCreateDateAsc,
+      byName = ::albumsLikedByNameAsc,
+      byYear = ::albumsLikedByYearAsc,
+      bySongCount = ::albumsLikedBySongCountAsc,
+      byLength = ::albumsLikedByLengthAsc,
+      byPlayTime = ::albumsLikedByPlayTimeAsc,
+    )
 
   fun albumsUploaded(
     sortType: AlbumSortType,
     descending: Boolean,
-  ) =
-    when (sortType) {
-      AlbumSortType.CREATE_DATE -> albumsUploadedByCreateDateAsc()
-      AlbumSortType.NAME ->
-        albumsUploadedByNameAsc().map { albums ->
-          val collator = Collator.getInstance(Locale.getDefault())
-          collator.strength = Collator.PRIMARY
-          albums.sortedWith(compareBy(collator) { it.album.title })
-        }
-      AlbumSortType.ARTIST ->
-        albumsUploadedByCreateDateAsc().map { albums ->
-          val collator = Collator.getInstance(Locale.getDefault())
-          collator.strength = Collator.PRIMARY
-          albums.sortedWith(
-            compareBy(collator) { album -> album.artists.joinToString("") { it.name } }
-          )
-        }
-      AlbumSortType.YEAR -> albumsUploadedByYearAsc()
-      AlbumSortType.SONG_COUNT -> albumsUploadedBySongCountAsc()
-      AlbumSortType.LENGTH -> albumsUploadedByLengthAsc()
-      AlbumSortType.PLAY_TIME -> albumsUploadedByPlayTimeAsc()
-    }.map { it.reversed(descending) }
+  ): Flow<List<Album>> =
+    sortAlbumsFlow(
+      sortType = sortType,
+      descending = descending,
+      byCreateDate = ::albumsUploadedByCreateDateAsc,
+      byName = ::albumsUploadedByNameAsc,
+      byYear = ::albumsUploadedByYearAsc,
+      bySongCount = ::albumsUploadedBySongCountAsc,
+      byLength = ::albumsUploadedByLengthAsc,
+      byPlayTime = ::albumsUploadedByPlayTimeAsc,
+    )
 
   @Transaction
   @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
@@ -1057,7 +978,7 @@ interface DatabaseDao {
 
   @Transaction
   @Query(
-    "SELECT *, (SELECT COUNT(*) FROM playlist_song_map WHERE playlistId = playlist.id) AS songCount FROM playlist WHERE bookmarkedAt IS NOT NULL ORDER BY lastUpdateTime",
+    "SELECT *, (SELECT COUNT(*) FROM playlist_song_map WHERE playlistId = playlist.id) AS songCount FROM playlist WHERE bookmarkedAt IS NOT NULL ORDER BY lastUpdateTime"
   )
   fun playlistsByUpdatedDateAsc(): Flow<List<Playlist>>
 
@@ -1082,20 +1003,19 @@ interface DatabaseDao {
   fun playlists(
     sortType: PlaylistSortType,
     descending: Boolean,
-  ) =
+  ): Flow<List<Playlist>> =
     when (sortType) {
       PlaylistSortType.CREATE_DATE -> playlistsByCreateDateAsc()
       PlaylistSortType.NAME ->
         playlistsByNameAsc().map { playlists ->
-          val collator = Collator.getInstance(Locale.getDefault())
-          collator.strength = Collator.PRIMARY
+          val collator = primaryCollator()
           playlists.sortedWith(compareBy(collator) { it.playlist.name })
         }
       PlaylistSortType.SONG_COUNT -> playlistsBySongCountAsc()
       PlaylistSortType.LAST_UPDATED -> playlistsByUpdatedDateAsc()
     }.map { list ->
-      val reversedList = list.reversed(descending)
-      reversedList.filter { it.playlist.isPinned } + reversedList.filterNot { it.playlist.isPinned }
+      val (pinned, unpinned) = list.reversed(descending).partition { it.playlist.isPinned }
+      pinned + unpinned
     }
 
   @Transaction
@@ -1154,24 +1074,14 @@ interface DatabaseDao {
   }
 
   fun downloadedSongs(sortType: SongSortType, descending: Boolean): Flow<List<Song>> =
-    when (sortType) {
-      SongSortType.CREATE_DATE -> downloadedSongsByCreateDateAsc()
-      SongSortType.NAME ->
-        downloadedSongsByNameAsc().map { songs ->
-          val collator = Collator.getInstance(Locale.getDefault())
-          collator.strength = Collator.PRIMARY
-          songs.sortedWith(compareBy(collator) { it.song.title })
-        }
-      SongSortType.ARTIST ->
-        downloadedSongsByNameAsc().map { songs ->
-          val collator = Collator.getInstance(Locale.getDefault())
-          collator.strength = Collator.PRIMARY
-          songs.sortedWith(
-            compareBy(collator) { song -> song.artists.joinToString("") { it.name } }
-          )
-        }
-      SongSortType.PLAY_TIME -> downloadedSongsByPlayTimeAsc()
-    }.map { it.reversed(descending) }
+    sortSongsFlow(
+      sortType = sortType,
+      descending = descending,
+      byCreateDate = ::downloadedSongsByCreateDateAsc,
+      byName = ::downloadedSongsByNameAsc,
+      byArtist = { downloadedSongsByNameAsc().map { it.sortedByArtistName() } },
+      byPlayTime = ::downloadedSongsByPlayTimeAsc,
+    )
 
   @Transaction
   @Query("SELECT * FROM song WHERE isDownloaded = 1 ORDER BY dateDownload ASC, rowId ASC")
@@ -1207,36 +1117,15 @@ interface DatabaseDao {
   fun uploadedSongs(
     sortType: SongSortType,
     descending: Boolean,
-  ) =
-    when (sortType) {
-      SongSortType.CREATE_DATE -> uploadedSongsByCreateDateAsc()
-      SongSortType.NAME ->
-        uploadedSongsByNameAsc().map { songs ->
-          val collator = Collator.getInstance(Locale.getDefault())
-          collator.strength = Collator.PRIMARY
-          songs.sortedWith(compareBy(collator) { it.song.title })
-        }
-      SongSortType.ARTIST ->
-        uploadedSongsByRowIdAsc().map { songs ->
-          val collator = Collator.getInstance(Locale.getDefault())
-          collator.strength = Collator.PRIMARY
-          songs
-            .sortedWith(
-              compareBy(collator) { song -> song.artists.joinToString("") { it.name } },
-            )
-            .groupBy { it.album?.title }
-            .flatMap { (_, songsByAlbum) ->
-              songsByAlbum.sortedBy { album ->
-                album.artists.joinToString(
-                  "",
-                ) {
-                  it.name
-                }
-              }
-            }
-        }
-      SongSortType.PLAY_TIME -> uploadedSongsByPlayTimeAsc()
-    }.map { it.reversed(descending) }
+  ): Flow<List<Song>> =
+    sortSongsFlow(
+      sortType = sortType,
+      descending = descending,
+      byCreateDate = ::uploadedSongsByCreateDateAsc,
+      byName = ::uploadedSongsByNameAsc,
+      byArtist = { uploadedSongsByRowIdAsc().map { it.sortedByArtistAndAlbum() } },
+      byPlayTime = ::uploadedSongsByPlayTimeAsc,
+    )
 
   @Transaction
   @Query(
@@ -1250,7 +1139,7 @@ interface DatabaseDao {
   @Transaction
   @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
   @Query(
-    "SELECT *, (SELECT COUNT(1) FROM song_artist_map JOIN song ON song_artist_map.songId = song.id WHERE artistId = artist.id AND song.inLibrary IS NOT NULL) AS songCount FROM artist WHERE name LIKE '%' || :query || '%' AND songCount > 0 LIMIT :previewSize",
+    "SELECT *, (SELECT COUNT(1) FROM song_artist_map JOIN song ON song_artist_map.songId = song.id WHERE artistId = artist.id AND song.inLibrary IS NOT NULL) AS songCount FROM artist WHERE name LIKE '%' || :query || '%' AND songCount > 0 LIMIT :previewSize"
   )
   fun searchArtists(
     query: String,
@@ -1260,7 +1149,7 @@ interface DatabaseDao {
   @Transaction
   @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
   @Query(
-    "SELECT * FROM album WHERE title LIKE '%' || :query || '%' AND EXISTS(SELECT * FROM song WHERE song.albumId = album.id AND song.inLibrary IS NOT NULL) LIMIT :previewSize",
+    "SELECT * FROM album WHERE title LIKE '%' || :query || '%' AND EXISTS(SELECT * FROM song WHERE song.albumId = album.id AND song.inLibrary IS NOT NULL) LIMIT :previewSize"
   )
   fun searchAlbums(
     query: String,
@@ -1269,7 +1158,7 @@ interface DatabaseDao {
 
   @Transaction
   @Query(
-    "SELECT *, (SELECT COUNT(*) FROM playlist_song_map WHERE playlistId = playlist.id) AS songCount FROM playlist WHERE name LIKE '%' || :query || '%' LIMIT :previewSize",
+    "SELECT *, (SELECT COUNT(*) FROM playlist_song_map WHERE playlistId = playlist.id) AS songCount FROM playlist WHERE name LIKE '%' || :query || '%' LIMIT :previewSize"
   )
   fun searchPlaylists(
     query: String,
@@ -1284,8 +1173,8 @@ interface DatabaseDao {
   @Query("SELECT * FROM event WHERE timestamp >= :fromTimeStamp AND timestamp < :toTimeStamp")
   fun eventsForPeriod(
     fromTimeStamp: Long,
-    toTimeStamp: Long
-  ): kotlinx.coroutines.flow.Flow<List<EventWithSong>>
+    toTimeStamp: Long,
+  ): Flow<List<EventWithSong>>
 
   @Transaction
   @Query("SELECT * FROM event ORDER BY rowId ASC LIMIT 1")
@@ -1371,7 +1260,7 @@ interface DatabaseDao {
 
   @Transaction
   @Query(
-    "SELECT song.* FROM (SELECT * from related_song_map GROUP BY relatedSongId) map JOIN song ON song.id = map.relatedSongId where songId = :songId",
+    "SELECT song.* FROM (SELECT * from related_song_map GROUP BY relatedSongId) map JOIN song ON song.id = map.relatedSongId where songId = :songId"
   )
   fun getRelatedSongs(songId: String): Flow<List<Song>>
 
@@ -1400,7 +1289,7 @@ interface DatabaseDao {
                 ELSE :toPosition
             END
         WHERE playlistId = :playlistId AND position BETWEEN MIN(:fromPosition, :toPosition) AND MAX(:fromPosition, :toPosition)
-    """,
+    """
   )
   fun move(
     playlistId: String,
@@ -1428,43 +1317,19 @@ interface DatabaseDao {
 
   @Insert(onConflict = OnConflictStrategy.IGNORE) fun insertInternal(map: SongArtistMap)
 
-  fun insert(map: SongArtistMap) {
-    try {
-      insertInternal(map)
-    } catch (e: Exception) {
-      e.printStackTrace()
-    }
-  }
+  fun insert(map: SongArtistMap) = insertSafely { insertInternal(map) }
 
   @Insert(onConflict = OnConflictStrategy.IGNORE) fun insertInternal(map: SongAlbumMap)
 
-  fun insert(map: SongAlbumMap) {
-    try {
-      insertInternal(map)
-    } catch (e: Exception) {
-      e.printStackTrace()
-    }
-  }
+  fun insert(map: SongAlbumMap) = insertSafely { insertInternal(map) }
 
   @Insert(onConflict = OnConflictStrategy.IGNORE) fun insertInternal(map: AlbumArtistMap)
 
-  fun insert(map: AlbumArtistMap) {
-    try {
-      insertInternal(map)
-    } catch (e: Exception) {
-      e.printStackTrace()
-    }
-  }
+  fun insert(map: AlbumArtistMap) = insertSafely { insertInternal(map) }
 
   @Insert(onConflict = OnConflictStrategy.IGNORE) fun insertInternal(map: PlaylistSongMap)
 
-  fun insert(map: PlaylistSongMap) {
-    try {
-      insertInternal(map)
-    } catch (e: Exception) {
-      e.printStackTrace()
-    }
-  }
+  fun insert(map: PlaylistSongMap) = insertSafely { insertInternal(map) }
 
   @Insert(onConflict = OnConflictStrategy.REPLACE) fun insert(searchHistory: SearchHistory)
 
@@ -1472,13 +1337,7 @@ interface DatabaseDao {
 
   @Insert(onConflict = OnConflictStrategy.IGNORE) fun insertInternal(map: RelatedSongMap)
 
-  fun insert(map: RelatedSongMap) {
-    try {
-      insertInternal(map)
-    } catch (e: Exception) {
-      e.printStackTrace()
-    }
-  }
+  fun insert(map: RelatedSongMap) = insertSafely { insertInternal(map) }
 
   @Insert(onConflict = OnConflictStrategy.IGNORE) fun insert(playCountEntity: PlayCountEntity): Long
 
@@ -1488,31 +1347,12 @@ interface DatabaseDao {
     block: (SongEntity) -> SongEntity = { it },
   ) {
     if (insert(mediaMetadata.toSongEntity().let(block)) == -1L) return
-
-    mediaMetadata.artists.forEachIndexed { index, artist ->
-      val artistId = artist.id ?: artistByName(artist.name)?.id ?: ArtistEntity.generateArtistId()
-
-      insert(
-        ArtistEntity(
-          id = artistId,
-          name = artist.name,
-          channelId = artist.id,
-        )
-      )
-
-      insert(
-        SongArtistMap(
-          songId = mediaMetadata.id,
-          artistId = artistId,
-          position = index,
-        )
-      )
-    }
+    linkSongArtists(mediaMetadata.id, mediaMetadata.artists)
   }
 
   @Transaction
   fun insert(albumPage: AlbumPage) {
-    if (
+    val insertedId =
       insert(
         AlbumEntity(
           id = albumPage.album.browseId,
@@ -1524,44 +1364,12 @@ interface DatabaseDao {
           duration = albumPage.songs.sumOf { it.duration ?: 0 },
           explicit = albumPage.album.explicit || albumPage.songs.any { it.explicit },
           description = albumPage.description,
-        ),
-      ) == -1L
-    ) {
-      return
-    }
-    albumPage.songs
-      .map(SongItem::toMediaMetadata)
-      .onEach(::insert)
-      .onEach {
-        val existingSong = getSongByIdBlocking(it.id)
-        if (existingSong != null) {
-          update(existingSong, it)
-        }
-      }
-      .mapIndexed { index, song ->
-        SongAlbumMap(
-          songId = song.id,
-          albumId = albumPage.album.browseId,
-          index = index,
         )
-      }
-      .forEach(::upsert)
-    albumPage.album.artists
-      ?.map { artist ->
-        ArtistEntity(
-          id = artist.id ?: artistByName(artist.name)?.id ?: ArtistEntity.generateArtistId(),
-          name = artist.name,
-        )
-      }
-      ?.onEach(::insert)
-      ?.mapIndexed { index, artist ->
-        AlbumArtistMap(
-          albumId = albumPage.album.browseId,
-          artistId = artist.id,
-          order = index,
-        )
-      }
-      ?.forEach(::insert)
+      )
+    if (insertedId == -1L) return
+
+    upsertAlbumSongs(albumPage)
+    linkAlbumArtists(albumPage.album.browseId, albumPage.album.artists)
   }
 
   @Transaction
@@ -1577,28 +1385,11 @@ interface DatabaseDao {
         albumId = mediaMetadata.album?.id,
         albumName = mediaMetadata.album?.title,
         libraryAddToken = mediaMetadata.libraryAddToken,
-        libraryRemoveToken = mediaMetadata.libraryRemoveToken
-      ),
+        libraryRemoveToken = mediaMetadata.libraryRemoveToken,
+      )
     )
     songArtistMap(song.id).forEach(::delete)
-    mediaMetadata.artists.forEachIndexed { index, artist ->
-      val artistId = artist.id ?: artistByName(artist.name)?.id ?: ArtistEntity.generateArtistId()
-
-      insert(
-        ArtistEntity(
-          id = artistId,
-          name = artist.name,
-          channelId = artist.id,
-        ),
-      )
-      insert(
-        SongArtistMap(
-          songId = song.id,
-          artistId = artistId,
-          position = index,
-        ),
-      )
-    }
+    linkSongArtists(song.id, mediaMetadata.artists)
   }
 
   @Update fun update(song: SongEntity)
@@ -1617,7 +1408,7 @@ interface DatabaseDao {
       artist.copy(
         name = artistPage.artist.title,
         thumbnailUrl = artistPage.artist.thumbnail?.resize(544, 544),
-        lastUpdateTime = LocalDateTime.now()
+        lastUpdateTime = LocalDateTime.now(),
       )
     )
   }
@@ -1639,47 +1430,16 @@ interface DatabaseDao {
         duration = albumPage.songs.sumOf { it.duration ?: 0 },
         explicit = albumPage.album.explicit || albumPage.songs.any { it.explicit },
         description = albumPage.description ?: album.description,
-      ),
+      )
     )
     if (artists?.size != albumPage.album.artists?.size) {
       artists?.forEach(::delete)
     }
-    albumPage.songs
-      .map(SongItem::toMediaMetadata)
-      .onEach(::insert)
-      .onEach {
-        val existingSong = getSongByIdBlocking(it.id)
-        if (existingSong != null) {
-          update(existingSong, it)
-        }
-      }
-      .mapIndexed { index, song ->
-        SongAlbumMap(
-          songId = song.id,
-          albumId = albumPage.album.browseId,
-          index = index,
-        )
-      }
-      .forEach(::upsert)
+    upsertAlbumSongs(albumPage)
 
-    albumPage.album.artists?.let { artists ->
+    if (albumPage.album.artists != null) {
       albumArtistMaps(album.id).forEach(::delete)
-      artists
-        .map { artist ->
-          ArtistEntity(
-            id = artist.id ?: artistByName(artist.name)?.id ?: ArtistEntity.generateArtistId(),
-            name = artist.name,
-          )
-        }
-        .onEach(::insert)
-        .mapIndexed { index, artist ->
-          AlbumArtistMap(
-            albumId = albumPage.album.browseId,
-            artistId = artist.id,
-            order = index,
-          )
-        }
-        .forEach(::insert)
+      linkAlbumArtists(albumPage.album.browseId, albumPage.album.artists)
     }
   }
 
@@ -1692,10 +1452,10 @@ interface DatabaseDao {
         thumbnailUrl = playlistItem.thumbnail,
         isEditable = playlistItem.isEditable,
         remoteSongCount =
-          playlistItem.songCountText?.let { Regex("""\d+""").find(it)?.value?.toIntOrNull() },
+          playlistItem.songCountText?.let { SONG_COUNT_REGEX.find(it)?.value?.toIntOrNull() },
         playEndpointParams = playlistItem.playEndpoint?.params,
         shuffleEndpointParams = playlistItem.shuffleEndpoint?.params,
-        radioEndpointParams = playlistItem.radioEndpoint?.params
+        radioEndpointParams = playlistItem.radioEndpoint?.params,
       )
     )
   }
@@ -1787,6 +1547,15 @@ interface DatabaseDao {
 
   @Query("DELETE FROM playCount WHERE song NOT IN (SELECT id FROM song)") fun prunePlayCounts()
 
+  @Query("DELETE FROM lyrics WHERE id NOT IN (SELECT id FROM song)") fun pruneOrphanedLyrics()
+
+  @Query("DELETE FROM beat_info WHERE songId NOT IN (SELECT id FROM song)") fun pruneOrphanedBeatInfo()
+
+  fun compactWalAndOptimize() {
+    raw("PRAGMA wal_checkpoint(TRUNCATE)".toSQLiteQuery())
+    raw("PRAGMA optimize".toSQLiteQuery())
+  }
+
   @Query("DELETE FROM song WHERE id IN (:songIds)") fun deleteSongsByIds(songIds: List<String>)
 
   @Query("DELETE FROM song_artist_map WHERE songId = :songId")
@@ -1798,29 +1567,157 @@ interface DatabaseDao {
   @Query(
     "SELECT COALESCE(SUM(playTime), 0) FROM event WHERE timestamp >= :fromTimeStamp AND timestamp < :toTimeStamp"
   )
-  fun getPlayTimeForDay(fromTimeStamp: Long, toTimeStamp: Long): kotlinx.coroutines.flow.Flow<Long>
+  fun getPlayTimeForDay(fromTimeStamp: Long, toTimeStamp: Long): Flow<Long>
 
   @Query(
     "SELECT COALESCE(SUM(playTime), 0) FROM event WHERE timestamp >= :fromTimeStamp AND timestamp < :toTimeStamp"
   )
   fun getSongsPlayTimeForDay(
     fromTimeStamp: Long,
-    toTimeStamp: Long
-  ): kotlinx.coroutines.flow.Flow<Long>
+    toTimeStamp: Long,
+  ): Flow<Long>
 
   @Query(
     "SELECT COALESCE(SUM(playTime), 0) FROM event WHERE timestamp >= :fromTimeStamp AND timestamp < :toTimeStamp"
   )
   fun getArtistPlayTimeForDay(
     fromTimeStamp: Long,
-    toTimeStamp: Long
-  ): kotlinx.coroutines.flow.Flow<Long>
+    toTimeStamp: Long,
+  ): Flow<Long>
 
   @Query(
     "SELECT COALESCE(SUM(playTime), 0) FROM event WHERE timestamp >= :fromTimeStamp AND timestamp < :toTimeStamp"
   )
   fun getAlbumPlayTimeForDay(
     fromTimeStamp: Long,
-    toTimeStamp: Long
-  ): kotlinx.coroutines.flow.Flow<Long>
+    toTimeStamp: Long,
+  ): Flow<Long>
+}
+
+private val SONG_COUNT_REGEX = Regex("""\d+""")
+
+private fun primaryCollator(): Collator =
+  Collator.getInstance(Locale.getDefault()).apply { strength = Collator.PRIMARY }
+
+private fun List<Song>.sortedBySongTitle(): List<Song> {
+  val collator = primaryCollator()
+  return sortedWith(compareBy(collator) { it.song.title })
+}
+
+private fun List<Song>.sortedByArtistName(): List<Song> {
+  val collator = primaryCollator()
+  return sortedWith(compareBy(collator) { song -> song.artists.joinToString("") { it.name } })
+}
+
+private fun List<Song>.sortedByArtistAndAlbum(): List<Song> =
+  sortedByArtistName()
+    .groupBy { it.album?.title }
+    .flatMap { (_, songsByAlbum) ->
+      songsByAlbum.sortedBy { song -> song.artists.joinToString("") { it.name } }
+    }
+
+private fun List<Album>.sortedByAlbumTitle(): List<Album> {
+  val collator = primaryCollator()
+  return sortedWith(compareBy(collator) { it.album.title })
+}
+
+private fun List<Album>.sortedByAlbumArtists(): List<Album> {
+  val collator = primaryCollator()
+  return sortedWith(compareBy(collator) { album -> album.artists.joinToString("") { it.name } })
+}
+
+private inline fun sortSongsFlow(
+  sortType: SongSortType,
+  descending: Boolean,
+  byCreateDate: () -> Flow<List<Song>>,
+  byName: () -> Flow<List<Song>>,
+  byArtist: () -> Flow<List<Song>>,
+  byPlayTime: () -> Flow<List<Song>>,
+): Flow<List<Song>> =
+  when (sortType) {
+    SongSortType.CREATE_DATE -> byCreateDate()
+    SongSortType.NAME -> byName().map { it.sortedBySongTitle() }
+    SongSortType.ARTIST -> byArtist()
+    SongSortType.PLAY_TIME -> byPlayTime()
+  }.map { it.reversed(descending) }
+
+private inline fun sortArtistsFlow(
+  sortType: ArtistSortType,
+  descending: Boolean,
+  byCreateDate: () -> Flow<List<Artist>>,
+  byName: () -> Flow<List<Artist>>,
+  bySongCount: () -> Flow<List<Artist>>,
+  byPlayTime: () -> Flow<List<Artist>>,
+): Flow<List<Artist>> =
+  when (sortType) {
+    ArtistSortType.CREATE_DATE -> byCreateDate()
+    ArtistSortType.NAME -> byName()
+    ArtistSortType.SONG_COUNT -> bySongCount()
+    ArtistSortType.PLAY_TIME -> byPlayTime()
+  }.map { artists ->
+    artists.filter { it.artist.isYouTubeArtist || it.artist.isLocal }.reversed(descending)
+  }
+
+private inline fun sortAlbumsFlow(
+  sortType: AlbumSortType,
+  descending: Boolean,
+  byCreateDate: () -> Flow<List<Album>>,
+  byName: () -> Flow<List<Album>>,
+  byYear: () -> Flow<List<Album>>,
+  bySongCount: () -> Flow<List<Album>>,
+  byLength: () -> Flow<List<Album>>,
+  byPlayTime: () -> Flow<List<Album>>,
+): Flow<List<Album>> =
+  when (sortType) {
+    AlbumSortType.CREATE_DATE -> byCreateDate()
+    AlbumSortType.NAME -> byName().map { it.sortedByAlbumTitle() }
+    AlbumSortType.ARTIST -> byCreateDate().map { it.sortedByAlbumArtists() }
+    AlbumSortType.YEAR -> byYear()
+    AlbumSortType.SONG_COUNT -> bySongCount()
+    AlbumSortType.LENGTH -> byLength()
+    AlbumSortType.PLAY_TIME -> byPlayTime()
+  }.map { it.reversed(descending) }
+
+private inline fun insertSafely(block: () -> Unit) {
+  try {
+    block()
+  } catch (e: Exception) {
+    e.printStackTrace()
+  }
+}
+
+private fun DatabaseDao.linkSongArtists(songId: String, artists: List<MediaMetadata.Artist>) {
+  artists.forEachIndexed { index, artist ->
+    val artistId = artist.id ?: artistByName(artist.name)?.id ?: ArtistEntity.generateArtistId()
+    insert(ArtistEntity(id = artistId, name = artist.name, channelId = artist.id))
+    insert(SongArtistMap(songId = songId, artistId = artistId, position = index))
+  }
+}
+
+private fun DatabaseDao.upsertAlbumSongs(albumPage: AlbumPage) {
+  albumPage.songs
+    .map(SongItem::toMediaMetadata)
+    .onEach(::insert)
+    .onEach { metadata ->
+      getSongByIdBlocking(metadata.id)?.let { existingSong -> update(existingSong, metadata) }
+    }
+    .mapIndexed { index, song ->
+      SongAlbumMap(songId = song.id, albumId = albumPage.album.browseId, index = index)
+    }
+    .forEach(::upsert)
+}
+
+private fun DatabaseDao.linkAlbumArtists(albumId: String, artists: List<InnerTubeArtist>?) {
+  artists
+    ?.map { artist ->
+      ArtistEntity(
+        id = artist.id ?: artistByName(artist.name)?.id ?: ArtistEntity.generateArtistId(),
+        name = artist.name,
+      )
+    }
+    ?.onEach(::insert)
+    ?.mapIndexed { index, artist ->
+      AlbumArtistMap(albumId = albumId, artistId = artist.id, order = index)
+    }
+    ?.forEach(::insert)
 }
