@@ -1,4 +1,4 @@
-package echo.music.iad1tya.recognition
+package vex.sonance.app.recognition
 
 import androidx.annotation.OptIn
 import androidx.media3.common.audio.AudioProcessor
@@ -54,7 +54,7 @@ object AudioResampler {
           AudioProcessor.AudioFormat(
             decodedAudio.sampleRate,
             decodedAudio.channelCount,
-            decodedAudio.pcmEncoding
+            decodedAudio.pcmEncoding,
           )
         val outputFormat = sonic.configure(inputFormat)
         sonic.flush()

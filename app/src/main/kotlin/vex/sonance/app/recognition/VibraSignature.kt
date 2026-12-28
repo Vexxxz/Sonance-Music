@@ -1,4 +1,4 @@
-package echo.music.iad1tya.recognition
+package vex.sonance.app.recognition
 
 object VibraSignature {
 

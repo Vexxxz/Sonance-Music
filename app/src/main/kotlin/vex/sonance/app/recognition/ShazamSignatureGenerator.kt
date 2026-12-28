@@ -1,9 +1,9 @@
-package echo.music.iad1tya.recognition
+package vex.sonance.app.recognition
 
-import android.util.Base64
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.Base64
 import java.util.zip.CRC32
 import kotlin.math.PI
 import kotlin.math.cos
@@ -92,7 +92,7 @@ internal object ShazamSignatureGenerator {
 
     private fun doPeakSpreadingAndRecognition() {
       doPeakSpreading()
-      if (spreadNumWritten >= 47) {
+      if (spreadNumWritten >= 46) {
         doPeakRecognition()
       }
     }
@@ -107,12 +107,9 @@ internal object ShazamSignatureGenerator {
       }
 
       for (pos in 0 until FFT_OUTPUT_SIZE) {
-        var maxVal = spread[pos]
         for (offset in intArrayOf(-1, -3, -6)) {
           val idx = ((spreadPos + offset) % RING_BUF_SIZE + RING_BUF_SIZE) % RING_BUF_SIZE
-          val oldVal = spreadFfts[idx][pos]
-          if (oldVal > maxVal) maxVal = oldVal
-          spreadFfts[idx][pos] = maxVal
+          spreadFfts[idx][pos] = maxOf(spreadFfts[idx][pos], spread[pos])
         }
       }
 
@@ -130,7 +127,7 @@ internal object ShazamSignatureGenerator {
 
       for (binPos in 10 until FFT_OUTPUT_SIZE - 8) {
         val fftVal = fftMinus46[binPos]
-        if (fftVal < 1.0 / 64.0 || fftVal < spreadMinus49[binPos]) continue
+        if (fftVal < 1.0 / 64.0 || fftVal < spreadMinus49[binPos - 1]) continue
 
         var maxNeighborSpread49 = 0.0
         for (neighborOffset in intArrayOf(-10, -7, -4, -3, 1, 2, 5, 8)) {
@@ -155,7 +152,8 @@ internal object ShazamSignatureGenerator {
         val peakMagAfter = ln(max(1.0 / 64.0, fftMinus46[binPos + 1])) * 1477.3 + 6144
 
         val peakVariation1 = peakMag * 2 - peakMagBefore - peakMagAfter
-        val peakVariation2 = (peakMagAfter - peakMagBefore) * 32 / peakVariation1
+        val peakVariation2 =
+          if (peakVariation1 > 0.0) (peakMagAfter - peakMagBefore) * 32 / peakVariation1 else 0.0
 
         val correctedBin = binPos * 64.0 + peakVariation2
         val frequencyHz = correctedBin * (16000.0 / 2.0 / 1024.0 / 64.0)
@@ -174,7 +172,7 @@ internal object ShazamSignatureGenerator {
           FrequencyPeak(
             fftPassNumber = fftNumber,
             peakMagnitude = peakMag.toInt(),
-            correctedPeakFrequencyBin = correctedBin.toInt()
+            correctedPeakFrequencyBin = correctedBin.toInt(),
           )
         )
         totalPeaks++
@@ -255,7 +253,7 @@ internal object ShazamSignatureGenerator {
       fullBytes[6] = ((crc32Value shr 16) and 0xFF).toByte()
       fullBytes[7] = ((crc32Value shr 24) and 0xFF).toByte()
 
-      val base64 = Base64.encodeToString(fullBytes, Base64.NO_WRAP)
+      val base64 = Base64.getEncoder().encodeToString(fullBytes)
       return "data:audio/vnd.shazam.sig;base64,$base64"
     }
   }
@@ -263,7 +261,7 @@ internal object ShazamSignatureGenerator {
   private data class FrequencyPeak(
     val fftPassNumber: Int,
     val peakMagnitude: Int,
-    val correctedPeakFrequencyBin: Int
+    val correctedPeakFrequencyBin: Int,
   )
 
   private fun writeLittleEndian32(out: ByteArrayOutputStream, value: Int) {
