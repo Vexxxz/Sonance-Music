@@ -1,4 +1,4 @@
-package echo.music.iad1tya.utils
+package vex.sonance.app.utils
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -19,8 +19,6 @@ import com.metrolist.innertubex.extraction.YtConfigParserImpl
 import com.metrolist.innertubex.extraction.generateClientPlaybackNonce
 import com.metrolist.innertubex.extraction.strategy.PoTokenProviderKind
 import com.metrolist.innertubex.models.YouTubeLocale
-import echo.music.iad1tya.BuildConfig
-import echo.music.iad1tya.utils.potoken.PoTokenGenerator
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
@@ -37,6 +35,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import timber.log.Timber
+import vex.sonance.app.BuildConfig
+import vex.sonance.app.utils.potoken.PoTokenGenerator
 
 /**
  * YouTube stream extraction through InnerTubeX's live-benchmarked client catalog and cipher tiers.
@@ -84,23 +84,21 @@ object InnerTubeXResolver {
    */
   private fun warm(delayMs: Long) {
     warmup?.cancel()
-    warmup =
-      scope.launch {
-        delay(delayMs)
-        val start = SystemClock.elapsedRealtime()
-        runCatching {
-            innerTube.cookie = com.music.innertube.YouTube.cookie
-            innerTube.visitorData = com.music.innertube.YouTube.visitorData
-            innerTube.locale = YouTubeLocale(gl = "US", hl = "en")
-            extractor.prewarm()
-          }
-          .onFailure { if (it is CancellationException) throw it }
-          .onFailure { Timber.tag(TAG).w("InnerTubeX warm-up failed: ${it.message}") }
-          .onSuccess {
-            Timber.tag(TAG)
-              .d(TAG, "InnerTubeX warmed in ${SystemClock.elapsedRealtime() - start}ms")
-          }
+    warmup = scope.launch {
+      delay(delayMs)
+      val start = SystemClock.elapsedRealtime()
+      runCatching {
+        innerTube.cookie = vex.sonance.innertube.YouTube.cookie
+        innerTube.visitorData = vex.sonance.innertube.YouTube.visitorData
+        innerTube.locale = YouTubeLocale(gl = "US", hl = "en")
+        extractor.prewarm()
       }
+        .onFailure { if (it is CancellationException) throw it }
+        .onFailure { Timber.tag(TAG).w("InnerTubeX warm-up failed: ${it.message}") }
+        .onSuccess {
+          Timber.tag(TAG).d(TAG, "InnerTubeX warmed in ${SystemClock.elapsedRealtime() - start}ms")
+        }
+    }
   }
 
   /**
@@ -144,7 +142,7 @@ object InnerTubeXResolver {
       override suspend fun getPoToken(
         videoId: String,
         visitorData: String,
-        cookie: String?
+        cookie: String?,
       ): PoTokenResult? =
         poTokens?.getWebClientPoToken(videoId, visitorData)?.let { token ->
           PoTokenResult(
@@ -255,8 +253,8 @@ object InnerTubeXResolver {
     skipClients: Set<String> = emptySet(),
     requireM4a: Boolean = false,
   ): Extracted? {
-    innerTube.cookie = com.music.innertube.YouTube.cookie
-    innerTube.visitorData = com.music.innertube.YouTube.visitorData
+    innerTube.cookie = vex.sonance.innertube.YouTube.cookie
+    innerTube.visitorData = vex.sonance.innertube.YouTube.visitorData
     innerTube.locale = YouTubeLocale(gl = "US", hl = "en")
     val stream =
       extractor.extract(
