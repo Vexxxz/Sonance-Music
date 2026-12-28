@@ -1,12 +1,12 @@
-package echo.music.dsp.controller
+package vex.sonance.dsp.controller
 
-import echo.music.dsp.core.models.SavedEQProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import vex.sonance.dsp.core.models.SavedEQProfile
 
 class DspControllerTest {
 
@@ -37,12 +37,13 @@ class DspControllerTest {
   @Test
   fun testApplyProfileAndDisable() {
     val trio = controller.createProcessors()
-    val profile = SavedEQProfile(
-      id = "test_profile",
-      name = "Test Profile",
-      preamp = -2.0,
-      bands = emptyList()
-    )
+    val profile =
+      SavedEQProfile(
+        id = "test_profile",
+        name = "Test Profile",
+        preamp = -2.0,
+        bands = emptyList(),
+      )
 
     val result = controller.applyProfile(profile)
     assertTrue(result.isSuccess)

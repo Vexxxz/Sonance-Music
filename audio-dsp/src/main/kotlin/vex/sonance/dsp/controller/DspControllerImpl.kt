@@ -1,12 +1,8 @@
-package echo.music.dsp.controller
+package vex.sonance.dsp.controller
 
 import androidx.annotation.OptIn
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.UnstableApi
-import echo.music.dsp.audio.AutomixDuckAudioProcessor
-import echo.music.dsp.audio.CustomEqualizerAudioProcessor
-import echo.music.dsp.audio.StereoWidenerAudioProcessor
-import echo.music.dsp.core.models.SavedEQProfile
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -14,7 +10,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import timber.log.Timber
+import vex.sonance.dsp.audio.AutomixDuckAudioProcessor
+import vex.sonance.dsp.audio.CustomEqualizerAudioProcessor
+import vex.sonance.dsp.audio.StereoWidenerAudioProcessor
+import vex.sonance.dsp.core.models.SavedEQProfile
 
+/**
+ * Coordinates registered ExoPlayer DSP processors across primary and standby playback pipelines.
+ */
 @Singleton
 @OptIn(UnstableApi::class)
 class DspControllerImpl @Inject constructor() : DspController {
@@ -39,15 +42,10 @@ class DspControllerImpl @Inject constructor() : DspController {
     private const val TAG = "DspController"
   }
 
-  override fun getAudioProcessors(): List<AudioProcessor> {
-    if (eqProcessors.isEmpty() && widenerProcessors.isEmpty() && duckProcessors.isEmpty()) {
-      return emptyList()
-    }
-    val processors = mutableListOf<AudioProcessor>()
-    eqProcessors.firstOrNull()?.let { processors.add(it) }
-    duckProcessors.firstOrNull()?.let { processors.add(it) }
-    widenerProcessors.firstOrNull()?.let { processors.add(it) }
-    return processors
+  override fun getAudioProcessors(): List<AudioProcessor> = buildList {
+    eqProcessors.firstOrNull()?.let(::add)
+    duckProcessors.firstOrNull()?.let(::add)
+    widenerProcessors.firstOrNull()?.let(::add)
   }
 
   override fun createProcessors(): PlayerDspProcessors {
@@ -62,7 +60,7 @@ class DspControllerImpl @Inject constructor() : DspController {
     return PlayerDspProcessors(
       equalizer = eq,
       duckProcessor = duck,
-      stereoWidener = widener
+      stereoWidener = widener,
     )
   }
 
@@ -76,10 +74,9 @@ class DspControllerImpl @Inject constructor() : DspController {
     eqProcessors.add(processor)
     Timber.tag(TAG).d("CustomEqualizerAudioProcessor added. Total: ${eqProcessors.size}")
 
-    if (shouldDisable) {
-      processor.disable()
-    } else if (pendingProfile != null) {
-      processor.applyProfile(pendingProfile!!.parametricEQ)
+    when {
+      shouldDisable -> processor.disable()
+      else -> pendingProfile?.let { processor.applyProfile(it.parametricEQ) }
     }
   }
 
@@ -111,25 +108,22 @@ class DspControllerImpl @Inject constructor() : DspController {
     _isEnabled.value = true
 
     if (eqProcessors.isEmpty()) {
-      Timber.tag(TAG).w("No audio processors registered yet. Storing profile as pending: ${profile.name}")
+      Timber.tag(TAG)
+        .w("No audio processors registered yet. Storing profile as pending: ${profile.name}")
       return Result.success(Unit)
     }
 
-    var success = true
     var lastError: Exception? = null
-
     eqProcessors.forEach { processor ->
       try {
         processor.applyProfile(profile.parametricEQ)
       } catch (e: Exception) {
-        success = false
         lastError = e
         Timber.tag(TAG).e(e, "Failed to apply profile to processor")
       }
     }
 
-    return if (success) Result.success(Unit)
-    else Result.failure(lastError ?: Exception("Unknown error applying EQ profile"))
+    return lastError?.let { Result.failure(it) } ?: Result.success(Unit)
   }
 
   override fun disable() {
