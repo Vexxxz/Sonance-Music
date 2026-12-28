@@ -1,4 +1,4 @@
-package echo.music.iad1tya.playback
+package vex.sonance.app.playback
 
 import android.content.Context
 import android.net.ConnectivityManager
@@ -15,37 +15,15 @@ import androidx.media3.exoplayer.scheduler.Requirements
 import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import com.music.innertube.YouTube
-import com.music.innertube.models.IpVersion
-import com.music.innertube.models.response.PlayerResponse
-import echo.music.iad1tya.utils.YTPlayerUtils.PlaybackData
 import dagger.hilt.android.qualifiers.ApplicationContext
-import echo.music.iad1tya.constants.AudioQuality
-import echo.music.iad1tya.constants.DownloadOnWifiOnlyKey
-import echo.music.iad1tya.constants.DownloadQuality
-import echo.music.iad1tya.constants.DownloadQualityKey
-import echo.music.iad1tya.constants.DownloadWithMetadataKey
-import echo.music.iad1tya.constants.IpVersionKey
-import echo.music.iad1tya.db.MusicDatabase
-import echo.music.iad1tya.db.entities.FormatEntity
-import echo.music.iad1tya.db.entities.LyricsEntity
-import echo.music.iad1tya.db.entities.SongEntity
-import echo.music.iad1tya.di.DownloadCache
-import echo.music.iad1tya.di.PlayerCache
-import echo.music.iad1tya.lyrics.LyricsProviderRegistry
-import echo.music.iad1tya.lyrics.LyricsUtils
-import echo.music.iad1tya.ui.utils.resize
-import echo.music.iad1tya.utils.YTPlayerUtils
-import echo.music.iad1tya.utils.dataStore
-import echo.music.iad1tya.utils.enumPreference
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
-import java.util.concurrent.Executors
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -65,6 +43,30 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.Dns
 import okhttp3.OkHttpClient
+import vex.sonance.app.constants.AudioQuality
+import vex.sonance.app.constants.DataSaverEnabledKey
+import vex.sonance.app.constants.DownloadOnWifiOnlyKey
+import vex.sonance.app.constants.DownloadQuality
+import vex.sonance.app.constants.DownloadQualityKey
+import vex.sonance.app.constants.DownloadWithMetadataKey
+import vex.sonance.app.constants.IpVersionKey
+import vex.sonance.app.constants.PreferExtensionAudioKey
+import vex.sonance.app.db.MusicDatabase
+import vex.sonance.app.db.entities.FormatEntity
+import vex.sonance.app.db.entities.LyricsEntity
+import vex.sonance.app.db.entities.SongEntity
+import vex.sonance.app.di.DownloadCache
+import vex.sonance.app.di.PlayerCache
+import vex.sonance.app.lyrics.LyricsProviderRegistry
+import vex.sonance.app.lyrics.LyricsUtils
+import vex.sonance.app.ui.utils.resize
+import vex.sonance.app.utils.YTPlayerUtils
+import vex.sonance.app.utils.YTPlayerUtils.PlaybackData
+import vex.sonance.app.utils.dataStore
+import vex.sonance.app.utils.enumPreference
+import vex.sonance.innertube.YouTube
+import vex.sonance.innertube.models.IpVersion
+import vex.sonance.innertube.models.response.PlayerResponse
 
 @Singleton
 class DownloadUtil
@@ -75,14 +77,14 @@ constructor(
   val databaseProvider: DatabaseProvider,
   @DownloadCache val downloadCache: SimpleCache,
   @PlayerCache val playerCache: SimpleCache,
-  val extensionManager: com.music.echo.extensions.ExtensionManager,
+  val extensionManager: vex.sonance.app.extensions.ExtensionManager,
 ) {
   private val connectivityManager = context.getSystemService<ConnectivityManager>()!!
   private val downloadQuality by
     enumPreference(
       context,
       DownloadQualityKey,
-      DownloadQuality.YOUTUBE
+      DownloadQuality.YOUTUBE,
     )
   private val ipVersion by enumPreference(context, IpVersionKey, IpVersion.AUTO)
   private val songUrlCache = ConcurrentHashMap<String, ResolvedStream>()
@@ -121,7 +123,7 @@ constructor(
                     response.request.newBuilder().header("Proxy-Authorization", auth).build()
                   } ?: response.request
                 }
-                .build(),
+                .build()
             )
           )
           .setCacheWriteDataSinkFactory(null)
@@ -140,66 +142,90 @@ constructor(
       }
 
       val mediaId = dataSpec.key ?: error("No media id")
+      val isDataSaver =
+        runBlocking(Dispatchers.IO) {
+          runCatching { context.dataStore.data.first()[DataSaverEnabledKey] ?: false }
+            .getOrDefault(false)
+        }
+      val isMetered = runCatching { connectivityManager.isActiveNetworkMetered }.getOrDefault(false)
+      val capByDataSaver = isDataSaver && isMetered
+      val cacheKey = "${mediaId}_${downloadQuality.name}_${if (capByDataSaver) "DS" else "FULL"}"
 
-      songUrlCache["${mediaId}_${downloadQuality.name}"]
+      songUrlCache[cacheKey]
         ?.takeIf { it.expiresAtMs > System.currentTimeMillis() }
         ?.let {
           return@Factory it.resolve(dataSpec)
         }
 
-      val existingSongForLookup = runBlocking(Dispatchers.IO) { database.getSongByIdBlocking(mediaId) }
+      val existingSongForLookup =
+        runBlocking(Dispatchers.IO) { database.getSongByIdBlocking(mediaId) }
       val knownTitle = existingSongForLookup?.song?.title
       val knownArtist = existingSongForLookup?.artists?.firstOrNull()?.name
-      val knownDuration = existingSongForLookup?.song?.duration?.toLong()
+      val knownDuration =
+        existingSongForLookup?.song?.duration?.let { if (it > 0) it * 1000L else null }
 
-      val extStream = runBlocking(Dispatchers.IO) {
-        if (extensionManager.hasEnabledAddons()) {
-          extensionManager.resolveStream(knownTitle, knownArtist, knownDuration, mediaId)
-        } else null
-      }
-
-      val playbackData = if (extStream != null && extStream.url.isNotBlank()) {
-        val flac = extStream.format.contains("flac", ignoreCase = true)
-        PlaybackData(
-          audioConfig = null,
-          videoDetails = null,
-          playbackTracking = null,
-          format = PlayerResponse.StreamingData.Format(
-            itag = 0,
-            url = extStream.url,
-            mimeType = if (flac) "audio/flac" else "audio/mpeg",
-            bitrate = if (flac) 0 else 320000,
-            width = null,
-            height = null,
-            contentLength = null,
-            quality = extStream.quality,
-            fps = null,
-            qualityLabel = null,
-            averageBitrate = if (flac) null else 320000,
-            audioQuality = if (flac) "AUDIO_QUALITY_LOSSLESS" else "AUDIO_QUALITY_HIGH",
-            approxDurationMs = null,
-            audioSampleRate = extStream.sampleRate ?: if (flac) null else 44100,
-            audioChannels = 2,
-            loudnessDb = null,
-            lastModified = null,
-            signatureCipher = null,
-            cipher = null,
-            audioTrack = null,
-            bitDepth = extStream.bitDepth
-          ),
-          streamUrl = extStream.url,
-          streamExpiresInSeconds = 3600,
-          headers = mapOf()
-        )
-      } else {
+      val preferExtensionAudio =
         runBlocking(Dispatchers.IO) {
-          YTPlayerUtils.playerResponseForPlayback(
-            videoId = mediaId,
-            audioQuality = AudioQuality.AUTO,
-            connectivityManager = connectivityManager
+          runCatching { context.dataStore.data.first()[PreferExtensionAudioKey] ?: true }
+            .getOrDefault(true)
+        }
+
+      val extStream =
+        runBlocking(Dispatchers.IO) {
+          if (!capByDataSaver && preferExtensionAudio && extensionManager.hasEnabledAddons()) {
+            extensionManager.resolveStream(knownTitle, knownArtist, knownDuration, mediaId)
+          } else null
+        }
+
+      val playbackData =
+        if (extStream != null && extStream.url.isNotBlank()) {
+          val flac = extStream.format.contains("flac", ignoreCase = true)
+          val resolvedBitrate =
+            extStream.bitrate?.takeIf { it > 0 }
+              ?: AudioQualityClassifier.estimateBitrateBps(extStream.contentLength, knownDuration)
+              ?: if (flac) 0 else 320000
+          PlaybackData(
+            audioConfig = null,
+            videoDetails = null,
+            playbackTracking = null,
+            format =
+              PlayerResponse.StreamingData.Format(
+                itag = 0,
+                url = extStream.url,
+                mimeType = if (flac) "audio/flac" else "audio/mpeg",
+                bitrate = resolvedBitrate,
+                width = null,
+                height = null,
+                contentLength = extStream.contentLength,
+                quality = extStream.quality,
+                fps = null,
+                qualityLabel = null,
+                averageBitrate = if (flac) resolvedBitrate.takeIf { it > 0 } else 320000,
+                audioQuality = if (flac) "AUDIO_QUALITY_LOSSLESS" else "AUDIO_QUALITY_HIGH",
+                approxDurationMs = null,
+                audioSampleRate = extStream.sampleRate ?: if (flac) null else 44100,
+                audioChannels = 2,
+                loudnessDb = null,
+                lastModified = null,
+                signatureCipher = null,
+                cipher = null,
+                audioTrack = null,
+                bitDepth = extStream.bitDepth,
+              ),
+            streamUrl = extStream.url,
+            streamExpiresInSeconds = 3600,
+            headers = mapOf(),
           )
-        }.getOrThrow()
-      }
+        } else {
+          runBlocking(Dispatchers.IO) {
+              YTPlayerUtils.playerResponseForPlayback(
+                videoId = mediaId,
+                audioQuality = if (capByDataSaver) AudioQuality.LOW else AudioQuality.AUTO,
+                connectivityManager = connectivityManager,
+              )
+            }
+            .getOrThrow()
+        }
       val format = playbackData.format
 
       database.query {
@@ -216,8 +242,8 @@ constructor(
             loudnessDb = playbackData.audioConfig?.loudnessDb,
             perceptualLoudnessDb = playbackData.audioConfig?.perceptualLoudnessDb,
             playbackUrl = playbackData.playbackTracking?.videostatsPlaybackUrl?.baseUrl,
-            bitDepth = format.bitDepth
-          ),
+            bitDepth = format.bitDepth,
+          )
         )
 
         val now = LocalDateTime.now()
@@ -293,7 +319,7 @@ constructor(
                   ?.url
                   ?.resize(1200, 1200),
               dateDownload = null,
-              isDownloaded = false
+              isDownloaded = false,
             )
           }
 
@@ -310,8 +336,9 @@ constructor(
         }
       }
 
-      val stream = ResolvedStream.from(playbackData, isFromExtension = (playbackData.format.itag == 0))
-      songUrlCache["${mediaId}_${downloadQuality.name}"] = stream
+      val stream =
+        ResolvedStream.from(playbackData, isFromExtension = (playbackData.format.itag == 0))
+      songUrlCache[cacheKey] = stream
       stream.resolve(dataSpec)
     }
 
@@ -325,7 +352,7 @@ constructor(
         databaseProvider,
         downloadCache,
         dataSourceFactory,
-        Executors.newFixedThreadPool(3)
+        Executors.newFixedThreadPool(3),
       )
       .apply {
         maxParallelDownloads = 3
@@ -343,9 +370,17 @@ constructor(
               scope.launch {
                 when (download.state) {
                   Download.STATE_COMPLETED -> {
-                    val timestamp = if (download.updateTimeMs > 0) download.updateTimeMs else System.currentTimeMillis()
-                    val downloadDate = LocalDateTime.ofInstant(Instant.ofEpochMilli(timestamp), ZoneOffset.UTC)
-                    val title = runCatching { androidx.media3.common.util.Util.fromUtf8Bytes(download.request.data) }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Unknown"
+                    val timestamp =
+                      if (download.updateTimeMs > 0) download.updateTimeMs
+                      else System.currentTimeMillis()
+                    val downloadDate =
+                      LocalDateTime.ofInstant(Instant.ofEpochMilli(timestamp), ZoneOffset.UTC)
+                    val title =
+                      runCatching {
+                        androidx.media3.common.util.Util.fromUtf8Bytes(download.request.data)
+                      }
+                        .getOrNull()
+                        ?.takeIf { it.isNotBlank() } ?: "Unknown"
                     database.withTransaction {
                       val rowId =
                         insert(
@@ -353,7 +388,7 @@ constructor(
                             id = download.request.id,
                             title = title,
                             dateDownload = downloadDate,
-                            isDownloaded = true
+                            isDownloaded = true,
                           )
                         )
                       if (rowId == -1L) {
@@ -397,9 +432,14 @@ constructor(
     scope.launch(Dispatchers.IO) {
       result.values.forEach { download ->
         if (download.state == Download.STATE_COMPLETED) {
-          val timestamp = if (download.updateTimeMs > 0) download.updateTimeMs else System.currentTimeMillis()
-          val downloadDate = LocalDateTime.ofInstant(Instant.ofEpochMilli(timestamp), ZoneOffset.UTC)
-          val title = runCatching { androidx.media3.common.util.Util.fromUtf8Bytes(download.request.data) }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Unknown"
+          val timestamp =
+            if (download.updateTimeMs > 0) download.updateTimeMs else System.currentTimeMillis()
+          val downloadDate =
+            LocalDateTime.ofInstant(Instant.ofEpochMilli(timestamp), ZoneOffset.UTC)
+          val title =
+            runCatching { androidx.media3.common.util.Util.fromUtf8Bytes(download.request.data) }
+              .getOrNull()
+              ?.takeIf { it.isNotBlank() } ?: "Unknown"
           database.withTransaction {
             val rowId =
               insert(
@@ -407,7 +447,7 @@ constructor(
                   id = download.request.id,
                   title = title,
                   dateDownload = downloadDate,
-                  isDownloaded = true
+                  isDownloaded = true,
                 )
               )
             if (rowId == -1L) {
@@ -464,9 +504,7 @@ constructor(
       }
     }
 
-    /**
-     * Returns true if the song is currently completed, queued, or downloading.
-     */
+    /** Returns true if the song is currently completed, queued, or downloading. */
     fun hasDownload(songId: String, downloads: Map<String, Download>): Boolean {
       val state = downloads[songId]?.state
       return state == Download.STATE_COMPLETED ||
