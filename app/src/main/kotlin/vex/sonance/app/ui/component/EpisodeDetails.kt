@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -15,13 +15,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.music.innertube.models.SongItem
-import echo.music.iad1tya.LocalPlayerConnection
-import echo.music.iad1tya.R
-import echo.music.iad1tya.extensions.toMediaItem
-import echo.music.iad1tya.models.toMediaMetadata
-import echo.music.iad1tya.playback.queues.ListQueue
-import echo.music.iad1tya.utils.makeTimeString
+import vex.sonance.app.LocalPlayerConnection
+import vex.sonance.app.R
+import vex.sonance.app.extensions.toMediaItem
+import vex.sonance.app.models.toMediaMetadata
+import vex.sonance.app.playback.queues.ListQueue
+import vex.sonance.app.utils.makeTimeString
+import vex.sonance.innertube.models.SongItem
 
 /** A chapter from an episode's description: a line such as "12:23 Title". */
 data class EpisodeChapter(val startMs: Long, val title: String)

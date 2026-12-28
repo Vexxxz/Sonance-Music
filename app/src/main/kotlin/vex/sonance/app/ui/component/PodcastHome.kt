@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vex.sonance.app.ui.component
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,16 +23,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
-import com.music.innertube.models.SongItem
-import echo.music.iad1tya.LocalPlayerConnection
-import echo.music.iad1tya.R
-import echo.music.iad1tya.constants.ThumbnailCornerRadius
-import echo.music.iad1tya.db.entities.Playlist
-import echo.music.iad1tya.extensions.toMediaItem
-import echo.music.iad1tya.models.toMediaMetadata
-import echo.music.iad1tya.playback.queues.ListQueue
-import echo.music.iad1tya.utils.EpisodeProgress
-import echo.music.iad1tya.utils.listItemShape
+import vex.sonance.app.LocalPlayerConnection
+import vex.sonance.app.R
+import vex.sonance.app.constants.ThumbnailCornerRadius
+import vex.sonance.app.db.entities.Playlist
+import vex.sonance.app.extensions.toMediaItem
+import vex.sonance.app.models.toMediaMetadata
+import vex.sonance.app.playback.queues.ListQueue
+import vex.sonance.app.utils.EpisodeProgress
+import vex.sonance.app.utils.listItemShape
+import vex.sonance.innertube.models.SongItem
 
 /**
  * The top of the Podcast chip: followed shows, episodes in progress and the latest episodes of the
