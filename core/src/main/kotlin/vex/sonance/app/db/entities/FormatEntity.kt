@@ -1,4 +1,4 @@
-package echo.music.iad1tya.db.entities
+package vex.sonance.app.db.entities
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -16,5 +16,5 @@ data class FormatEntity(
   val perceptualLoudnessDb: Double? = null,
   @Deprecated("playbackTrackingUrl should be retrieved from a fresh player request")
   val playbackUrl: String?,
-  val bitDepth: Int? = null
+  val bitDepth: Int? = null,
 )
