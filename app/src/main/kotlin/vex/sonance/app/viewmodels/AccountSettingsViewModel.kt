@@ -1,4 +1,4 @@
-package echo.music.iad1tya.viewmodels
+package vex.sonance.app.viewmodels
 
 import android.content.Context
 import android.content.Intent
@@ -6,26 +6,22 @@ import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import echo.music.iad1tya.App
-import echo.music.iad1tya.constants.AccountChannelHandleKey
-import echo.music.iad1tya.constants.AccountEmailKey
-import echo.music.iad1tya.constants.AccountNameKey
-import echo.music.iad1tya.constants.DataSyncIdKey
-import echo.music.iad1tya.constants.InnerTubeCookieKey
-import echo.music.iad1tya.constants.VisitorDataKey
-import echo.music.iad1tya.utils.SyncUtils
-import echo.music.iad1tya.utils.dataStore
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import vex.sonance.app.App
+import vex.sonance.app.constants.AccountChannelHandleKey
+import vex.sonance.app.constants.AccountEmailKey
+import vex.sonance.app.constants.AccountNameKey
+import vex.sonance.app.constants.DataSyncIdKey
+import vex.sonance.app.constants.InnerTubeCookieKey
+import vex.sonance.app.constants.VisitorDataKey
+import vex.sonance.app.utils.SyncUtils
+import vex.sonance.app.utils.dataStore
 
 @HiltViewModel
-class AccountSettingsViewModel
-@Inject
-constructor(
-  private val syncUtils: SyncUtils,
-) : ViewModel() {
+class AccountSettingsViewModel @Inject constructor(private val syncUtils: SyncUtils) : ViewModel() {
 
   fun logoutAndClearSyncedContent(context: Context, onCookieChange: (String) -> Unit) {
     viewModelScope.launch(Dispatchers.IO) {
